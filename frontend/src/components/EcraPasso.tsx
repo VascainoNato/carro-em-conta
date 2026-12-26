@@ -4,10 +4,11 @@ import type { Etapa } from "@/types/percurso.types";
 
 interface Props { etapas: Etapa[]; passo: string; titulo: string; texto: string; /** À direita do título. No telemóvel, por baixo. */ lado?: ReactNode; children: ReactNode }
 
-/** Um passo de um percurso: a barra dos passos, o título e o conteúdo. */
+/** Um passo de um percurso: a barra dos passos, o título e o conteúdo. No resultado, a consulta está feita e a barra sai. */
 export function EcraPasso({ etapas, passo, titulo, texto, lado, children }: Props) {
   const cabeca = useRef<HTMLHeadingElement>(null);
   const anterior = useRef(passo);
+  const noFim = etapas.at(-1)?.estado === "atual";
   // Ao mudar de passo, o ecrã volta ao topo e o leitor de ecrã lê o novo título.
   useEffect(() => {
     if (anterior.current === passo) return;
@@ -17,7 +18,7 @@ export function EcraPasso({ etapas, passo, titulo, texto, lado, children }: Prop
   }, [passo]);
   return (
     <>
-      <Etapas etapas={etapas} />
+      {!noFim && <Etapas etapas={etapas} />}
       <div className="contentor pt-8 md:pt-10">
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between md:mb-8">
           <div className="min-w-0">

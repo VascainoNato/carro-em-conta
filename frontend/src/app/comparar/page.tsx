@@ -1,9 +1,7 @@
 import { Suspense } from "react";
-import { Etapas } from "@/components/Etapas";
-import { etapasComparar } from "@/lib/percurso";
 import { Comparador } from "./comparador";
 
-/** O passo vem do endereço, que só se conhece no browser. */
+/** O passo vem do endereço, que só se conhece no browser. Até lá não se mostra a barra dos passos, porque pode ser um resultado. */
 export default function PaginaComparar() {
-  return <Suspense fallback={<Etapas etapas={etapasComparar("modelos")} />}><Comparador /></Suspense>;
+  return <Suspense><Comparador /></Suspense>;
 }

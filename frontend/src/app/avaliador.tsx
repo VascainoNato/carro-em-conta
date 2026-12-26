@@ -6,7 +6,6 @@ import { Suspense } from "react";
 import { CampoIva } from "@/components/CampoIva";
 import { AbrirConsulta, ConsultaAberta } from "@/components/ConsultaAberta";
 import { EcraPasso } from "@/components/EcraPasso";
-import { Etapas } from "@/components/Etapas";
 import { FormularioPasso } from "@/components/FormularioPasso";
 import { ResultadoAvaliacao } from "@/components/ResultadoAvaliacao";
 import { ResumoPercurso } from "@/components/ResumoPercurso";
@@ -57,7 +56,7 @@ function Percurso({ operacao, perfil }: Props) {
   );
 }
 
-/** O passo vem do endereço, que só se conhece no browser. */
+/** O passo vem do endereço, que só se conhece no browser. Até lá não se mostra a barra dos passos, porque pode ser um resultado. */
 export function Avaliador(props: Props) {
-  return <Suspense fallback={<Etapas etapas={montarEtapas("carro", props.operacao, props.perfil)} />}><Percurso {...props} /></Suspense>;
+  return <Suspense><Percurso {...props} /></Suspense>;
 }

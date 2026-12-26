@@ -1,9 +1,7 @@
 import { Suspense } from "react";
-import { Etapas } from "@/components/Etapas";
-import { etapasCalculadora } from "@/lib/percurso";
 import { Calculadora } from "./calculadora";
 
-/** O passo vem do endereço, que só se conhece no browser. */
+/** O passo vem do endereço, que só se conhece no browser. Até lá não se mostra a barra dos passos, porque pode ser um resultado. */
 export default function PaginaCalculadora() {
-  return <Suspense fallback={<Etapas etapas={etapasCalculadora("carro")} />}><Calculadora /></Suspense>;
+  return <Suspense><Calculadora /></Suspense>;
 }

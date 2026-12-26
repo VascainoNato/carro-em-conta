@@ -3,6 +3,7 @@ import { CampoNumero } from "./CampoNumero";
 import { CampoPesquisa } from "./CampoPesquisa";
 import { montarEtapas } from "@/lib/percurso";
 import { criarFormulario, FormularioAtual } from "@/stores/formulario.store";
+import { EcraPasso } from "./EcraPasso";
 import { Etapas } from "./Etapas";
 import { FormularioPasso } from "./FormularioPasso";
 import { Resposta } from "./Resposta";
@@ -32,6 +33,14 @@ test("os passos feitos deixam voltar atrás e os seguintes não têm ligação",
   render(<Etapas etapas={montarEtapas("carro", "vender", "lojista")} />);
   expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/", "/vender"]);
   expect(screen.getByText("Passo 3 de 5: O carro")).toBeInTheDocument();
+});
+test("a barra dos passos só aparece enquanto se faz a consulta", () => {
+  const ecra = (passo: "valores" | "resultado") => <EcraPasso etapas={montarEtapas(passo, "vender", "particular")} passo={passo} titulo="Título" texto="">{null}</EcraPasso>;
+  window.scrollTo = jest.fn();
+  const { rerender } = render(ecra("valores"));
+  expect(screen.getByRole("navigation", { name: "Passos" })).toBeInTheDocument();
+  rerender(ecra("resultado"));
+  expect(screen.queryByRole("navigation", { name: "Passos" })).not.toBeInTheDocument();
 });
 test("com erros, o cursor vai para o primeiro campo por corrigir", () => {
   const loja = criarFormulario(null, null), avancar = jest.fn();
