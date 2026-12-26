@@ -3,12 +3,13 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { z } from "zod";
+import { PEDIDO_CATALOGO } from "@/hooks/useCatalogo";
 import { capitalizar, formatarKm, lerInteiro, nomeGrupo, plural } from "@/lib/formatar";
 import { aplicarMascara, escreverEuros, type Mascara } from "@/lib/mascara";
 import { percursoDe } from "@/lib/percurso";
 import { regras, validar, type Erros } from "@/lib/regras";
 import { montarAvaliacao, montarLojista } from "@/lib/vistaAvaliacao";
-import { avaliar, obterCatalogo } from "@/services/avaliacao.service";
+import { avaliar } from "@/services/avaliacao.service";
 import { obterVisto } from "@/services/consulta.service";
 import { simular } from "@/services/simulacao.service";
 import { useAcoes, useFormulario } from "@/stores/formulario.store";
@@ -157,7 +158,7 @@ export function useAvaliacao(operacao: Operacao, perfil: Perfil) {
   const [iva, setIva] = useState(true);
   const [situacao, setSituacao] = useState<Situacao>("por-comprar");
   const [pedido, mudarPasso] = usePasso(PASSOS);
-  const consulta = useQuery({ queryKey: ["catalogo"], queryFn: ({ signal }) => obterCatalogo(signal) });
+  const consulta = useQuery(PEDIDO_CATALOGO);
   const envio = useMutation({ mutationFn: pedirResultado });
   const { reset: limparResultado } = envio;
   const catalogo = consulta.data ?? [];

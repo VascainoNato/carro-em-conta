@@ -36,13 +36,13 @@ export function montarPainel(dados: Health | undefined, erro: Error | null): Pai
   };
 }
 
+const PEDIDO = { queryKey: ["health"], queryFn: ({ signal }: { signal: AbortSignal }) => obterHealth(signal), retry: false, meta: { discreto: true } };
+
+/** Se o site está em testes. Não muda durante a visita: pergunta-se uma vez. */
+export const useAmbiente = () => useQuery({ ...PEDIDO, staleTime: Infinity }).data?.ambiente ?? null;
+
+/** O estado dos serviços, sempre atualizado. É só para a página do estado: noutra, seria um pedido a cada meio minuto sem ninguém o ver. */
 export function useHealth(): PainelEstado {
-  const { data, error } = useQuery({
-    queryKey: ["health"],
-    queryFn: ({ signal }) => obterHealth(signal),
-    refetchInterval: 30_000,
-    retry: false,
-    meta: { discreto: true },
-  });
+  const { data, error } = useQuery({ ...PEDIDO, refetchInterval: 30_000 });
   return montarPainel(data, error);
 }

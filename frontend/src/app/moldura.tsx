@@ -10,7 +10,7 @@ import { Laco } from "@/components/Laco";
 import { MenuLateral } from "@/components/MenuLateral";
 import { Rodape } from "@/components/Rodape";
 import { PAINEL } from "@/hooks/useConta";
-import { useHealth } from "@/hooks/useHealth";
+import { useAmbiente } from "@/hooks/useHealth";
 import { useLigacaoChat } from "@/hooks/useLigacaoChat";
 import { useNavegacao } from "@/hooks/useNavegacao";
 import { useViagem } from "@/hooks/useViagem";
@@ -20,7 +20,7 @@ import { esquecerAviso, terminarPartida, usePartida } from "@/stores/partida.sto
 
 /** O que está à volta de todas as páginas. Cada parte vai buscar às stores e aos hooks o que precisa. */
 export function Moldura({ children }: { children: ReactNode }) {
-  const { ambiente } = useHealth();
+  const ambiente = useAmbiente();
   const { caminho, comSessao, lateral } = useNavegacao();
   const naConta = eDaConta(caminho);
   useLigacaoChat(lateral);

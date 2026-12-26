@@ -41,7 +41,11 @@ export function procurarCarro(marcas: VistaMarca[], texto: string) {
   return { marcas: marcas.filter((m) => palavras.every((p) => simples(m.nome).includes(p))), modelos: modelos.sort((a, b) => comeca(a) - comeca(b) || a.rotulo.length - b.rotulo.length).slice(0, MAXIMO) };
 }
 
+/** Os anúncios recolhem-se uma vez por dia: não é preciso voltar a pedir o catálogo em cada página. */
+export const PEDIDO_CATALOGO = { queryKey: ["catalogo"], queryFn: ({ signal }: { signal: AbortSignal }) => obterCatalogo(signal), staleTime: 5 * 60_000 };
+
+/** Na página inicial é só um complemento: se falhar, a página fica sem as marcas e não mostra a avaria. */
 export function useCatalogo() {
-  const { data } = useQuery({ queryKey: ["catalogo"], queryFn: ({ signal }) => obterCatalogo(signal) });
+  const { data } = useQuery({ ...PEDIDO_CATALOGO, retry: false, meta: { discreto: true } });
   return montarCatalogo(data ?? []);
 }

@@ -2,10 +2,11 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { PEDIDO_CATALOGO } from "@/hooks/useCatalogo";
 import { validar, type Erros } from "@/lib/regras";
 import { montarAvaliacao } from "@/lib/vistaAvaliacao";
 import { montarFaixas } from "@/lib/vistaMercado";
-import { avaliar, obterCatalogo } from "@/services/avaliacao.service";
+import { avaliar } from "@/services/avaliacao.service";
 import { obterVisto } from "@/services/consulta.service";
 import { useAcoes, useFormulario } from "@/stores/formulario.store";
 import { limparSimulador, mudarSimulador, reporSimulador } from "@/stores/simulador.store";
@@ -37,7 +38,7 @@ export function useCalculadora() {
   const { loja, escrito, erros, setEscrito, setErros, falhar, limpar } = useFormulario<Valores, Erros<Valores>>(VAZIO, SEM_ERROS);
   const [preenchido, setPreenchido] = useState<string | null>(null);
   const [pedido, mudarPasso] = usePasso(PASSOS);
-  const consulta = useQuery({ queryKey: ["catalogo"], queryFn: ({ signal }) => obterCatalogo(signal) });
+  const consulta = useQuery(PEDIDO_CATALOGO);
   const envio = useMutation({ mutationFn: pedirPreco });
   const { reset: limparResultado } = envio, data = envio.data?.avaliacao, carro = envio.variables?.entrada;
   const catalogo = consulta.data ?? [];

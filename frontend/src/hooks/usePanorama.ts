@@ -2,12 +2,12 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
+import { PEDIDO_CATALOGO } from "@/hooks/useCatalogo";
 import { montarBarras } from "@/lib/escalas";
 import { formatarData, formatarEuros, formatarNumero, nomeGrupo, nomeModelo, plural } from "@/lib/formatar";
 import { perfilDe } from "@/lib/permissoes";
 import { caminhoDe, comCarro } from "@/lib/percurso";
 import { pontosAno, pontosKm, textoFaixa } from "@/lib/vistaMercado";
-import { obterCatalogo } from "@/services/avaliacao.service";
 import { obterEvolucao, obterMercado } from "@/services/mercado.service";
 import { useAcoes, useFormulario } from "@/stores/formulario.store";
 import { usePainelStore } from "@/stores/painel.store";
@@ -86,7 +86,7 @@ const COMUM = { staleTime: 5 * 60_000, retry: false, meta: { discreto: true } };
 function useModelos() {
   const { conta } = useConta();
   const consultas = useQuery(pedidoConsultas(conta?.id));
-  const catalogo = useQuery({ ...COMUM, queryKey: ["catalogo"], queryFn: ({ signal }) => obterCatalogo(signal), enabled: conta !== null });
+  const catalogo = useQuery({ ...PEDIDO_CATALOGO, ...COMUM, enabled: conta !== null });
   // Espera pelas consultas, para não mostrar um modelo e trocá-lo logo a seguir.
   const pronto = catalogo.data && !consultas.isPending;
   return {

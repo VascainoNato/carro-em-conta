@@ -2,9 +2,9 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { PEDIDO_CATALOGO } from "@/hooks/useCatalogo";
 import { regras, validar, type Erros } from "@/lib/regras";
 import { idModelo, montarComparacao } from "@/lib/vistaComparacao";
-import { obterCatalogo } from "@/services/avaliacao.service";
 import { obterVisto } from "@/services/consulta.service";
 import { compararModelos } from "@/services/mercado.service";
 import { useAcoes, useFormulario } from "@/stores/formulario.store";
@@ -46,7 +46,7 @@ export function useComparacao() {
   const { loja, escrito: lista, erros, setEscrito: setLista, setErros, falhar, limpar: limparFormulario } = useFormulario<Valores[], Erros<Valores>[]>(INICIO, SEM_ERROS);
   const [preenchido, setPreenchido] = useState<string | null>(null);
   const [pedido, ir] = usePasso(PASSOS);
-  const consulta = useQuery({ queryKey: ["catalogo"], queryFn: ({ signal }) => obterCatalogo(signal) });
+  const consulta = useQuery(PEDIDO_CATALOGO);
   const envio = useMutation({ mutationFn: pedirComparacao });
   const { reset: limparResultado } = envio;
   const catalogo: MarcaCatalogo[] = consulta.data ?? [];
