@@ -161,7 +161,7 @@ export function useAvaliacao(operacao: Operacao, perfil: Perfil) {
   const envio = useMutation({ mutationFn: pedirResultado });
   const { reset: limparResultado } = envio;
   const catalogo = consulta.data ?? [];
-  const { escolhida, aProcurar, guardar } = useConsultaGuardada("avaliacao", { pronto: !consulta.isPending, abrir: ({ id, entrada, contas }) => {
+  const { escolhida, atual, aProcurar, guardar } = useConsultaGuardada("avaliacao", { pronto: !consulta.isPending, abrir: ({ id, entrada, contas }) => {
     limpar();
     setEscrito(valoresDe({ entrada, contas }, catalogo));
     setIva(contas?.iva ?? true);
@@ -212,7 +212,7 @@ export function useAvaliacao(operacao: Operacao, perfil: Perfil) {
   });
 
   return {
-    loja, passo, ir, iva, aAbrir, consulta: escolhida, visto: data?.visto ?? false,
+    loja, passo, ir, iva, aAbrir, consulta: escolhida, atual, visto: data?.visto ?? false,
     percurso: percursoDe(operacao, perfil, situacao),
     situacao: passo === "valores" && perfil === "lojista" && operacao === "vender" ? situacao : null,
     opcoesSituacao: SITUACOES,

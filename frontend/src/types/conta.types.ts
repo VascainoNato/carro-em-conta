@@ -1,4 +1,7 @@
-import type { Perfil } from "./simulacao.types";
+/** O lojista criou a loja; o vendedor entrou nela por convite. */
+export type TipoConta = "particular" | "lojista" | "vendedor";
+/** O que cada função pode fazer. É a API que decide (backend/src/config/permissoes.ts): aqui só se escolhe o que mostrar. */
+export type Permissao = "consultas:proprias" | "conta:editar" | "conta:tipo" | "loja:editar" | "colaboradores:gerir" | "consultas:loja" | "chat:usar" | "chat:grupos";
 
 export interface Concelho { codigo: string; nome: string; distrito: string }
 /** O que se sabe a partir do código postal. Pode ter várias ruas, ou nenhuma, e nunca traz o número da porta. */
@@ -6,7 +9,7 @@ export interface MoradaPostal { codigoPostal: string; localidade: string; concel
 export interface MoradaEntrada { rua: string; codigoPostal: string; localidade: string; concelho: string }
 
 /** O que se envia para criar conta. Todas começam como particulares (ver backend/CONTA.md). */
-export interface NovaConta { nome: string; email: string; morada: MoradaEntrada; aceitaTermos: true }
+export interface NovaConta { nome: string; email: string; senha: string; morada: MoradaEntrada; aceitaTermos: true }
 export interface NovoStand { nomeStand: string; nif: string }
 
 /** A morada vai sempre completa. */
@@ -16,10 +19,15 @@ export interface AlteracaoConta { nome?: string; morada?: MoradaEntrada }
 export interface Disponibilidade { emailLivre: boolean; nifLivre: boolean }
 
 export interface Conta {
-  id: string; email: string; nome: string; tipo: Perfil;
+  id: string; email: string; nome: string; tipo: TipoConta;
   morada: { rua: string; codigoPostal: string; localidade: string; concelho: Concelho };
   /** Só nas contas de profissional. */
   stand: { nome: string; nif: string; verificado: boolean } | null;
+  /** A loja do lojista ou do vendedor. */
+  loja: { id: string; nome: string } | null;
+  permissoes: Permissao[];
+  /** As contas antigas só entram com código, até definirem uma. */
+  temSenha: boolean;
   criadaEm: string;
 }
 

@@ -1,0 +1,49 @@
+import type { Consulta } from './consulta.types.ts';
+import type { TipoConta } from './conta.types.ts';
+
+export type TipoAnexo = 'imagem' | 'audio' | 'video' | 'documento';
+export interface AnexoChat { id: string; tipo: TipoAnexo; nome: string; mime: string; bytes: number }
+/** Sem emails: um vendedor só precisa do nome dos colegas. */
+export interface Pessoa { id: string; nome: string; funcao: TipoConta; suspensa: boolean }
+
+export interface Mensagem {
+  id: number; conversa: string; /** A que o navegador escolheu. */ chave: string;
+  /** null se a conta já foi apagada. */
+  autor: string | null;
+  texto: string; criadaEm: string; apagada: boolean;
+  anexo: AnexoChat | null;
+  /** "id" a null: a consulta já foi apagada, mas o resumo e o PDF ficam. */
+  consulta: { id: string | null; resumo: Consulta } | null;
+}
+export interface Conversa {
+  id: string; tipo: 'geral' | 'grupo' | 'direta'; nome: string | null;
+  /** Quem está nela, e até que mensagem leu. */
+  participantes: { id: string; lida: number }[];
+  porLer: number; ultima: Mensagem | null;
+}
+
+/** O que segue pela ligação. As mensagens já estão no banco quando saem. */
+export type Evento =
+  | { tipo: 'mensagem'; mensagem: Mensagem }
+  | { tipo: 'apagada'; conversa: string; id: number }
+  | { tipo: 'lida'; conversa: string; pessoa: string; ate: number }
+  | { tipo: 'escrever'; conversa: string; pessoa: string }
+  | { tipo: 'presenca'; ligadas: string[] }
+  /** A lista de conversas mudou: pedir outra vez. */
+  | { tipo: 'conversas' };
+
+export interface Avisos {
+  enviar(contas: string[], e: Evento): void;
+  ligadas(contas: string[]): string[];
+  fecharConta(contaId: string): void;
+  fecharSessao(tokenHash: string): void;
+}
+/** Onde ficam os ficheiros do chat. Cada loja tem a sua pasta, para se apagar tudo com ela. */
+export interface Ficheiros {
+  /** Escreve à medida que chega e pára ao passar do máximo, com null. */
+  guardar(loja: string, id: string, dados: AsyncIterable<Buffer>, maximo: number): Promise<number | null>;
+  ler(loja: string, id: string): Promise<Buffer>;
+  caminho(loja: string, id: string): string;
+  apagar(loja: string, id: string): Promise<void>;
+  apagarLoja(loja: string): Promise<void>;
+}

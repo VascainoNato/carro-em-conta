@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import type { Avaliacao, EntradaAvaliacao } from "@/types/avaliacao.types";
@@ -15,14 +15,15 @@ const avaliacao = {
 const contas = { perfil: "lojista", operacao: "vender", objetivo: 1000, reparacao: 0, preco: 7000, iva: true, mediana: null };
 const simulacao = { valor: 8500, rotulo: "Anuncie por", ganho: null, veredicto: null, contas: [], vendaAStand: null, avisos: [] };
 
-let pasta = "", pedidos: { url: string; corpo: unknown; cookie?: string }[] = [], recusar = false;
+let pasta = "", pedidos: { url: string; corpo: unknown; cookie?: string }[] = [], recusar = false, ativos = true;
 beforeAll(() => { pasta = mkdtempSync(path.join(tmpdir(), "qc-")); process.env.PASTA_FICHEIROS = pasta; });
 afterAll(() => rmSync(pasta, { recursive: true }));
 beforeEach(() => {
-  pedidos = []; recusar = false; desenharPdf.mockClear();
+  pedidos = []; recusar = false; ativos = true; desenharPdf.mockClear();
   global.fetch = jest.fn(async (url: string, o: RequestInit) => {
     pedidos.push({ url, corpo: o.body ? JSON.parse(String(o.body)) : null, cookie: (o.headers as Record<string, string>).cookie });
     if (recusar) return Response.json({ sucesso: false, erro: { codigo: "PEDIDO_INVALIDO", mensagem: "O ano não é válido.", pedidoId: "x" } });
+    if (url.endsWith("/partilhas/ativas")) return Response.json({ sucesso: true, dados: ativos ? JSON.parse(String(o.body)).codigos : [] });
     return Response.json({ sucesso: true, dados: url.includes("/conta/consultas/") ? { tipo: "avaliacao", id: "x", feitaEm: "2026-11-02T10:00:00.000Z", entrada, contas: null, visto: { avaliacao: { ...avaliacao, precos: { ...avaliacao.precos!, mercado: 7777 } }, simulacao: null } } : url.endsWith("/conta") ? { nome: "Ana Silva", stand: null } : url.endsWith("/simulacoes") ? simulacao : avaliacao });
   }) as unknown as typeof fetch;
 });
@@ -31,7 +32,7 @@ const enviar = async (qual: "responderPdf" | "responderPartilha", corpo: unknown
 
 test("faz o PDF, guarda-o na pasta e reutiliza-o no mesmo dia", async () => {
   const r = await enviar("responderPdf", { pedido: { tipo: "avaliacao", entrada, contas: null } });
-  expect([r.status, r.headers.get("content-type"), r.headers.get("content-disposition")]).toEqual([200, "application/pdf", 'attachment; filename="quantocusta-citroen-c3-de-2018-85-000-km.pdf"']);
+  expect([r.status, r.headers.get("content-type"), r.headers.get("content-disposition")]).toEqual([200, "application/pdf", 'attachment; filename="carroemconta-citroen-c3-de-2018-85-000-km.pdf"']);
   await enviar("responderPdf", { pedido: { tipo: "avaliacao", entrada, contas: null } });
   expect(desenharPdf).toHaveBeenCalledTimes(1);
   expect(readdirSync(pasta).filter((f) => f.endsWith(".pdf"))).toHaveLength(1);
@@ -79,9 +80,46 @@ test("recusa pedidos sem forma e passa o erro da API tal como veio", async () =>
 });
 test("a API pede o PDF só com o número da consulta, e sem sessão não o recebe", async () => {
   const consulta = "7f1f9a52-6a1c-4c0e-9a59-0d4a3ce0b111", r = await enviar("responderPdf", { consulta }, { cookie: "sessao=1" });
-  expect([r.status, r.headers.get("x-relatorio-nome"), decodeURIComponent(r.headers.get("x-relatorio-titulo")!), decodeURIComponent(r.headers.get("x-relatorio-carro")!)]).toEqual([200, "quantocusta-citroen-c3-de-2018-85-000-km.pdf", "Quanto vale este carro", expect.stringContaining("Citroën C3")]);
+  expect([r.status, r.headers.get("x-relatorio-nome"), decodeURIComponent(r.headers.get("x-relatorio-titulo")!), decodeURIComponent(r.headers.get("x-relatorio-carro")!)]).toEqual([200, "carroemconta-citroen-c3-de-2018-85-000-km.pdf", "Quanto vale este carro", expect.stringContaining("Citroën C3")]);
   expect(pedidos.some((p) => p.url.endsWith("/avaliacoes"))).toBe(false);
   expect(pedidos.every((p) => p.cookie === "sessao=1")).toBe(true);
   global.fetch = jest.fn(async () => Response.json({ sucesso: false, erro: { codigo: "SEM_SESSAO", mensagem: "Entre na sua conta.", pedidoId: "x" } })) as unknown as typeof fetch;
   expect((await enviar("responderPdf", { consulta })).status).toBe(401);
+});
+
+test("um link com dono fica registado na conta e deixa de abrir quando ele o desativa", async () => {
+  const { lerPartilha } = await import("./relatorio");
+  const { codigo } = (await (await enviar("responderPartilha", { pedido: { tipo: "avaliacao", entrada, contas: null } }, { cookie: "s=1" })).json()).dados;
+  expect(pedidos.find((p) => p.url.endsWith("/conta/partilhas"))).toMatchObject({ corpo: { codigo, titulo: expect.stringContaining("Citroën C3") }, cookie: "s=1" });
+  expect(await lerPartilha(codigo)).not.toBeNull();
+  ativos = false;
+  expect(await lerPartilha(codigo)).toBeNull();
+  expect((await enviar("responderPdf", { codigo })).status).toBe(404);
+  // Sem conta não há dono a quem perguntar: vale só o prazo.
+  const { codigo: anonimo } = (await (await enviar("responderPartilha", { pedido: { tipo: "avaliacao", entrada, contas: null } })).json()).dados;
+  expect(await lerPartilha(anonimo)).not.toBeNull();
+});
+test("a limpeza apaga PDF com mais de um dia, links fora do prazo e links desativados", async () => {
+  const ontem = new Date(Date.now() - 25 * 3_600_000), antigo = new Date(Date.now() - 91 * 86_400_000);
+  const criar = (nome: string, texto: string, em?: Date) => { writeFileSync(path.join(pasta, nome), texto); if (em) utimesSync(path.join(pasta, nome), em, em); };
+  criar("velho.pdf", "x", ontem); criar("novo.pdf", "x"); criar("partilha-velha.json", "{}", antigo); criar("outra.txt", "x", antigo);
+  criar("partilha-livre.json", JSON.stringify({ codigo: "a" })); criar("partilha-ativa.json", JSON.stringify({ codigo: "b", comDono: true })); criar("partilha-fechada.json", JSON.stringify({ codigo: "c", comDono: true }));
+  jest.resetModules();
+  const { limpar } = await import("./limpeza");
+  await limpar(async (c) => c.filter((x) => x === "b"), async (nome) => { const p = JSON.parse(readFileSync(path.join(pasta, nome), "utf8")); return p.comDono ? p.codigo : null; });
+  const ficaram = readdirSync(pasta);
+  expect(ficaram).toEqual(expect.arrayContaining(["novo.pdf", "outra.txt", "partilha-livre.json", "partilha-ativa.json"]));
+  for (const f of ["velho.pdf", "partilha-velha.json", "partilha-fechada.json"]) expect(ficaram).not.toContain(f);
+});
+test("os limites travam pedidos a mais e só deixam alguns PDF ao mesmo tempo", async () => {
+  const { criarFila, criarLimite } = await import("./limites");
+  const limite = criarLimite(1), req = new Request("http://site/pdf");
+  for (let i = 0; i < 20; i++) limite(req);
+  expect(() => limite(req)).toThrow("demasiados pedidos");
+  const fila = criarFila(1, 1), soltar: (() => void)[] = [], fazer = () => new Promise<number>((r) => soltar.push(() => r(1)));
+  const um = fila(fazer), dois = fila(fazer);
+  await expect(fila(fazer)).rejects.toThrow("demasiados pedidos");
+  expect(soltar).toHaveLength(1);
+  soltar[0](); await um; await new Promise((r) => setTimeout(r)); soltar[1]();
+  expect(await dois).toBe(1);
 });

@@ -34,7 +34,7 @@ export type VistoConsulta =
   | { avaliacao: Avaliacao; simulacao: Simulacao | null; mercado: { resumo: ResumoMercado; meta: MetaMercado; evolucao: Evolucao; veiculos: PaginaVeiculos } }
   | { modelos: ModeloComparado[] };
 
-export type Consulta = { id: string; feitaEm: string } & (
+export type Consulta = { id: string; feitaEm: string; /** Quando se criou o primeiro link. */ partilhadaEm: string | null } & (
   | Extract<PedidoConsulta, { tipo: 'avaliacao' }> & ResultadoCarro
   | Extract<PedidoConsulta, { tipo: 'calculadora' }> & ResultadoCarro
   | Extract<PedidoConsulta, { tipo: 'comparacao' }> & ResultadoComparacao);

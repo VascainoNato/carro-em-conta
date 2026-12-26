@@ -26,12 +26,19 @@ const dia = new Intl.DateTimeFormat("pt-PT", { day: "numeric", month: "long" });
 const diaAno = new Intl.DateTimeFormat("pt-PT", { day: "numeric", month: "long", year: "numeric" });
 /** "Hoje, 14:05", "Ontem, 09:30", "3 de março" ou, noutro ano, "3 de março de 2025". No relógio de quem visita. */
 export function formatarQuando(iso: string, agora: Date): string {
+  const d = formatarDia(iso, agora);
+  return d === "Hoje" || d === "Ontem" ? `${d}, ${formatarHora(iso)}` : d;
+}
+export const formatarHora = (iso: string) => hora.format(new Date(iso));
+export function formatarDia(iso: string, agora: Date): string {
   const d = new Date(iso), ontem = new Date(agora);
   ontem.setDate(ontem.getDate() - 1);
-  if (d.toDateString() === agora.toDateString()) return `Hoje, ${hora.format(d)}`;
-  if (d.toDateString() === ontem.toDateString()) return `Ontem, ${hora.format(d)}`;
+  if (d.toDateString() === agora.toDateString()) return "Hoje";
+  if (d.toDateString() === ontem.toDateString()) return "Ontem";
   return (d.getFullYear() === agora.getFullYear() ? dia : diaAno).format(d);
 }
+/** "Ana Maria Silva" -> "AS" */
+export const iniciaisDe = (nome: string) => nome.trim().split(/\s+/).filter((_, i, l) => i === 0 || i === l.length - 1).map((p) => p.charAt(0)).join("").toUpperCase();
 
 export const plural = (n: number, um: string, varios: string) => `${formatarNumero(n)} ${n === 1 ? um : varios}`;
 

@@ -14,7 +14,7 @@ export function Perfis() {
   const cena = <CenaRegisto />;
   if (conta) return <EcraConta cena={cena} titulo="Já tem a conta aberta" texto="Para criar outra, saia primeiro desta." voltar="/"><ContaAberta /></EcraConta>;
   return (
-    <EcraConta cena={cena} etapas={<Etapas compacta etapas={montarEtapasRegisto("perfil")} />} titulo="Criar conta" texto="Como vai usar o QuantoCusta?" voltar="/entrar" fixo>
+    <EcraConta cena={cena} etapas={<Etapas compacta etapas={montarEtapasRegisto("perfil")} />} titulo="Criar conta" texto="Como vai usar o CarroEmConta?" voltar="/entrar" fixo>
       <div className="mt-7 flex flex-col gap-4">
         <CartaoCaminho href={caminhoRegisto("particular")} icone={<User />} titulo="Sou particular" texto="Compro ou vendo o meu carro." />
         <CartaoCaminho href={caminhoRegisto("lojista")} icone={<Store />} titulo="Sou profissional" texto="Tenho um stand e compro para revender." />

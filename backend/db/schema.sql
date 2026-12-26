@@ -137,6 +137,7 @@ create table if not exists consulta (        -- histórico de quem tem conta; ap
 -- O que torna uma consulta igual a outra: repetir no mesmo dia atualiza a linha. Na calculadora é só o carro (ver consulta.model.ts).
 -- O resultado inteiro, como se viu nesse dia: preços, gráficos e carros. A null nas consultas de antes de existir.
 alter table consulta add column if not exists visto jsonb;
+alter table consulta add column if not exists partilhada_em timestamptz;   -- a primeira vez que se criou um link
 alter table consulta add column if not exists chave text;
 update consulta set chave = md5(pedido::text) where chave is null;
 alter table consulta alter column chave set not null;
@@ -161,3 +162,103 @@ create table if not exists codigo_postal (
 -- "320d", dentro da Série 3. É lida do título (ver config/versoes.ts); os anúncios já gravados acertam-se em "npm run bd".
 alter table anuncio add column if not exists variante text;
 alter table recolha add column if not exists variante text;
+
+-- Links partilhados por quem tem conta. Só o dono e o hash do código: o resultado fica no servidor do site.
+-- Sem a linha, o link deixa de abrir. É assim que se revoga, e que todos acabam quando a conta é apagada.
+create table if not exists partilha (
+  id uuid primary key default gen_random_uuid(),
+  conta_id uuid not null references conta on delete cascade,
+  codigo_hash text unique not null,
+  titulo text not null,
+  criada_em timestamptz not null default now(),
+  expira_em timestamptz not null
+);
+create index if not exists partilha_conta on partilha (conta_id, criada_em desc);
+
+-- Loja: a equipa de um lojista. O nome e o NIF ficam na conta do dono.
+create table if not exists loja (
+  id uuid primary key default gen_random_uuid(),
+  dono_id uuid unique not null references conta on delete cascade,
+  criada_em timestamptz not null default now()
+);
+alter table conta add column if not exists senha_hash text;   -- scrypt; vazio nas contas que só entram com código
+alter table sessao add column if not exists por_codigo boolean not null default false;   -- aberta com um código do email
+alter table conta add column if not exists loja_id uuid references loja on delete set null;
+alter table conta add column if not exists suspensa_em timestamptz;   -- o lojista tirou o acesso; os dados ficam
+alter table conta drop constraint if exists conta_tipo_check;
+alter table conta add constraint conta_tipo_check check (tipo in ('particular', 'lojista', 'vendedor'));
+alter table conta drop constraint if exists conta_check;
+alter table conta drop constraint if exists conta_funcao;
+alter table conta add constraint conta_funcao check (case tipo
+  when 'lojista' then nome_stand is not null and nif is not null and suspensa_em is null
+  when 'vendedor' then loja_id is not null and nome_stand is null and nif is null
+  else loja_id is null and suspensa_em is null end);
+create index if not exists conta_loja on conta (loja_id) where loja_id is not null;
+insert into loja (dono_id) select id from conta where tipo = 'lojista' on conflict (dono_id) do nothing;
+update conta c set loja_id = l.id from loja l where l.dono_id = c.id and c.loja_id is distinct from l.id;
+
+create table if not exists convite (         -- para uma pessoa sem conta entrar numa loja como vendedor
+  id uuid primary key default gen_random_uuid(),
+  loja_id uuid not null references loja on delete cascade,
+  email text not null check (email = lower(email)),
+  token_hash text unique not null,           -- o token só existe no email
+  envios int not null default 1,
+  criado_em timestamptz not null default now(),
+  enviado_em timestamptz not null default now(),
+  expira_em timestamptz not null,
+  usado_em timestamptz,
+  cancelado_em timestamptz
+);
+create unique index if not exists convite_aberto on convite (loja_id, email) where usado_em is null and cancelado_em is null;
+
+-- A loja em que a consulta foi feita. A null, é só de quem a fez.
+alter table consulta add column if not exists loja_id uuid references loja on delete set null;
+create index if not exists consulta_loja on consulta (loja_id, feita_em desc) where loja_id is not null;
+
+-- Chat interno de uma loja. Acaba com ela.
+create table if not exists conversa (
+  id uuid primary key default gen_random_uuid(),
+  loja_id uuid not null references loja on delete cascade,
+  tipo text not null check (tipo in ('geral', 'grupo', 'direta')),
+  nome text,                                 -- só nos grupos
+  par text,                                  -- só nas conversas a dois: os dois ids por ordem, para não haver duas iguais
+  criada_em timestamptz not null default now(),
+  check ((tipo = 'grupo') = (nome is not null)), check ((tipo = 'direta') = (par is not null))
+);
+create unique index if not exists conversa_geral on conversa (loja_id) where tipo = 'geral';
+create unique index if not exists conversa_par on conversa (loja_id, par) where par is not null;
+create table if not exists mensagem (
+  id bigint generated always as identity primary key,
+  conversa_id uuid not null references conversa on delete cascade,
+  autor_id uuid references conta on delete set null,
+  chave uuid not null,                       -- escolhida pelo navegador: repetir um envio que falhou não cria outra mensagem
+  texto text not null default '',
+  consulta_id uuid references consulta on delete set null,
+  consulta jsonb,                            -- o resumo da consulta partilhada, que fica mesmo que ela seja apagada
+  criada_em timestamptz not null default now(),
+  apagada_em timestamptz,
+  unique (autor_id, chave)
+);
+create index if not exists mensagem_conversa on mensagem (conversa_id, id desc);
+create index if not exists mensagem_consulta on mensagem (consulta_id) where consulta_id is not null;
+create table if not exists participante (
+  conversa_id uuid not null references conversa on delete cascade,
+  conta_id uuid not null references conta on delete cascade,
+  desde bigint not null default 0,           -- só vê as mensagens depois desta
+  lida bigint not null default 0,
+  saiu_em timestamptz,
+  primary key (conversa_id, conta_id)
+);
+create index if not exists participante_conta on participante (conta_id);
+create table if not exists anexo (
+  id uuid primary key default gen_random_uuid(),
+  loja_id uuid not null references loja on delete cascade,
+  autor_id uuid references conta on delete set null,
+  mensagem_id bigint unique references mensagem on delete cascade,   -- a null: enviado, mas ainda sem mensagem
+  tipo text not null check (tipo in ('imagem', 'audio', 'video', 'documento')),
+  nome text not null,
+  mime text not null,
+  bytes bigint not null,
+  criado_em timestamptz not null default now()
+);
+create index if not exists anexo_loja on anexo (loja_id);

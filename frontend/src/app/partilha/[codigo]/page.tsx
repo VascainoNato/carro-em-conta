@@ -15,7 +15,7 @@ interface Props { params: Promise<{ codigo: string }> }
 
 /** Fora dos motores de busca, e sem valores na pré-visualização que o WhatsApp mostra. */
 export const metadata: Metadata = {
-  title: "Resultado partilhado | QuantoCusta", description: "Preços de carros usados à venda em Portugal.",
+  title: "Resultado partilhado | CarroEmConta", description: "Preços de carros usados à venda em Portugal.",
   robots: { index: false, follow: false }, referrer: "no-referrer",
 };
 

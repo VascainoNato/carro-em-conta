@@ -1,7 +1,10 @@
 import { hoje } from '../config/datas.ts';
 import { DESCONTO_PADRAO } from '../config/regras.ts';
 import { ErroApi } from '../middlewares/erroApi.ts';
-import { apagarConsultas, guardarConsulta, listarConsultas, obterConsulta } from '../models/consulta.model.ts';
+import { apagarConsultas, guardarConsulta, listarConsultas, marcarPartilhada, obterConsulta } from '../models/consulta.model.ts';
+import { pode } from '../config/permissoes.ts';
+import type { Permissao } from '../types/permissao.types.ts';
+import type { Conta } from '../types/conta.types.ts';
 import type { Consulta, ConsultaVista, PedidoConsulta, ResultadoConsulta, VistoConsulta } from '../types/consulta.types.ts';
 import type { Db } from '../types/db.types.ts';
 import type { FiltroMercado } from '../types/mercado.types.ts';
@@ -39,14 +42,20 @@ async function calcular(db: Db, p: PedidoConsulta): Promise<{ resultado: Resulta
   };
 }
 
-export async function guardar(db: Db, contaId: string, p: PedidoConsulta): Promise<Consulta> {
+export async function guardar(db: Db, { id, loja }: Conta, p: PedidoConsulta): Promise<Consulta> {
   const { resultado, visto } = await calcular(db, p);
-  return guardarConsulta(db, contaId, p, resultado, visto, hoje());
+  return guardarConsulta(db, { contaId: id, lojaId: loja?.id ?? null }, p, resultado, visto, hoje());
 }
-export async function abrir(db: Db, contaId: string, id: string): Promise<ConsultaVista> {
-  const c = await obterConsulta(db, contaId, id);
+function ouFalta<T>(c: T | null): T {
   if (!c) throw new ErroApi(404, 'NAO_ENCONTRADO', 'Esta consulta já não existe.');
   return c;
+}
+export async function abrir(db: Db, conta: Conta, id: string): Promise<ConsultaVista> {
+  const lojaCom = (p: Permissao) => (pode(conta.tipo, p) ? conta.loja?.id ?? null : null);
+  return ouFalta(await obterConsulta(db, { contaId: conta.id, daLoja: lojaCom('consultas:loja'), noChat: lojaCom('chat:usar') }, id));
+}
+export async function partilhar(db: Db, contaId: string, id: string): Promise<Consulta> {
+  return ouFalta(await marcarPartilhada(db, contaId, id));
 }
 export const listar = (db: Db, contaId: string) => listarConsultas(db, contaId);
 export async function apagar(db: Db, contaId: string, id?: string): Promise<null> {

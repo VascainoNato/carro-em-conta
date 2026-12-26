@@ -50,7 +50,7 @@ export function useComparacao() {
   const envio = useMutation({ mutationFn: pedirComparacao });
   const { reset: limparResultado } = envio;
   const catalogo: MarcaCatalogo[] = consulta.data ?? [];
-  const { escolhida, aProcurar, guardar } = useConsultaGuardada("comparacao", { pronto: !consulta.isPending, abrir: ({ id, modelos }) => {
+  const { escolhida, atual, aProcurar, guardar } = useConsultaGuardada("comparacao", { pronto: !consulta.isPending, abrir: ({ id, modelos }) => {
     limparFormulario(); setPreenchido(null);
     setLista(modelos.map((f) => preencherCom(f, catalogo)));
     // Só se vê: não volta a guardar, para a lista manter o que se respondeu nesse dia.
@@ -87,7 +87,7 @@ export function useComparacao() {
 
   return {
     passo: pedido === "resultado" && (envio.data || aAbrir) ? "resultado" as const : "modelos" as const,
-    loja, ir, aAbrir, consulta: escolhida, visto: envio.data?.visto ?? false,
+    loja, ir, aAbrir, consulta: escolhida, atual, visto: envio.data?.visto ?? false,
     grupos: lista.map((v, i): GrupoCampos => ({
       titulo: `${i + 1}.º modelo`,
       campos: [

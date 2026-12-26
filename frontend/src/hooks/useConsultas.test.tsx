@@ -17,7 +17,7 @@ const api = jest.mocked(servico);
 const ANA = { id: "ana", nome: "Ana Silva", email: "ana@exemplo.pt", tipo: "particular", stand: null, morada: { rua: "Rua A, 1", codigoPostal: "1000-001", localidade: "Lisboa", concelho: { codigo: "1106", nome: "Lisboa", distrito: "Lisboa" } } };
 const agora = new Date(2026, 11, 26, 15, 0);
 const C: ConsultaAvaliacao = {
-  tipo: "avaliacao", id: "um", feitaEm: new Date(2026, 11, 26, 9, 5).toISOString(), mercado: 13200, valor: null, veredicto: { codigo: "caro", mensagem: "Caro" }, contas: null,
+  tipo: "avaliacao", id: "um", feitaEm: new Date(2026, 11, 26, 9, 5).toISOString(), partilhadaEm: null, mercado: 13200, valor: null, veredicto: { codigo: "caro", mensagem: "Caro" }, contas: null,
   entrada: { operacao: "comprar", marca: "Renault", modelo: "clio", ano: 2018, km: 85000, combustivel: "diesel", caixa: null, preco: 12500.5, reparacao: 0 },
 };
 const LOJISTA: ConsultaAvaliacao = { ...C, id: "dois", valor: 9800, veredicto: { codigo: "so-se-baixar", mensagem: "Só se baixar" }, entrada: { ...C.entrada, operacao: "vender", preco: null }, contas: { operacao: "vender", objetivo: 1000, reparacao: 300, preco: 8000, iva: false } };
@@ -106,17 +106,22 @@ test("a pesquisa só pede as consultas quando se abre, e diz porque não mostra 
 });
 test("os números do painel contam só o que está guardado", () => {
   const antiga: Consulta = { ...LOJISTA, id: "tres", feitaEm: "2026-10-01T10:00:00.000Z", veredicto: { codigo: "compensa", mensagem: "Compensa" } };
-  expect(montarNumeros([C, LOJISTA, antiga, { ...C, veredicto: null }], agora).map((n) => [n.valor, n.detalhe])).toEqual([["4", "2 compras e 2 vendas"], ["3", "consultas feitas"], ["1", "em 3 preços avaliados"]]);
+  const { gerais, respostas } = montarNumeros([C, { ...LOJISTA, partilhadaEm: C.feitaEm }, antiga, { ...C, veredicto: null }], agora);
+  expect(gerais.map((n) => [n.id, n.valor])).toEqual([["total", "4"], ["semana", "3"], ["partilhadas", "1"], ["por-partilhar", "3"]]);
+  expect(gerais[0].detalhe).toBe("2 compras e 2 vendas");
+  // As quatro respostas juntas dão sempre o total.
+  expect(respostas.map((n) => [n.id, n.valor])).toEqual([["boas", "1"], ["medias", "1"], ["mas", "1"], ["sem-avaliacao", "1"]]);
+  expect(montarNumeros([C], agora).respostas.map((n) => n.href)).toEqual([null, null, "/painel/consultas?ver=mas", null]);
 });
 
 const CALC: ConsultaCalculadora = { ...C, tipo: "calculadora", id: "calc", valor: 10900, veredicto: null, entrada: { ...C.entrada, preco: null }, contas: { perfil: "particular", operacao: "comprar", objetivo: 1500, reparacao: 0, preco: 12000, iva: false, desconto: 0.08, mediana: 13000 } };
-const COMP: ConsultaComparacao = { tipo: "comparacao", id: "comp", feitaEm: C.feitaEm, modelos: [{ marca: "Renault", modelo: "clio", ano: 2020 }, { marca: "BMW", modelo: "serie 1", ano: null, combustivel: "diesel" }], resultados: [{ anuncios: 129, mediana: 12990 }, { anuncios: 0, mediana: null }] };
+const COMP: ConsultaComparacao = { tipo: "comparacao", id: "comp", feitaEm: C.feitaEm, partilhadaEm: null, modelos: [{ marca: "Renault", modelo: "clio", ano: 2020 }, { marca: "BMW", modelo: "serie 1", ano: null, combustivel: "diesel" }], resultados: [{ anuncios: 129, mediana: 12990 }, { anuncios: 0, mediana: null }] };
 
 test("as contas da calculadora e as comparações também se leem na lista", () => {
   const a = montarConsulta(CALC, agora), b = montarConsulta(COMP, agora);
   expect([a.nome, limpo(a.detalhe), a.rotulo, limpo(a.valor), a.href]).toEqual(["Calculadora", "85.000 km · Diesel · Para comprar, como particular · Pediam 12.000 €", "Pode pagar até", "10.900 €", "/avancado?passo=contas&consulta=calc"]);
   expect([b.nome, b.carro, limpo(b.detalhe), limpo(b.valor), b.href]).toEqual(["Comparação", "Renault Clio de 2020 e BMW Série 1", "Clio de 2020: 12.990 € · Série 1, Diesel: sem carros", "12.990 €", "/comparar?passo=resultado&consulta=comp"]);
-  expect(montarNumeros([C, CALC, COMP, COMP], agora).map((n) => n.detalhe)).toEqual(["1 compra, 2 comparações e 1 cálculo", "consultas feitas", "em 1 preço avaliado"]);
+  expect(montarNumeros([C, CALC, COMP, COMP], agora).gerais[0].detalhe).toBe("1 compra, 2 comparações e 1 cálculo");
   expect(procurarConsultas("comparar bmw", [CALC, COMP], agora).map((v) => v.id)).toEqual(["comp"]);
 });
 test("repetir as contas da calculadora repõe todos os valores", () => {
@@ -133,4 +138,12 @@ test("cada página só abre as consultas do seu tipo, uma vez, quando tem o que 
   expect([result.current.calc.aProcurar, abrir.mock.calls.length]).toEqual([true, 0]);
   pronto = true; rerender(); rerender();
   expect([result.current.calc.aProcurar, result.current.comp.escolhida, abrir.mock.calls]).toEqual([false, undefined, [[CALC]]]);
+});
+test("o endereço escolhe a resposta, e só se oferecem escolhas que mudam a lista", async () => {
+  endereco = "ver=medias"; api.obterConsultas.mockResolvedValue([C, { ...LOJISTA, partilhadaEm: C.feitaEm }, COMP]);
+  const { result } = montar(() => useConsultas());
+  await waitFor(() => expect(result.current.linhas.map((l) => [l.id, l.partilhada])).toEqual([["dois", true]]));
+  expect(result.current.estados.map((e) => e.rotulo)).toEqual(["Todas (3)", "Respostas médias (1)", "Más respostas (1)", "Sem avaliação (1)", "Partilhadas (1)", "Não partilhadas (2)"]);
+  act(() => result.current.filtrar("comprar"));
+  expect([result.current.linhas.length, result.current.total]).toEqual([0, 3]);
 });

@@ -1,4 +1,5 @@
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { PERMISSOES } from '../config/permissoes.ts';
 import type { Conta } from '../types/conta.types.ts';
 
 /** Confere o dígito de controlo. Não prova a quem pertence o NIF. */
@@ -21,5 +22,8 @@ export const tratarConta = (l: any): Conta => ({
   id: l.id, email: l.email, nome: l.nome, tipo: l.tipo,
   morada: { rua: l.rua, codigoPostal: l.codigo_postal, localidade: l.localidade, concelho: { codigo: l.concelho_codigo, nome: l.concelho, distrito: l.distrito } },
   stand: l.tipo === 'lojista' ? { nome: l.nome_stand, nif: l.nif, verificado: l.lojista_verificado_em !== null } : null,
+  loja: l.loja_id ? { id: l.loja_id, nome: l.loja_nome } : null,
+  permissoes: PERMISSOES[l.tipo as Conta['tipo']],
+  temSenha: l.senha_hash !== null,
   criadaEm: new Date(l.criada_em).toISOString(),
 });

@@ -3,11 +3,11 @@ import { Documento } from "@/components/Documento";
 import { TituloPagina } from "@/components/TituloPagina";
 import type { Seccao } from "@/types/documento.types";
 
-export const metadata: Metadata = { title: "Termos e condições | QuantoCusta", description: "O que o QuantoCusta faz, o que não faz e as regras de utilização do site." };
+export const metadata: Metadata = { title: "Termos e condições | CarroEmConta", description: "O que o CarroEmConta faz, o que não faz e as regras de utilização do site." };
 
 const SECCOES: Seccao[] = [
-  { id: "objetivo", titulo: "O que é o QuantoCusta", paragrafos: [
-    "O QuantoCusta ajuda a perceber quanto custa um carro usado em Portugal. Compara o carro que indicar com carros parecidos que estão anunciados e mostra o preço do mercado.",
+  { id: "objetivo", titulo: "O que é o CarroEmConta", paragrafos: [
+    "O CarroEmConta ajuda a perceber quanto custa um carro usado em Portugal. Compara o carro que indicar com carros parecidos que estão anunciados e mostra o preço do mercado.",
     "É uma ferramenta de apoio, um atalho para comparar. Não faz recomendações: cabe a quem o utiliza, particular ou profissional, confirmar a informação e decidir.",
     "Ao utilizar o site, aceita estes termos. Se não concordar com eles, não deve utilizá-lo.",
   ] },
@@ -18,7 +18,7 @@ const SECCOES: Seccao[] = [
     "para profissionais, o preço máximo de compra, o lucro e uma conta simplificada do IVA;",
     "a comparação de até três modelos e a lista de carros usados nas contas.",
   ] },
-  { id: "o-que-nao-fazemos", titulo: "O que não fazemos", paragrafos: ["O QuantoCusta é uma ferramenta de informação. Por isso:"], pontos: [
+  { id: "o-que-nao-fazemos", titulo: "O que não fazemos", paragrafos: ["O CarroEmConta é uma ferramenta de informação. Por isso:"], pontos: [
     "não recomendamos que compre, venda ou recuse um carro: indicações como «bom preço» ou «caro» resultam apenas da comparação com o mercado;",
     "não vendemos nem compramos carros, e não somos intermediários em nenhum negócio;",
     "não publicamos anúncios em seu nome;",
@@ -47,7 +47,13 @@ const SECCOES: Seccao[] = [
   { id: "utilizacao", titulo: "Como pode utilizar o site", paragrafos: ["Pode utilizar o site para as suas decisões pessoais ou profissionais, sem criar conta. Não é permitido:"], pontos: [
     "usar programas para copiar dados do site em grande quantidade;",
     "tentar aceder a zonas reservadas, sobrecarregar o serviço ou impedir o seu funcionamento;",
+    "enviar no chat conteúdos ilegais, ofensivos ou ficheiros que possam causar danos;",
     "apresentar os resultados como uma avaliação oficial ou certificada.",
+  ] },
+  { id: "loja", titulo: "Lojas, vendedores e chat", paragrafos: [
+    "O profissional que cria a loja é responsável por quem convida e pelos acessos que dá. Deve avisar os vendedores de que vê as consultas que eles fazem na loja.",
+    "O chat serve para o trabalho da loja. Cada pessoa responde pelo que envia e deve ter o direito de o partilhar.",
+    "Se o responsável fechar a loja, as conversas e os ficheiros são apagados e os vendedores passam a ter uma conta de particular. Não é possível voltar atrás.",
   ] },
   { id: "responsabilidade", titulo: "Responsabilidade", paragrafos: [
     "Procuramos que a informação esteja certa e atualizada, mas não garantimos que esteja sempre completa, sem erros ou disponível. A decisão de comprar, vender ou anunciar é sua.",
@@ -62,7 +68,7 @@ export default function Termos() {
   return (
     <>
       <TituloPagina titulo="Termos e condições" texto="O que o site faz, o que não faz e as regras para o utilizar." />
-      <Documento atualizado="25 de dezembro de 2026" aviso="Versão provisória. O site ainda está em desenvolvimento e falta identificar o responsável." seccoes={SECCOES} />
+      <Documento atualizado="26 de dezembro de 2026" aviso="Versão provisória. O site ainda está em desenvolvimento e falta identificar o responsável." seccoes={SECCOES} />
     </>
   );
 }

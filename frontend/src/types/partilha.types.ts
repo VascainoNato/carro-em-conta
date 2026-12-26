@@ -15,7 +15,9 @@ export type ResultadoPartilha =
   | { tipo: "comparacao"; modelos: ModeloComparado[] };
 
 /** Um resultado guardado, tal como estava no dia em que foi partilhado. */
-export interface Partilha { codigo: string; criadaEm: string; /** O dia dos preços, quando não é o da partilha. */ precosDe?: string; expiraEm: string; /** O stand de quem partilhou. */ autor: string | null; pedido: PedidoPartilha; resultado: ResultadoPartilha }
+export interface Partilha { codigo: string; criadaEm: string; /** O dia dos preços, quando não é o da partilha. */ precosDe?: string; expiraEm: string; /** O stand de quem partilhou. */ autor: string | null; /** Criado com sessão: o dono pode revogá-lo, e acaba com a conta. */ comDono?: boolean; pedido: PedidoPartilha; resultado: ResultadoPartilha }
 
 export type VistaPartilha = { titulo: string; carro: string } & ({ tipo: "avaliacao"; vista: VistaAvaliacao } | { tipo: "comparacao"; vista: VistaComparacao });
+/** Um link que a pessoa criou, na lista dela. O código não vem: só quem recebeu o link o tem. */
+export interface LinkCriado { id: string; titulo: string; criadaEm: string; expiraEm: string }
 export type ModoPartilha = "tudo" | "mercado";

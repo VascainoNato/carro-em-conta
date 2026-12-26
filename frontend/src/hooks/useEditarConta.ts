@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { ErroHttp } from "@/lib/http";
 import { ajudaRua, cortar, juntarMorada, nomeConcelho, sugerirConcelhos } from "@/lib/registo";
+import { perfilDe, pode } from "@/lib/permissoes";
 import { validar, type Erros } from "@/lib/regras";
 import { alterarConta, obterConcelhos, passarALojista, passarAParticular } from "@/services/conta.service";
 import { useAcoes, useFormulario } from "@/stores/formulario.store";
@@ -23,12 +24,13 @@ const TIPOS: Opcao<Perfil>[] = [{ valor: "particular", rotulo: "Particular" }, {
 const PESSOA = { particular: DADOS.particular.omit({ email: true }), lojista: DADOS.lojista.omit({ email: true }) };
 
 const valoresDaConta = (c: Conta): ValoresConta => ({
-  tipo: c.tipo, nome: c.nome, nomeStand: c.stand?.nome ?? "", nif: c.stand?.nif ?? "",
+  // O vendedor só tem dados de pessoa: o stand é do lojista.
+  tipo: c.tipo === "lojista" ? "lojista" : "particular", nome: c.nome, nomeStand: c.stand?.nome ?? "", nif: c.stand?.nif ?? "",
   rua: c.morada.rua, codigoPostal: c.morada.codigoPostal, localidade: c.morada.localidade, concelho: nomeConcelho(c.morada.concelho),
 });
 
 /** Só segue o que mudou. "stand" a null apaga o stand e o NIF. */
-export interface Mudancas { dados?: AlteracaoConta; stand?: NovoStand | null }
+export interface Mudancas { dados?: AlteracaoConta; stand?: NovoStand | null; /** A pessoa já confirmou que a loja e o chat acabam. */ fecharLoja?: boolean }
 
 export function lerMudancas(conta: Conta, v: ValoresConta, concelhos: Concelho[]): { mudancas?: Mudancas; erros: Erros<ValoresConta> } {
   const p = validar(PESSOA[v.tipo], v), m = validar(esquemaMorada(concelhos).omit({ termos: true }), v);
@@ -72,15 +74,16 @@ export function useEditarConta() {
   const daMorada = v && procura.codigo === v.codigoPostal ? procura : null;
 
   const envio = useMutation({
-    mutationFn: async ({ dados, stand }: Mudancas) => {
+    mutationFn: async ({ dados, stand, fecharLoja }: Mudancas) => {
       // O tipo vai primeiro porque o NIF pode ser recusado. Cada parte guarda-se logo: se a segunda falhar, repete-se só ela.
-      if (stand !== undefined) guardar(await (stand ? passarALojista(stand) : passarAParticular()));
+      if (stand !== undefined) guardar(await (stand ? passarALojista(stand) : passarAParticular(fecharLoja)));
       if (dados) guardar(await alterarConta(dados));
     },
     onSuccess: () => { setEscrito({}); setErros({}); setAviso("Alterações guardadas."); },
     meta: { discreto: true },
   });
   const { reset } = envio;
+  const temEquipa = envio.error instanceof ErroHttp && envio.error.codigo === "LOJA_COM_EQUIPA";
   // Ao sair da página, o que não se guardou perde-se.
   useEffect(() => () => { limpar(); setAviso(null); reset(); }, [limpar, reset]);
 
@@ -100,7 +103,7 @@ export function useEditarConta() {
     ];
   }
   const linhas = v ? montarLinhas(v) : [];
-  const nomePlaca = v ? (v.tipo === "lojista" ? v.nomeStand : v.nome.trim().split(" ")[0]) : "";
+  const nomePlaca = v ? (v.tipo === "lojista" ? v.nomeStand : conta?.loja && conta.tipo === "vendedor" ? conta.loja.nome : v.nome.trim().split(" ")[0]) : "";
 
   useAcoes(loja, {
     alterar: (id: string, valor: string) => {
@@ -127,15 +130,18 @@ export function useEditarConta() {
 
   return {
     conta, aCarregar, erroConta, repetir,
-    tipo: v?.tipo ?? "particular", tipos: TIPOS, nome: cortar(nomePlaca.trim()),
+    tipo: v?.tipo ?? "particular", tipos: pode(conta, "conta:tipo") ? TIPOS : [], perfil: conta?.tipo === "vendedor" ? perfilDe(conta) : v?.tipo ?? "particular",
+    loja: conta?.tipo === "vendedor" ? conta.loja?.nome ?? null : null, nome: cortar(nomePlaca.trim()),
     mudarTipo: (tipo: Perfil) => { mudar({ tipo }); setErros({}); },
     /** Antes de guardar, para ninguém perder os dados do stand sem saber. */
     perdeStand: conta?.tipo === "lojista" && v?.tipo === "particular",
+    /** Só quando a loja tem vendedores: pergunta antes de a fechar. */
+    fecho: { aberta: temEquipa || (envio.isPending && !!envio.variables.fecharLoja), aFechar: envio.isPending, cancelar: reset, confirmar: () => { if (envio.variables) envio.mutate({ ...envio.variables, fecharLoja: true }); } },
     guardado: aviso,
     formulario: {
       loja, linhas, aEnviar: envio.isPending,
       // Um erro de campo já aparece junto dele.
-      erro: doServidor.some((c) => linhas.flat().some((l) => l.id === c.campo.split(".").at(-1))) ? null : envio.error?.message ?? null,
+      erro: doServidor.some((c) => linhas.flat().some((l) => l.id === c.campo.split(".").at(-1))) || temEquipa ? null : envio.error?.message ?? null,
     },
   };
 }

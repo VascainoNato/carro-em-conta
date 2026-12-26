@@ -5,6 +5,7 @@ import { OpcoesConta } from "@/components/OpcoesConta";
 import { entradaDe, inicio, paginasDoPainel, paginasDoSite } from "@/components/paginas";
 import { PlacaDirecao } from "@/components/PlacaDirecao";
 import { useMenu } from "@/hooks/useMenu";
+import { PorLer } from "@/components/PorLer";
 import { useNavegacao } from "@/hooks/useNavegacao";
 
 const BOTAO = "foco -mr-2.5 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-muted [&_svg]:size-6";
@@ -12,10 +13,10 @@ const LINHA = "foco flex min-h-13 items-center gap-3 rounded-lg px-3 text-lg fon
 
 /** O menu do telemóvel: um botão que abre um painel à direita. Fecha com Esc, no X, ao tocar fora ou ao escolher uma página. */
 export function MenuMovel() {
-  const { caminho, painel, lateral } = useNavegacao();
+  const { caminho, painel, lateral, porLer } = useNavegacao();
   const { aberto, mudar } = useMenu();
   // Com sessão, tem as páginas do menu lateral, que só cabe a partir do portátil.
-  const paginas = painel ? paginasDoPainel(painel, caminho).flatMap((g) => g.paginas) : [inicio(caminho), ...paginasDoSite(caminho)];
+  const paginas = painel ? paginasDoPainel(painel, caminho, porLer).flatMap((g) => g.paginas) : [inicio(caminho), ...paginasDoSite(caminho)];
   const fechar = () => mudar(false);
   return (
     <Dialog.Root open={aberto} onOpenChange={(abrir) => mudar(abrir)}>
@@ -33,7 +34,7 @@ export function MenuMovel() {
                 <li key={p.href}>
                   <Link href={p.href} onClick={fechar} aria-current={p.atual ? "page" : undefined}
                     className={LINHA}>
-                    {p.icone}{p.nome}
+                    {p.icone}{p.nome}<PorLer n={p.porLer} />
                   </Link>
                 </li>
               ))}

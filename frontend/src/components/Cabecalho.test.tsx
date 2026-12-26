@@ -12,8 +12,8 @@ jest.mock("next/navigation", () => ({ usePathname: () => caminho, useRouter: () 
 jest.mock("@/services/conta.service");
 const api = jest.mocked(contas);
 
-const ANA = { id: "ana", nome: "Ana Silva", email: "ana@exemplo.pt", tipo: "lojista", stand: { nome: "Auto Silva", nif: "501964843", verificado: false }, criadaEm: "", morada: { rua: "Rua A, 1", codigoPostal: "1000-001", localidade: "Lisboa", concelho: { codigo: "1106", nome: "Lisboa", distrito: "Lisboa" } } } satisfies Conta;
-const CLIO: Consulta = { tipo: "avaliacao", id: "um", feitaEm: "2026-12-26T09:05:00.000Z", mercado: 13200, valor: null, veredicto: { codigo: "caro", mensagem: "Caro" }, contas: null, entrada: { operacao: "comprar", marca: "Renault", modelo: "clio", ano: 2018, km: 85000, combustivel: null, caixa: null, preco: null, reparacao: 0 } };
+const ANA = { id: "ana", nome: "Ana Silva", email: "ana@exemplo.pt", tipo: "lojista", stand: { nome: "Auto Silva", nif: "501964843", verificado: false }, loja: { id: "l1", nome: "Auto Silva" }, permissoes: ["consultas:proprias", "conta:editar", "conta:tipo", "loja:editar", "colaboradores:gerir", "consultas:loja", "chat:usar", "chat:grupos"], temSenha: true, criadaEm: "", morada: { rua: "Rua A, 1", codigoPostal: "1000-001", localidade: "Lisboa", concelho: { codigo: "1106", nome: "Lisboa", distrito: "Lisboa" } } } satisfies Conta;
+const CLIO: Consulta = { tipo: "avaliacao", id: "um", feitaEm: "2026-12-26T09:05:00.000Z", partilhadaEm: null, mercado: 13200, valor: null, veredicto: { codigo: "caro", mensagem: "Caro" }, contas: null, entrada: { operacao: "comprar", marca: "Renault", modelo: "clio", ano: 2018, km: 85000, combustivel: null, caixa: null, preco: null, reparacao: 0 } };
 
 /** O cabeçalho lê tudo das stores e do React Query: basta dizer onde se está e quem tem sessão. */
 function montar(onde: string, conta: Conta | null = null, consultas: Consulta[] = [], ecra = <Cabecalho />) {
@@ -90,7 +90,7 @@ test("no painel, o menu do telemóvel tem as páginas do menu lateral e não ped
   montar("/vender/profissional", ANA);
   fireEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
   const menu = within(screen.getByRole("dialog", { name: "Menu" }));
-  expect(menu.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/painel", "/painel/consultas", "/comprar/profissional", "/vender/profissional", "/comparar", "/avancado", "/painel/conta"]);
+  expect(menu.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/painel", "/painel/consultas", "/comprar/profissional", "/vender/profissional", "/comparar", "/avancado", "/painel/colaboradores", "/painel/chat", "/painel/conta"]);
   expect(menu.getByRole("link", { name: "Vender" })).toHaveAttribute("aria-current", "page");
   expect(menu.getByRole("link", { name: "Painel" })).not.toHaveAttribute("aria-current");
 });

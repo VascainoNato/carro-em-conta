@@ -1,0 +1,73 @@
+"use client";
+
+import { useQuery, useQueryClient, type InfiniteData, type QueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { conversasCom, conversasLidas, juntarMensagem, tirarMensagem, totalPorLer } from "@/lib/chat";
+import { pode } from "@/lib/permissoes";
+import { abrirLigacao, obterConversas, obterPessoas } from "@/services/chat.service";
+import { abrirChat, mostrarQueEscreve, mudarLigada, pararDeEscrever } from "@/stores/chat.store";
+import type { Conversa, Evento, Mensagem, PaginaMensagens, Pessoa } from "@/types/chat.types";
+import type { Conta } from "@/types/conta.types";
+import { PEDIDO_CONTA, useConta } from "./useConta";
+
+export const chavesChat = (eu: string | undefined) => ({ tudo: ["chat", eu], conversas: ["chat", eu, "conversas"], pessoas: ["chat", eu, "pessoas"], mensagens: (id: string) => ["chat", eu, "mensagens", id] });
+export const pedidoConversas = (conta: Conta | null) => ({ queryKey: chavesChat(conta?.id).conversas, queryFn: ({ signal }: { signal: AbortSignal }) => obterConversas(signal), enabled: pode(conta, "chat:usar"), retry: false, staleTime: 60_000, meta: { discreto: true } });
+export const pedidoPessoas = (conta: Conta | null) => ({ queryKey: chavesChat(conta?.id).pessoas, queryFn: ({ signal }: { signal: AbortSignal }) => obterPessoas(signal), enabled: pode(conta, "chat:usar"), retry: false, staleTime: 60_000, meta: { discreto: true } });
+
+type Paginas = InfiniteData<PaginaMensagens, number | null>;
+/** Muda o que está guardado. Se houver um pedido a meio, repete-o: a resposta dele já vinha sem esta novidade. */
+function mudar<T>(cliente: QueryClient, queryKey: unknown[], f: (antes: T) => T) {
+  const aPedir = cliente.isFetching({ queryKey, exact: true }) > 0;
+  cliente.setQueryData<T>(queryKey, (antes) => (antes === undefined ? antes : f(antes)));
+  if (aPedir) void cliente.invalidateQueries({ queryKey, exact: true });
+}
+export function aplicarMensagem(cliente: QueryClient, eu: string, m: Mensagem) {
+  const chaves = chavesChat(eu);
+  mudar<Paginas>(cliente, chaves.mensagens(m.conversa), (d) => ({ ...d, pages: juntarMensagem(d.pages, m) }));
+  if (cliente.getQueryData<Conversa[]>(chaves.conversas)?.some((c) => c.id === m.conversa)) mudar<Conversa[]>(cliente, chaves.conversas, (l) => conversasCom(l, m, eu));
+  else void cliente.invalidateQueries({ queryKey: chaves.conversas });
+}
+export const aplicarLida = (cliente: QueryClient, eu: string, conversa: string, pessoa: string, ate: number) =>
+  mudar<Conversa[]>(cliente, chavesChat(eu).conversas, (l) => conversasLidas(l, conversa, pessoa, ate, eu));
+export function aplicarApagada(cliente: QueryClient, eu: string, conversa: string, id: number) {
+  mudar<Paginas>(cliente, chavesChat(eu).mensagens(conversa), (d) => ({ ...d, pages: tirarMensagem(d.pages, id) }));
+  void cliente.invalidateQueries({ queryKey: chavesChat(eu).conversas });
+}
+
+export function aplicarEvento(cliente: QueryClient, eu: string, e: Evento) {
+  const chaves = chavesChat(eu);
+  if (e.tipo === "mensagem") { pararDeEscrever(e.mensagem.conversa); aplicarMensagem(cliente, eu, e.mensagem); }
+  else if (e.tipo === "apagada") aplicarApagada(cliente, eu, e.conversa, e.id);
+  else if (e.tipo === "lida") aplicarLida(cliente, eu, e.conversa, e.pessoa, e.ate);
+  else if (e.tipo === "escrever") mostrarQueEscreve(e.conversa, e.pessoa);
+  else if (e.tipo === "presenca") {
+    const pessoas = cliente.getQueryData<Pessoa[]>(chaves.pessoas), ligadas = new Set(e.ligadas);
+    // Entrou alguém que esta lista ainda não tem.
+    if (pessoas && e.ligadas.some((id) => !pessoas.some((p) => p.id === id))) void cliente.invalidateQueries({ queryKey: chaves.pessoas });
+    mudar<Pessoa[]>(cliente, chaves.pessoas, (l) => l.map((p) => ({ ...p, ligada: ligadas.has(p.id) })));
+  } else if (e.tipo === "conversas") { void cliente.invalidateQueries({ queryKey: chaves.conversas }); void cliente.invalidateQueries({ queryKey: chaves.pessoas }); }
+}
+
+/** Mantém o chat ligado enquanto se está no painel. Só se usa na Moldura: uma ligação para todas as páginas. */
+export function useLigacaoChat(ativa: boolean) {
+  const cliente = useQueryClient();
+  const { conta } = useConta();
+  const eu = ativa && conta && pode(conta, "chat:usar") ? conta.id : null;
+  useEffect(() => {
+    if (!eu) return;
+    let relogio: ReturnType<typeof setTimeout> | undefined;
+    abrirChat(eu);
+    const fechar = abrirLigacao({
+      // O que chegou enquanto não havia ligação está no servidor.
+      ligou: () => { mudarLigada(true); void cliente.invalidateQueries({ queryKey: chavesChat(eu).tudo }); },
+      desligou: () => mudarLigada(false),
+      recebeu: (e) => aplicarEvento(cliente, eu, e),
+      // Perdeu o acesso, ou saiu noutra janela. Quem acabou de sair nesta já não está aqui quando o relógio toca.
+      semAcesso: () => { relogio = setTimeout(() => { void cliente.invalidateQueries({ queryKey: PEDIDO_CONTA.queryKey }); }, 2000); },
+    });
+    return () => { clearTimeout(relogio); fechar(); mudarLigada(false); };
+  }, [eu, cliente]);
+}
+
+/** Quantas mensagens faltam ler, para o menu. */
+export const usePorLer = () => totalPorLer(useQuery(pedidoConversas(useConta().conta)).data);

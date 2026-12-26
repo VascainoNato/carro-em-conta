@@ -95,6 +95,8 @@ export function useCodigo<D>({ enviar, confirmar, aoEnviar, aoConfirmar, memoria
     aPedir: envio.isPending,
     /** O erro a mostrar no formulário que pede o código. */
     erroPedido: envio.error,
+    /** O erro ao confirmar o código. */
+    erroCodigo: entrada.error,
     /** Se nada mudou e o código ainda vale, volta ao ecrã dele em vez de gastar outro email. */
     pedir: (dados: D) => {
       const serve = enviado && JSON.stringify(enviado.dados) === JSON.stringify(dados) && Date.now() - enviado.em < enviado.pedido.expiraEmSegundos * 1000;

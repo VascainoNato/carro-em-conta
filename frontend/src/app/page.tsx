@@ -1,20 +1,18 @@
 "use client";
 
 import { CarFront, CircleCheck, CircleX, Store, Tag, User } from "lucide-react";
-import { useState } from "react";
 import { CartaoCaminho } from "@/components/CartaoCaminho";
 import { CenaMetodo } from "@/components/CenaMetodo";
-import { EscolhaModelo } from "@/components/EscolhaModelo";
-import { Janela } from "@/components/Janela";
 import { ListaMarcas } from "@/components/ListaMarcas";
 import { ListaPontos } from "@/components/ListaPontos";
+import { Planos } from "@/components/Planos";
 import { QuadroCarro } from "@/components/QuadroCarro";
 import { TituloRotativo } from "@/components/TituloRotativo";
 import { useCatalogo } from "@/hooks/useCatalogo";
 import { useCena } from "@/hooks/useCena";
 import { useRotacao } from "@/hooks/useRotacao";
 import { aparecer } from "@/lib/aparecer";
-import { comCarro, PERCURSOS } from "@/lib/percurso";
+import { PERCURSOS } from "@/lib/percurso";
 
 const FRASES = ["Quanto custa, mesmo, um carro usado?", "Quanto vale o carro que quer vender?", "Esse preço é bom ou está caro?", "Até quanto deve pagar por ele?"];
 const METODO = [
@@ -45,11 +43,6 @@ const NAO_FAZEMOS = [
 
 export default function Inicio() {
   const catalogo = useCatalogo();
-  // A marca fica guardada ao fechar, para o título não mudar enquanto a janela desaparece.
-  const [marca, setMarca] = useState("");
-  const [modelo, setModelo] = useState("");
-  const [aberta, setAberta] = useState(false);
-  const escolhas = catalogo?.marcas.find((m) => m.nome === marca)?.escolhas ?? [];
   const r = useRotacao(FRASES.length, 7000);
   const { cena, passo } = useCena(METODO.length);
   return (
@@ -99,18 +92,14 @@ export default function Inicio() {
           </div>
         </div>
       </section>
+
+      <Planos />
+
       {catalogo && (
-        <section ref={aparecer} className="contentor overflow-x-clip pt-14 lg:pt-20">
+        <section id="marcas" ref={aparecer} className="contentor scroll-mt-4 overflow-x-clip pt-14 lg:pt-20">
           <h2 className="text-2xl font-bold tracking-tight">Carros que já pode consultar</h2>
-          <p className="mt-1 mb-5 text-muted-foreground">Escolha a garagem da marca que quer avaliar. A lista cresce à medida que recolhemos mais modelos.</p>
-          <ListaMarcas marcas={catalogo.marcas} escolher={(m) => { setMarca(m); setModelo(""); setAberta(true); }} />
-          <Janela aberta={aberta} fechar={() => setAberta(false)} titulo={`Quer comprar ou vender um ${marca}?`} texto="O formulário abre já com o carro escolhido.">
-            {escolhas.length > 0 && <div className="mb-6"><EscolhaModelo legenda="Que modelo?" opcoes={escolhas} valor={modelo} mudar={setModelo} /></div>}
-            <div className="flex flex-col gap-3" onClick={() => setAberta(false)}>
-              <CartaoCaminho href={comCarro("/comprar", { marca, modelo })} icone={<CarFront />} titulo="Quero comprar" texto="Saber se o preço pedido é bom." />
-              <CartaoCaminho href={comCarro("/vender", { marca, modelo })} icone={<Tag />} titulo="Quero vender" texto="Saber por quanto anunciar." />
-            </div>
-          </Janela>
+          <p className="mt-1 mb-5 text-muted-foreground">Procure ou escolha a marca, e a garagem abre-se. A lista cresce à medida que recolhemos mais modelos.</p>
+          <ListaMarcas marcas={catalogo.marcas} />
         </section>
       )}
     </>

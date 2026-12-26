@@ -1,0 +1,49 @@
+"use client";
+
+import { MessageCirclePlus } from "lucide-react";
+import { Carro } from "@/components/Carro";
+import { ConversaAberta } from "@/components/ConversaAberta";
+import { EcraErro } from "@/components/EcraErro";
+import { JanelaConversa } from "@/components/JanelaConversa";
+import { ListaConversas } from "@/components/ListaConversas";
+import { SemAcesso } from "@/components/SemAcesso";
+import { SemSessao } from "@/components/SemSessao";
+import { Button } from "@/components/ui/button";
+import { useConversas } from "@/hooks/useChat";
+import { useConta } from "@/hooks/useConta";
+import { referenciaDe } from "@/hooks/useErro";
+import { pode } from "@/lib/permissoes";
+
+/** No computador, a lista e a conversa lado a lado. No telemóvel, um ecrã de cada vez. */
+function Conversas() {
+  const { aberta, aCarregar, erro, repetir, janela, mudarGrupo, ...lista } = useConversas();
+  if (aCarregar) return <p role="status" className="contentor pt-8 text-lg text-muted-foreground">A abrir o chat…</p>;
+  if (erro) return <div role="alert" className="contentor flex flex-col items-start gap-4 pt-8"><p>{erro}</p><Button variant="outline" className="h-11 px-4 text-base" onClick={repetir}>Tentar de novo</Button></div>;
+  return (
+    <div className="flex min-h-0 flex-1" data-enche>
+      <section aria-label="Conversas" className={`flex w-full min-w-0 flex-col bg-card lg:w-80 lg:shrink-0 lg:border-r xl:w-96 ${aberta ? "max-lg:hidden" : ""}`}><ListaConversas {...lista} /></section>
+      <section aria-label="Conversa" className={`flex min-w-0 flex-1 flex-col ${aberta ? "" : "max-lg:hidden"}`}>
+        {aberta ? <ConversaAberta key={aberta} id={aberta} mudarGrupo={() => mudarGrupo(aberta)} />
+          : (
+            <div className="chat-fundo flex flex-1 items-center justify-center p-6">
+              <div className="flex max-w-sm flex-col items-center rounded-2xl bg-card px-8 py-7 text-center shadow-sm">
+                <div className="mb-4 w-40"><Carro /></div>
+                <h2 className="text-xl font-bold tracking-tight">Escolha uma conversa</h2>
+                <p className="mt-1 text-muted-foreground">Fale com a sua equipa e envie-lhe consultas, fotografias e documentos.</p>
+                <Button className="mt-5 h-11 gap-2 px-5 text-base" onClick={lista.novaConversa}><MessageCirclePlus aria-hidden className="size-5" />Nova conversa</Button>
+              </div>
+            </div>
+          )}
+      </section>
+      <JanelaConversa {...janela} />
+    </div>
+  );
+}
+
+export function Chat() {
+  const { conta, aCarregar, erro, repetir } = useConta();
+  if (!conta && erro) return <EcraErro referencia={referenciaDe(erro)} tentar={repetir} />;
+  if (!conta) return <SemSessao aCarregar={aCarregar} espera="A abrir o chat…" titulo="Entre para ver as suas conversas" />;
+  if (!pode(conta, "chat:usar")) return <SemAcesso texto="O chat é só para quem faz parte de uma loja." />;
+  return <Conversas />;
+}

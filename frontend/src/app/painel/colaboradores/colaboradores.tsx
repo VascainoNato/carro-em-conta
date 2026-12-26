@@ -1,0 +1,19 @@
+"use client";
+
+import { ConsultasLoja } from "@/components/ConsultasLoja";
+import { EcraErro } from "@/components/EcraErro";
+import { ListaColaboradores } from "@/components/ListaColaboradores";
+import { SemAcesso } from "@/components/SemAcesso";
+import { SemSessao } from "@/components/SemSessao";
+import { useConta } from "@/hooks/useConta";
+import { referenciaDe } from "@/hooks/useErro";
+import { pode } from "@/lib/permissoes";
+
+/** A equipa da loja. Só para quem a pode gerir. */
+export function Colaboradores() {
+  const { conta, aCarregar, erro, repetir } = useConta();
+  if (!conta && erro) return <EcraErro referencia={referenciaDe(erro)} tentar={repetir} />;
+  if (!conta) return <SemSessao aCarregar={aCarregar} espera="A abrir a sua equipa…" titulo="Entre para ver a sua equipa" />;
+  if (!pode(conta, "colaboradores:gerir")) return <SemAcesso texto="Só o responsável de uma loja gere colaboradores." />;
+  return <div className="contentor pt-6 lg:pt-8"><ListaColaboradores />{pode(conta, "consultas:loja") && <ConsultasLoja />}</div>;
+}

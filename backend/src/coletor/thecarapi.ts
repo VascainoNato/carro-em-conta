@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { lerDistrito } from '../config/distritos.ts';
+import { LIGACAO } from '../config/ligacoes.ts';
 import type { PesquisaApi } from '../config/modelos.ts';
 import type { AnuncioLido } from '../types/anuncio.types.ts';
 import type { Resultado } from '../types/coletor.types.ts';
@@ -17,7 +18,7 @@ const MINIMO_LIDO = 0.98;
 export const DIAS_SEM_SER_VISTO = 3;
 const CAMPOS = 'last_seen_at,reference_id,title,model,engine,year,price_eur,mileage_km,fuel_norm,gearbox_norm,country_code,region,source_url,source_url_redirect';
 
-const ligacao = z.string().regex(/^https?:\/\//i).nullish().catch(null);
+const ligacao = z.string().regex(LIGACAO).nullish().catch(null);
 const numero = z.number().nullish();
 const resposta = z.object({
   data: z.object({ items: z.array(z.object({

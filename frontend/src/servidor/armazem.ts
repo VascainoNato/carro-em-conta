@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 /**
@@ -21,6 +21,13 @@ export async function ler(nome: string): Promise<Buffer | null> {
 }
 
 export const apagar = (nome: string) => rm(caminhoDe(nome), { force: true });
+
+/** Os ficheiros guardados e quando foram escritos, em milissegundos. */
+export async function listar(): Promise<{ nome: string; escritoEm: number }[]> {
+  const nomes = await readdir(/* turbopackIgnore: true */ PASTA).catch(() => []);
+  const lidos = await Promise.all(nomes.filter((n) => /\.(pdf|json)$/.test(n)).map((nome) => stat(caminhoDe(nome)).then((s) => ({ nome, escritoEm: s.mtimeMs }), () => null)));
+  return lidos.filter((f) => f !== null);
+}
 
 /** Escreve à parte e só depois dá o nome final, para ninguém ler um ficheiro a meio. */
 export async function guardar(nome: string, dados: Buffer | string) {

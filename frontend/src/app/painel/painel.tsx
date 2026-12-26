@@ -14,6 +14,7 @@ import { useConta } from "@/hooks/useConta";
 import { referenciaDe } from "@/hooks/useErro";
 import { usePartida } from "@/stores/partida.store";
 import { caminhoDe } from "@/lib/percurso";
+import { perfilDe } from "@/lib/permissoes";
 
 /** Para onde se vai depois de entrar: o que já consultou e o mercado de hoje. As outras páginas estão no menu lateral. */
 export function Painel() {
@@ -23,10 +24,10 @@ export function Painel() {
   if (!conta) return <SemSessao aCarregar={aCarregar} espera="A abrir o seu painel…" titulo="Entre para ver o seu painel" />;
   return (
     <>
-      <CenaPainel perfil={conta.tipo} placa={placa ?? ""} acoes={
+      <CenaPainel perfil={perfilDe(conta)} placa={placa ?? ""} acoes={
         <>
-          <Link href={caminhoDe("comprar", conta.tipo)} className={cn(buttonVariants(), "h-12 gap-2 bg-sol px-5 text-base text-marinho hover:bg-sol/85")}><CarFront aria-hidden className="size-5" />Vou comprar</Link>
-          <Link href={caminhoDe("vender", conta.tipo)} className={cn(buttonVariants(), "h-12 gap-2 bg-white px-5 text-base text-marinho hover:bg-white/85")}><Tag aria-hidden className="size-5" />Vou vender</Link>
+          <Link href={caminhoDe("comprar", perfilDe(conta))} className={cn(buttonVariants(), "h-12 gap-2 bg-sol px-5 text-base text-marinho hover:bg-sol/85")}><CarFront aria-hidden className="size-5" />Vou comprar</Link>
+          <Link href={caminhoDe("vender", perfilDe(conta))} className={cn(buttonVariants(), "h-12 gap-2 bg-white px-5 text-base text-marinho hover:bg-white/85")}><Tag aria-hidden className="size-5" />Vou vender</Link>
         </>
       } />
       <div className="contentor flex flex-col gap-8 pt-6 lg:pt-8">

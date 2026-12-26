@@ -1,6 +1,6 @@
 "use client";
 
-import { MailCheck } from "lucide-react";
+import { Lock, MailCheck } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ContaAberta } from "@/components/ContaAberta";
@@ -8,15 +8,22 @@ import { EcraConta } from "@/components/EcraConta";
 import { FormularioCodigo } from "@/components/FormularioCodigo";
 import { FormularioEntrada } from "@/components/FormularioEntrada";
 import { GaragemEntrada } from "@/components/GaragemEntrada";
+import { Button } from "@/components/ui/button";
 import { useEntrada } from "@/hooks/useEntrada";
 
 const LIGACAO = "foco rounded-sm font-medium text-primary underline underline-offset-4";
 
 function Ecra() {
-  const { conta, placa, passo, email, nome, garagem, codigo, ...formulario } = useEntrada();
+  const { conta, placa, suspenso, recomecar, passo, email, nome, garagem, codigo, ...formulario } = useEntrada();
   if (conta) return (
     <EcraConta titulo="A sua garagem" texto="Está dentro da sua conta." voltar="/" cena={<GaragemEntrada nome={placa ?? ""} estado="pronta" />}>
       <ContaAberta />
+    </EcraConta>
+  );
+  if (suspenso) return (
+    <EcraConta icone={<Lock />} titulo="O seu acesso está suspenso" voltar="/" texto={suspenso} cena={<GaragemEntrada nome={nome} estado="fechada" />}>
+      <p role="alert" className="mt-4 text-muted-foreground">Os seus dados continuam guardados. Só o responsável da loja pode devolver o acesso.</p>
+      <Button variant="outline" className="mt-6 h-12 px-5 text-base" onClick={recomecar}>Entrar com outro email</Button>
     </EcraConta>
   );
   if (passo === "codigo") return (
@@ -28,7 +35,7 @@ function Ecra() {
     </EcraConta>
   );
   return (
-    <EcraConta titulo="Entre na sua garagem" texto="A chave é o seu email. Não precisa de palavra-passe." voltar="/" cena={<GaragemEntrada nome={nome} estado={garagem} />}>
+    <EcraConta titulo="Entre na sua garagem" texto="Use o seu email e a palavra-passe." voltar="/" cena={<GaragemEntrada nome={nome} estado={garagem} />}>
       <FormularioEntrada {...formulario} email={email} />
     </EcraConta>
   );

@@ -22,7 +22,7 @@ interface Props { operacao: Operacao; perfil: Perfil }
 const VOLTAR = "h-12 px-4 text-base";
 
 function Percurso({ operacao, perfil }: Props) {
-  const { passo, aAbrir, consulta, visto, partilha, vista, ir, recomecar, resumo, percurso, situacao, opcoesSituacao, mudarSituacao, mostrarIva, iva, mudarIva, ...formulario } = useAvaliacao(operacao, perfil);
+  const { passo, aAbrir, consulta, atual, visto, partilha, vista, ir, recomecar, resumo, percurso, situacao, opcoesSituacao, mudarSituacao, mostrarIva, iva, mudarIva, ...formulario } = useAvaliacao(operacao, perfil);
   const comSessao = useInicio() === PAINEL;
   const textos = PERCURSOS[percurso];
   const cabecas = {
@@ -31,7 +31,7 @@ function Percurso({ operacao, perfil }: Props) {
     resultado: { titulo: "O seu resultado", texto: textos.nome },
   };
   return (
-    <EcraPasso etapas={montarEtapas(passo, operacao, perfil, comSessao)} passo={passo} {...cabecas[passo]} lado={passo === "resultado" && partilha && <Partilhar pedido={partilha} />}>
+    <EcraPasso etapas={montarEtapas(passo, operacao, perfil, comSessao)} passo={passo} {...cabecas[passo]} lado={passo === "resultado" && partilha && <Partilhar pedido={partilha} consulta={atual} />}>
       {passo === "resultado" && !aAbrir && <ConsultaAberta consulta={consulta} visto={visto} />}
       {aAbrir ? <AbrirConsulta /> : passo === "resultado" && vista ? (
         <ResultadoAvaliacao vista={vista} notaCarros={visto ? "Estavam à venda no dia da consulta. Podem já ter saído do site." : undefined} acoes={

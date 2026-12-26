@@ -1,3 +1,4 @@
+import type { Avisos, Ficheiros } from './chat.types.ts';
 import type { Db } from './db.types.ts';
 import type { Correio } from './email.types.ts';
 import type { Moradas } from './morada.types.ts';
@@ -8,7 +9,13 @@ export interface Contas {
   correio: Correio;
   moradas: Moradas;
   relatorios: Relatorios;
+  /** Entrega o que acontece no chat a quem está ligado. */
+  avisos: Avisos;
+  /** Os ficheiros do chat. */
+  ficheiros: Ficheiros;
   segredo: string;
+  /** Para os links dos emails. */
+  siteUrl: string;
   /** Quem recebe os pedidos de recuperação de conta. */
   recuperacaoPara: string;
   /** Só com https: o Safari recusa cookies Secure em http://localhost. */

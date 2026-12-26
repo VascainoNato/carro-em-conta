@@ -3,13 +3,16 @@ import assert from 'node:assert/strict';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import express from 'express';
+import { tmpdir } from 'node:os';
 import { criarApp } from '../src/app.ts';
+import { criarFicheiros } from '../src/ficheiros/disco.ts';
+import { criarCentral } from '../src/tempoReal/central.ts';
 import { carregarConcelhos } from '../src/coletor/concelhos.ts';
 import { hashCodigo, nifValido } from '../src/hooks/conta.hook.ts';
 import { montarEmail } from '../src/hooks/email.hook.ts';
 import { idadeDaConta } from '../src/hooks/recuperacao.hook.ts';
 import { tratarErros } from '../src/middlewares/erros.ts';
-import { exigirSessao, exigirTipo } from '../src/middlewares/sessao.ts';
+import { exigirPermissao, exigirSessao } from '../src/middlewares/sessao.ts';
 import { limparExpirados } from '../src/services/sessao.service.ts';
 import { bd } from './apoio/bd.ts';
 
@@ -24,14 +27,14 @@ async function escutar(app: express.Express) {
 const relatorios = { criar: async () => null };
 const EMAIL = 'ana@exemplo.pt', EQUIPA = 'equipa@exemplo.pt';
 const morada = { rua: 'Rua das Flores, 10', codigoPostal: '4050-262', localidade: 'Porto', concelho: '1312' };
-const registo = { email: ' Ana@Exemplo.pt ', nome: 'Ana', morada, aceitaTermos: true };
+const registo = { email: ' Ana@Exemplo.pt ', nome: 'Ana', senha: 'Volante#2026', morada, aceitaTermos: true };
 const stand = { tipo: 'lojista', nomeStand: 'Auto Ana', nif: '501 964 843' };
 
 async function montar({ falha, ...opcoes }: { proxyIndicaIp?: boolean; cookieSeguro?: boolean; falha?: (para: string) => boolean } = {}) {
   const db = await bd();
   await carregarConcelhos(db);
   const emails: { para: string; responderPara?: string; assunto: string; texto: string; html: string }[] = [];
-  const base = await escutar(criarApp(db, 'real', { correio: { enviar: async m => { if (falha?.(m.para)) throw Object.assign(new Error(`recusado: ${m.para}`), { code: 'EENVELOPE' }); emails.push(m); } }, moradas: { procurar: async () => null }, relatorios, segredo: 's'.repeat(32), recuperacaoPara: EQUIPA, cookieSeguro: false, proxyIndicaIp: false, ...opcoes }));
+  const base = await escutar(criarApp(db, 'real', { correio: { enviar: async m => { if (falha?.(m.para)) throw Object.assign(new Error(`recusado: ${m.para}`), { code: 'EENVELOPE' }); emails.push(m); } }, moradas: { procurar: async () => null }, relatorios, segredo: 's'.repeat(32), siteUrl: 'http://localhost:3100', avisos: criarCentral().avisos, ficheiros: criarFicheiros(tmpdir()), recuperacaoPara: EQUIPA, cookieSeguro: false, proxyIndicaIp: false, ...opcoes }));
   const pedir = async (metodo: string, caminho: string, corpo?: unknown, cookie = '', extra: Record<string, string> = {}) => {
     const r = await fetch(`${base}/api${caminho}`, { method: metodo, headers: { ...(corpo !== undefined && { 'content-type': 'application/json' }), cookie, ...extra }, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
     return { estado: r.status, json: await r.json() as any, cookie: r.headers.get('set-cookie') ?? '', cache: r.headers.get('cache-control') };
@@ -68,7 +71,7 @@ test('criar conta: só existe depois de confirmar o código', async () => {
   assert.match(r.cookie, /^sessao=[\w-]{43};/); assert.match(r.cookie, /HttpOnly/); assert.match(r.cookie, /SameSite=Lax/); assert.doesNotMatch(r.cookie, /Secure/);
   const { id, criadaEm, ...conta } = r.json.dados;
   assert.ok(id && criadaEm);
-  assert.deepEqual(conta, { email: EMAIL, nome: 'Ana', tipo: 'particular', stand: null, morada: { ...morada, concelho: { codigo: '1312', nome: 'Porto', distrito: 'Porto' } } });
+  assert.deepEqual(conta, { email: EMAIL, nome: 'Ana', tipo: 'particular', stand: null, loja: null, permissoes: ['consultas:proprias', 'conta:editar', 'conta:tipo'], temSenha: true, morada: { ...morada, concelho: { codigo: '1312', nome: 'Porto', distrito: 'Porto' } } });
   assert.deepEqual((await m.pedir('GET', '/conta', undefined, r.cookie.split(';')[0])).json.dados, r.json.dados);
   // Nem o código nem o token ficam no banco, e os dados do registo saem do pedido.
   const guardado = JSON.stringify([(await m.db.query('select * from entrada')).rows, (await m.db.query('select * from sessao')).rows]);
@@ -251,10 +254,10 @@ test('mudar para lojista pede stand e NIF; mudar o NIF perde a verificação', a
   assert.equal(p.tipo, 'particular'); assert.equal(p.stand, null);
   assert.equal((await m.db.query('select nif from conta')).rows[0].nif, null);
 });
-test('exigirTipo: 401 sem sessão, 403 a particular, passa o lojista', async () => {
+test('exigirPermissao: 401 sem sessão, 403 a particular, passa o lojista', async () => {
   const m = await montar(), { sessao } = await m.entrar();
   const app = express();
-  app.get('/so-lojista', exigirSessao(m.db), exigirTipo('lojista'), (_q, r) => { r.json('ok'); }); app.use(tratarErros);
+  app.get('/so-lojista', exigirSessao(m.db), exigirPermissao('colaboradores:gerir'), (_q, r) => { r.json('ok'); }); app.use(tratarErros);
   const base = await escutar(app), ver = async (cookie = '') => (await fetch(`${base}/so-lojista`, { headers: { cookie } })).status;
   assert.equal(await ver(), 401); assert.equal(await ver(sessao), 403);
   await m.pedir('PUT', '/conta/tipo', stand, sessao); assert.equal(await ver(sessao), 200);

@@ -32,10 +32,10 @@ const CABECAS = {
 const RECEBE = ["O preço do mercado para este carro", "Até quanto pagar, ou por quanto anunciar", "As contas linha a linha, com IVA"];
 
 export function Calculadora() {
-  const { passo, aAbrir, consulta, visto, partilha, vista: v, ir, recomecar, resumo, pesquisa, simulador: s, mercado: m, ...formulario } = useCalculadora();
+  const { passo, aAbrir, consulta, atual, visto, partilha, vista: v, ir, recomecar, resumo, pesquisa, simulador: s, mercado: m, ...formulario } = useCalculadora();
   const inicio = useInicio();
   return (
-    <EcraPasso etapas={etapasCalculadora(passo)} passo={passo} {...CABECAS[passo]} lado={passo === "contas" && partilha && <Partilhar pedido={partilha} />}>
+    <EcraPasso etapas={etapasCalculadora(passo)} passo={passo} {...CABECAS[passo]} lado={passo === "contas" && partilha && <Partilhar pedido={partilha} consulta={atual} />}>
       {passo === "contas" && !aAbrir && <ConsultaAberta consulta={consulta} visto={visto} nota="Pode experimentar outros valores, mas aqui não ficam guardados." />}
       {aAbrir ? <AbrirConsulta /> : passo === "contas" && v ? (
         <div className="flex flex-col gap-6">

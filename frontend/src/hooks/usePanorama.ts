@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { montarBarras } from "@/lib/escalas";
 import { formatarData, formatarEuros, formatarNumero, nomeGrupo, nomeModelo, plural } from "@/lib/formatar";
+import { perfilDe } from "@/lib/permissoes";
 import { caminhoDe, comCarro } from "@/lib/percurso";
 import { pontosAno, pontosKm, textoFaixa } from "@/lib/vistaMercado";
 import { obterCatalogo } from "@/services/avaliacao.service";
@@ -94,7 +95,7 @@ function useModelos() {
     primeiro: pronto ? primeiroCarro(catalogo.data, consultas.data ?? []) : VAZIO,
     href: (operacao: Operacao, v: Pick<Valores, "marca" | "grupo" | "modelo" | "ano">) => {
       const versao = modelosDe(catalogo.data ?? [], v.marca).some((m) => m.parte && m.modelo === v.modelo);
-      return comCarro(caminhoDe(operacao, conta?.tipo ?? "particular"), { marca: v.marca, modelo: versao ? v.modelo : v.grupo, ano: v.ano });
+      return comCarro(caminhoDe(operacao, perfilDe(conta)), { marca: v.marca, modelo: versao ? v.modelo : v.grupo, ano: v.ano });
     },
   };
 }

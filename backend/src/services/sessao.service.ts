@@ -10,13 +10,14 @@ import type { Db } from '../types/db.types.ts';
 import type { ContextoContas } from '../types/sessao.types.ts';
 
 const LIMITES = [{ quantos: 1, segundos: CODIGO_ESPERA }, { quantos: CODIGOS_POR_HORA, segundos: 3600 }, { quantos: CODIGOS_POR_DIA, segundos: 86_400 }];
-const PAUSA = { maximo: PAUSA_ERROS, janelaMinutos: PAUSA_JANELA_MINUTOS, pausaMinutos: PAUSA_MINUTOS };
+export const PAUSA = { maximo: PAUSA_ERROS, janelaMinutos: PAUSA_JANELA_MINUTOS, pausaMinutos: PAUSA_MINUTOS };
 
 const jaPediu = (segundos: number) => demasiadosPedidos('Já pediu um código.', segundos);
-const emPausa = (segundos: number) => demasiadosPedidos('Houve demasiados códigos errados para este email.', segundos);
+export const emPausa = (segundos: number) => demasiadosPedidos('Houve demasiadas tentativas erradas para este email.', segundos);
 const expirado = () => new ErroApi(400, 'CODIGO_EXPIRADO', 'Este código já expirou ou já foi usado. Peça um novo.');
 const esgotado = () => new ErroApi(400, 'CODIGO_ESGOTADO', 'Errou o código demasiadas vezes. Peça um novo.');
 const errado = (restantes: number) => new ErroApi(400, 'CODIGO_INVALIDO', `O código não está certo. ${restantes === 1 ? 'Resta 1 tentativa' : `Restam ${restantes} tentativas`}.`, undefined, { tentativasRestantes: restantes });
+const suspensa = (loja: string) => new ErroApi(403, 'ACESSO_SUSPENSO', `O seu acesso à loja ${loja} está suspenso. Fale com o responsável da loja.`);
 export const emailUsado = () => new ErroApi(400, 'PEDIDO_INVALIDO', 'Há campos por corrigir.', [{ campo: 'email', mensagem: 'Já existe uma conta com este email.' }]);
 
 /**
@@ -56,11 +57,19 @@ export async function entrar({ db, segredo }: ContextoContas, entradaId: string,
   await devolverFalha(db, e.email);
   if (!await usarEntrada(db, entradaId)) throw expirado();
   // O email pode ter ganho conta depois de este código ser pedido.
-  const id = e.dados ? await inserirConta(db, e.email, e.dados) : existente;
+  const id = !e.dados ? existente : await inserirConta(db, e.email, e.dados);
   if (!id) throw emailUsado();
+  return abrirSessao(db, id, true);
+}
+
+/** Usar só depois de confirmar quem é: com o código, com a palavra-passe ou com o link do convite. */
+export async function abrirSessao(db: Db, id: string, porCodigo = false): Promise<{ token: string; conta: Conta }> {
+  const linha = await contaPorId(db, id);
+  // Só aqui, com a pessoa já confirmada: antes disso, dizia a qualquer um quem está suspenso.
+  if (linha.suspensa_em) throw suspensa(linha.loja_nome);
   const token = novoToken();
-  await inserirSessao(db, hashToken(token), id, SESSAO_DIAS);
-  return { token, conta: tratarConta(await contaPorId(db, id)) };
+  await inserirSessao(db, hashToken(token), id, SESSAO_DIAS, porCodigo);
+  return { token, conta: tratarConta(linha) };
 }
 
 export async function lerSessao(db: Db, token: string): Promise<Conta | null> {
@@ -69,5 +78,8 @@ export async function lerSessao(db: Db, token: string): Promise<Conta | null> {
   return linha ? tratarConta(linha) : null;
 }
 
-export const sair = (db: Db, token: string) => apagarSessao(db, hashToken(token));
+export async function sair({ db, avisos }: ContextoContas, token: string) {
+  await apagarSessao(db, hashToken(token));
+  avisos.fecharSessao(hashToken(token));
+}
 export const limparExpirados = (db: Db) => apagarExpirados(db);

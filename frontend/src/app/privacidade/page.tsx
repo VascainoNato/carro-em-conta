@@ -3,13 +3,14 @@ import { Documento } from "@/components/Documento";
 import { TituloPagina } from "@/components/TituloPagina";
 import type { Seccao } from "@/types/documento.types";
 
-export const metadata: Metadata = { title: "Política de privacidade | QuantoCusta", description: "Que dados o QuantoCusta usa, quais guarda e quais não recolhe." };
+export const metadata: Metadata = { title: "Política de privacidade | CarroEmConta", description: "Que dados o CarroEmConta usa, quais guarda e quais não recolhe." };
 
 const SECCOES: Seccao[] = [
   { id: "resumo", titulo: "Em resumo", paragrafos: [], pontos: [
     "Pode usar o site sem criar conta. Se criar, guardamos o nome, o email e a morada; nas contas de profissional, também o nome e o NIF do stand.",
     "Não pedimos o telefone nem a matrícula, e não usamos publicidade nem ferramentas que sigam a sua navegação.",
-    "Sem conta aberta, os dados do carro servem só para calcular o resultado e não ficam guardados. Com ela, ficam no seu histórico, que pode apagar. Enviamos também o resultado, em PDF, para o email da conta. Do PDF e dos links partilhados guardamos uma cópia.",
+    "Sem conta aberta, os dados do carro servem só para calcular o resultado e não ficam guardados. Com ela, ficam no seu histórico, que pode apagar. Enviamos também o resultado, em PDF, para o email da conta. Do PDF guardamos uma cópia durante 24 horas; dos links partilhados, até deixarem de funcionar.",
+    "Se fizer parte de uma loja, o responsável dela vê as consultas que fizer nessa conta, e as mensagens e ficheiros do chat ficam guardados.",
   ] },
   { id: "carro", titulo: "Dados do carro que escreve", paragrafos: [
     "A marca, o modelo, o ano, os quilómetros e os valores que escrever são enviados para o nosso servidor, que faz as contas e devolve o resultado. Sem conta aberta, não os guardamos na base de dados.",
@@ -17,14 +18,26 @@ const SECCOES: Seccao[] = [
     "Enviamos também cada resultado, em PDF, para o email da sua conta. Esse email fica na sua caixa de correio, mesmo que apague a consulta no painel.",
   ] },
   { id: "partilha", titulo: "PDF e links partilhados", paragrafos: [
-    "Quando descarrega um resultado em PDF, ou quando o enviamos para o email da sua conta, guardamos uma cópia do ficheiro. Leva os dados do carro, os valores que escreveu e, com a conta aberta, o seu primeiro nome ou o nome do stand.",
+    "Quando descarrega um resultado em PDF, ou quando o enviamos para o email da sua conta, guardamos uma cópia do ficheiro, que é apagada ao fim de 24 horas. Leva os dados do carro, os valores que escreveu e, com a conta aberta, o seu primeiro nome ou o nome do stand.",
     "Quando partilha um resultado, guardamos esses mesmos dados para a página do link, que funciona durante 90 dias. Quem tiver o link pode ver a página. Pode escolher partilhar só o preço do mercado, sem os seus valores.",
+    "Com a conta aberta, pode desativar em “Consultas” os links que criou. Se apagar a conta, todos deixam de funcionar.",
   ] },
   { id: "conta", titulo: "Conta e entrada no site", paragrafos: [
     "Criar conta é opcional. Pedimos o nome, o email, a morada e o concelho. Aos profissionais, pedimos também o nome e o NIF do stand. Guardamos ainda a data de criação e a versão dos termos que aceitou.",
     "Para preencher a morada, o nosso servidor envia só o código postal à GEO API PT, um serviço externo. Não enviamos o seu nome, email nem endereço IP.",
-    "Não há palavra-passe. Para entrar, enviamos para o seu email um código que vale 10 minutos e só serve uma vez. Não guardamos o código tal como o recebe.",
+    "Da sua palavra-passe guardamos só um resumo cifrado, a partir do qual não se consegue voltar a lê-la. Também pode entrar com um código enviado para o seu email, que vale 10 minutos e só serve uma vez. Não guardamos o código tal como o recebe.",
     "Para impedir abusos, registamos quando foi pedido cada código para o mesmo email, mesmo que não chegue a criar conta.",
+  ] },
+  { id: "loja", titulo: "Lojas e colaboradores", paragrafos: [
+    "Um profissional pode convidar vendedores para a sua loja. Para isso, dá-nos o email de cada um, que usamos só para enviar o convite. O convite vale 7 dias.",
+    "O responsável da loja vê o nome, o email e as consultas que cada vendedor fizer desde que entrou nela. Não vê as consultas anteriores.",
+    "Pode também suspender o acesso de um vendedor. Os dados dessa pessoa ficam guardados, mas ela não consegue entrar. Quem estiver suspenso e quiser apagar a conta pode pedi-lo pelos contactos desta página.",
+  ] },
+  { id: "chat", titulo: "Chat da loja", paragrafos: [
+    "Guardamos as mensagens, os áudios, as fotografias, os vídeos e os documentos enviados no chat, e até que mensagem cada pessoa leu. Só os vê quem está na conversa. O responsável da loja não vê as conversas a dois em que não participa.",
+    "Ficam guardados enquanto a loja existir. Quem enviou uma mensagem pode apagá-la para todos. Se o responsável fechar a loja, apagamos as conversas e os ficheiros.",
+    "Retiramos das fotografias dados como o local onde foram tiradas. Nos vídeos e documentos não o fazemos: seguem como os escolher.",
+    "O microfone só é usado enquanto grava uma mensagem de áudio, e o navegador pede-lhe autorização primeiro.",
   ] },
   { id: "recuperar", titulo: "Pedidos para recuperar a conta", paragrafos: [
     "Se perder o acesso ao email da conta, pode pedir para a recuperar. Pedimos o email antigo, o que usa agora, o nome, o código postal, o motivo e uma mensagem. Aos profissionais, também o nome e o NIF do stand.",
@@ -45,7 +58,7 @@ const SECCOES: Seccao[] = [
     "Dos anúncios de carros guardamos dados do veículo, como o título, o preço, o ano, os quilómetros e a ligação para o original. Não recolhemos nomes, telefones, descrições nem fotografias.",
   ] },
   { id: "terceiros", titulo: "Ligações para outros sites", paragrafos: [
-    "Quando abre um anúncio, sai do QuantoCusta. A partir daí aplica-se a política de privacidade do site que visitar.",
+    "Quando abre um anúncio, sai do CarroEmConta. A partir daí aplica-se a política de privacidade do site que visitar.",
   ] },
   { id: "direitos", titulo: "Os seus direitos", paragrafos: [
     "O Regulamento Geral sobre a Proteção de Dados dá-lhe o direito de pedir acesso, correção ou eliminação dos seus dados pessoais, entre outros. Os dados da sua conta e as suas consultas estão à vista no seu painel, depois de entrar, e pode corrigir o nome e a morada em “Editar conta”. Se não tiver conta, em regra não conseguimos associar nenhum registo a si.",
@@ -60,7 +73,7 @@ export default function Privacidade() {
   return (
     <>
       <TituloPagina titulo="Política de privacidade" texto="Que dados usamos, quais guardamos e quais não recolhemos." />
-      <Documento atualizado="25 de dezembro de 2026" aviso="Versão provisória. O site ainda está em desenvolvimento e falta identificar o responsável." seccoes={SECCOES} />
+      <Documento atualizado="26 de dezembro de 2026" aviso="Versão provisória. O site ainda está em desenvolvimento e falta identificar o responsável." seccoes={SECCOES} />
     </>
   );
 }

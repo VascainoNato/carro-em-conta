@@ -1,12 +1,14 @@
-import { Calculator, CarFront, History, House, LayoutDashboard, Scale, Tag } from "lucide-react";
+import { Calculator, CarFront, History, House, LayoutDashboard, MessagesSquare, Scale, Tag, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { caminhoDe } from "@/lib/percurso";
-import type { Perfil } from "@/types/simulacao.types";
+import { perfilDe, pode } from "@/lib/permissoes";
+import type { Conta } from "@/types/conta.types";
 
-export interface PaginaMenu { href: string; nome: string; icone: ReactNode; atual: boolean }
+export interface PaginaMenu { href: string; nome: string; icone: ReactNode; atual: boolean; /** Mensagens por ler, no chat. */ porLer?: number }
 
-/** As páginas de quem tem sessão. Comprar e vender vão logo para o formulário certo, porque já se sabe o tipo de conta. */
-export function paginasDoPainel(tipo: Perfil, caminho: string): { nome: string; paginas: PaginaMenu[] }[] {
+/** As páginas de quem tem sessão. Comprar e vender vão logo para o formulário certo, porque já se sabe o tipo de conta. O grupo da loja só tem o que a função da pessoa permite. */
+export function paginasDoPainel(conta: Conta, caminho: string, porLer = 0): { nome: string; paginas: PaginaMenu[] }[] {
+  const tipo = perfilDe(conta);
   const em = (zona: string) => caminho === zona || caminho.startsWith(`${zona}/`);
   return [
     { nome: "Geral", paginas: [
@@ -19,7 +21,11 @@ export function paginasDoPainel(tipo: Perfil, caminho: string): { nome: string; 
       { href: "/comparar", nome: "Comparar", icone: <Scale aria-hidden />, atual: em("/comparar") },
       { href: "/avancado", nome: "Calculadora", icone: <Calculator aria-hidden />, atual: em("/avancado") },
     ] },
-  ];
+    { nome: "Loja", paginas: [
+      ...(pode(conta, "colaboradores:gerir") ? [{ href: "/painel/colaboradores", nome: "Colaboradores", icone: <Users aria-hidden />, atual: em("/painel/colaboradores") }] : []),
+      ...(pode(conta, "chat:usar") ? [{ href: "/painel/chat", nome: "Chat", icone: <MessagesSquare aria-hidden />, atual: em("/painel/chat"), porLer }] : []),
+    ] },
+  ].filter((g) => g.paginas.length > 0);
 }
 
 const PAGINAS = [

@@ -2,8 +2,8 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
-import { guardarConsulta, obterConsultas } from "@/services/consulta.service";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { guardarConsulta, obterConsulta, obterConsultas } from "@/services/consulta.service";
 import type { Conta } from "@/types/conta.types";
 import type { Consulta, PedidoConsulta } from "@/types/consulta.types";
 import { PEDIDO_CONTA } from "./useConta";
@@ -24,7 +24,14 @@ export function useConsultaGuardada<T extends Consulta["tipo"]>(tipo: T, { pront
   const id = useSearchParams().get("consulta");
   const { data: conta, isPending: semConta } = useQuery({ ...PEDIDO_CONTA, enabled: false });
   const { data, isPending: semLista } = useQuery({ ...pedidoConsultas(conta?.id), enabled: id !== null && !!conta });
-  const escolhida = id ? data?.find((c): c is Aberta<T> => c.id === id && c.tipo === tipo) : undefined;
+  const propria = id ? data?.find((c) => c.id === id) : undefined;
+  // Pode ser de um colega: partilhada no chat ou, para o lojista, vista na lista da loja. Só a API sabe se esta pessoa a pode abrir.
+  const { data: deOutro, isPending: semResposta } = useQuery({ queryKey: ["consulta", conta?.id, id], queryFn: ({ signal }) => obterConsulta(id!, signal), enabled: id !== null && !!conta?.loja && data !== undefined && !propria, retry: false, staleTime: Infinity, meta: { discreto: true } });
+  const aPerguntar = !!conta?.loja && data !== undefined && !propria && semResposta;
+  const encontrada = propria ?? deOutro, escolhida = encontrada?.tipo === tipo ? (encontrada as Aberta<T>) : undefined;
+
+  /** A que se acabou de guardar neste ecrã. */
+  const [feita, setFeita] = useState<string | null>(null), pedida = useRef<PedidoConsulta | null>(null);
 
   // Escolher outra consulta na pesquisa do cabeçalho, já neste ecrã, troca o que cá estava.
   const aberta = useRef<string | null>(null), idEscolhida = pronto ? escolhida?.id ?? null : null;
@@ -40,15 +47,22 @@ export function useConsultaGuardada<T extends Consulta["tipo"]>(tipo: T, { pront
 
   return {
     escolhida,
+    /** A consulta do resultado que está no ecrã: a que se abriu ou a que se acabou de fazer. A de um colega não conta: só o dono a partilha. */
+    atual: escolhida ? propria?.id ?? null : feita,
     /** Ainda não se sabe se a consulta do endereço existe. */
-    aProcurar: id !== null && (semConta || (!!conta && (semLista || (escolhida !== undefined && !pronto)))),
+    aProcurar: id !== null && (semConta || (!!conta && (semLista || aPerguntar || (escolhida !== undefined && !pronto)))),
     /** Se falhar, o resultado que a pessoa pediu não é afetado. */
     guardar: (pedido: PedidoConsulta) => {
       const atual = cliente.getQueryData<Conta | null>(PEDIDO_CONTA.queryKey);
       if (!atual) return;
       const queryKey = chaveConsultas(atual.id);
+      pedida.current = pedido; setFeita(null);
       guardarConsulta(pedido).then(
-        (nova) => cliente.setQueryData<Consulta[]>(queryKey, (antes) => antes && [nova, ...antes.filter((c) => c.id !== nova.id)]),
+        (nova) => {
+          cliente.setQueryData<Consulta[]>(queryKey, (antes) => antes && [nova, ...antes.filter((c) => c.id !== nova.id)]);
+          // Uma resposta atrasada não troca a consulta que já está no ecrã.
+          if (pedida.current === pedido) setFeita(nova.id);
+        },
         () => {},
       );
     },

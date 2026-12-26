@@ -17,7 +17,7 @@ jest.mock("next/navigation", () => ({ usePathname: () => "/entrar", useRouter: (
 jest.mock("@/services/conta.service");
 const api = jest.mocked(servico);
 
-const CONTA = { id: "1", nome: "Ana Silva", email: "ana@exemplo.pt", tipo: "particular", stand: null, criadaEm: "", morada: { rua: "Rua A, 1", codigoPostal: "1000-001", localidade: "Lisboa", concelho: { codigo: "1106", nome: "Lisboa", distrito: "Lisboa" } } } satisfies Conta;
+const CONTA = { id: "1", nome: "Ana Silva", email: "ana@exemplo.pt", tipo: "particular", stand: null, loja: null, permissoes: ["consultas:proprias", "conta:editar", "conta:tipo"], temSenha: true, criadaEm: "", morada: { rua: "Rua A, 1", codigoPostal: "1000-001", localidade: "Lisboa", concelho: { codigo: "1106", nome: "Lisboa", distrito: "Lisboa" } } } satisfies Conta;
 type Montado<T extends () => unknown> = RenderHookResult<ReturnType<T>, unknown> & { cliente: QueryClient };
 const pedido = (entradaId: string) => ({ entradaId, expiraEmSegundos: 600, reenviarEmSegundos: 60 });
 
@@ -31,7 +31,7 @@ function montar(hook: () => unknown = useEntrada) {
 /** Pede o código e passa ao ecrã dele, como faz o endereço no browser. */
 async function chegarAoCodigo(v: Montado<typeof useEntrada>) {
   act(() => v.result.current.alterar(" Ana@exemplo.pt "));
-  await act(async () => v.result.current.entrar());
+  await act(async () => v.result.current.comCodigo());
   passo = new URLSearchParams(location.search).get("passo");
   v.rerender();
 }
@@ -54,7 +54,7 @@ test("a garagem acompanha o email e só pede o código com um válido", async ()
   expect([result.current.garagem, result.current.nome]).toEqual(["montra", "A sua garagem"]);
   act(() => result.current.alterar("ana@"));
   expect([result.current.garagem, result.current.nome]).toEqual(["a-escrever", "ana"]);
-  act(() => result.current.entrar());
+  act(() => result.current.comCodigo());
   expect([result.current.erro, result.current.falhas]).toEqual(["Escreva o email completo, por exemplo nome@exemplo.pt.", 1]);
   expect(api.pedirCodigo).not.toHaveBeenCalled();
   await chegarAoCodigo(v);
@@ -188,4 +188,39 @@ test("mostra as tentativas que restam e respeita a pausa que a API pede", async 
   expect(result.current.codigo.faltam).toBeGreaterThan(890);
   await act(async () => result.current.codigo.escrever("333333"));
   expect(api.abrirSessao).toHaveBeenCalledTimes(2);
+});
+
+test("entra com a palavra-passe; se estiver errada, diz e não muda de página", async () => {
+  const v = montar(), { result } = v;
+  act(() => result.current.alterar("Ana@exemplo.pt"));
+  await act(async () => result.current.entrar());
+  expect([result.current.erroSenha, api.entrarComSenha.mock.calls.length]).toEqual(["Escreva a palavra-passe.", 0]);
+  api.entrarComSenha.mockRejectedValueOnce(new ErroHttp("CREDENCIAIS_INVALIDAS", "O email ou a palavra-passe não estão certos."));
+  act(() => result.current.escreverSenha("Errada#1"));
+  await act(async () => result.current.entrar());
+  await waitFor(() => expect(result.current.erroEntrar).toBe("O email ou a palavra-passe não estão certos."));
+  api.entrarComSenha.mockResolvedValue(CONTA);
+  act(() => result.current.escreverSenha("Volante#2026"));
+  expect(result.current.erroEntrar).toBeNull();
+  jest.useFakeTimers();
+  await act(async () => result.current.entrar());
+  await act(async () => jest.advanceTimersByTime(10));
+  expect(api.entrarComSenha.mock.calls.at(-1)![0]).toEqual({ email: "ana@exemplo.pt", senha: "Volante#2026" });
+  expect(result.current.garagem).toBe("partiu");
+  await act(async () => jest.advanceTimersByTime(SAIDA + TAPAR));
+  expect(push).toHaveBeenCalledWith("/painel");
+});
+
+test("quem se esqueceu da palavra-passe entra com o código e vai escolher outra", async () => {
+  api.abrirSessao.mockResolvedValue(CONTA);
+  const v = montar(), { result } = v;
+  act(() => result.current.alterar("ana@exemplo.pt"));
+  await act(async () => result.current.esqueci());
+  passo = new URLSearchParams(location.search).get("passo");
+  v.rerender();
+  jest.useFakeTimers();
+  await act(async () => result.current.codigo.escrever("123456"));
+  await act(async () => jest.advanceTimersByTime(10));
+  await act(async () => jest.advanceTimersByTime(SAIDA + TAPAR));
+  expect(push).toHaveBeenCalledWith("/painel/conta/senha");
 });

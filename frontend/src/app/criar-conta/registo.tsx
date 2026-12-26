@@ -14,8 +14,8 @@ import { caminhoRegisto, montarEtapasRegisto } from "@/lib/registo";
 import type { Perfil } from "@/types/simulacao.types";
 
 const DADOS = {
-  particular: { titulo: "Quem é o condutor?", texto: "O seu nome vai para a garagem. O email é a chave para entrar." },
-  lojista: { titulo: "Qual é o seu stand?", texto: "O nome vai no letreiro. O email é a chave para entrar." },
+  particular: { titulo: "Quem é o condutor?", texto: "O seu nome vai para a garagem. O email e a palavra-passe são a chave." },
+  lojista: { titulo: "Qual é o seu stand?", texto: "O nome vai no letreiro. O email e a palavra-passe são a chave." },
 };
 const MORADA = { particular: "Onde fica a sua garagem?", lojista: "Onde fica o stand?" };
 

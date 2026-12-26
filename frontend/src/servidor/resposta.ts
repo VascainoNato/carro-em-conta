@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ErroHttp } from "@/lib/http";
 import type { RespostaErro } from "@/types/api.types";
 import type { PedidoPartilha } from "@/types/partilha.types";
+import { criarLimite } from "./limites";
 import { criarPartilha, criarRelatorio, type PedidoRelatorio } from "./relatorio";
 
 /** Só confere a forma e deixa de fora o que não conhece. Os valores de cada campo são validados pela API. */
@@ -30,9 +31,10 @@ async function lerCorpo(req: Request): Promise<unknown> {
 }
 
 /** Lê o pedido, confere a forma e transforma qualquer falha na resposta de erro do site. */
-const responder = <T>(esquema: z.ZodType, falhou: string, fazer: (pedido: T, cookie: string | null) => Promise<Response>) => async (req: Request): Promise<Response> => {
+const responder = <T>(esquema: z.ZodType, falhou: string, limite: (req: Request) => void, fazer: (pedido: T, cookie: string | null) => Promise<Response>) => async (req: Request): Promise<Response> => {
   const pedidoId = crypto.randomUUID();
   try {
+    limite(req);
     const lido = esquema.safeParse(await lerCorpo(req));
     if (!lido.success) return falha(400, { codigo: "PEDIDO_INVALIDO", mensagem: "Não foi possível ler o pedido.", pedidoId });
     return await fazer(lido.data as T, req.headers.get("cookie"));
@@ -43,11 +45,11 @@ const responder = <T>(esquema: z.ZodType, falhou: string, fazer: (pedido: T, coo
   }
 };
 
-export const responderPdf = responder<PedidoRelatorio>(RELATORIO, "Não foi possível criar o PDF.", async (pedido, cookie) => {
+export const responderPdf = responder<PedidoRelatorio>(RELATORIO, "Não foi possível criar o PDF.", criarLimite(60), async (pedido, cookie) => {
   const { nome, titulo, carro, dados } = await criarRelatorio(pedido, cookie);
   return new Response(new Uint8Array(dados), { headers: { "content-type": "application/pdf", "content-disposition": `attachment; filename="${nome}"`, "cache-control": "private, no-store",
     "x-relatorio-nome": nome, "x-relatorio-titulo": encodeURIComponent(titulo), "x-relatorio-carro": encodeURIComponent(carro) } });
 });
 
-export const responderPartilha = responder<{ pedido: PedidoPartilha }>(PARTILHA, "Não foi possível criar o link.", async ({ pedido }, cookie) =>
+export const responderPartilha = responder<{ pedido: PedidoPartilha }>(PARTILHA, "Não foi possível criar o link.", criarLimite(30), async ({ pedido }, cookie) =>
   Response.json({ sucesso: true, dados: await criarPartilha(pedido, cookie) }, { status: 201 }));

@@ -1,4 +1,4 @@
-# QuantoCusta
+# CarroEmConta
 
 Diz se compensa comprar ou vender um carro usado em Portugal, a partir dos preços anunciados.
 
@@ -7,7 +7,7 @@ Diz se compensa comprar ou vender um carro usado em Portugal, a partir dos preç
 
 ## Desenvolver com dados inventados (QA)
 
-Na primeira vez, copiar `backend/.env.qa.example` para `backend/.env.qa` e preencher o `CODIGO_SEGREDO`.
+Na primeira vez, copiar `.env.example` para `.env` (a senha do PostgreSQL) e `backend/.env.qa.example` para `backend/.env.qa` e preencher o `CODIGO_SEGREDO`, que em QA começa por `qa-`.
 
 Precisa de Node 22 ou superior e do Docker ligado.
 
@@ -66,9 +66,11 @@ Em `/catalogo`, as versões trazem `parte: true`: já estão contadas na linha "
 
 ## Contas
 
-Criar conta e entrar com um código enviado por email. O contrato da API está em [backend/CONTA.md](backend/CONTA.md).
+Criar conta com palavra-passe e um código enviado por email. Entra-se com a palavra-passe ou com um código. O contrato da API está em [backend/CONTA.md](backend/CONTA.md).
 
-Quem já tinha o projeto: copiar as variáveis novas de `backend/.env.example` para `backend/.env` e correr `npm run bd`.
+Um profissional pode convidar vendedores para a sua loja e falar com eles num chat interno. As permissões de cada função estão em [backend/CONTA.md](backend/CONTA.md#loja-e-permissões) e o chat em [backend/CHAT.md](backend/CHAT.md).
+
+Quem já tinha o projeto: copiar `.env.example` para `.env`, pôr `qa-` no início do `CODIGO_SEGREDO` de `backend/.env.qa`, copiar as variáveis novas de `backend/.env.example` para `backend/.env` e correr `npm run bd`.
 
 `backend/db/concelhos.csv` tem os 308 concelhos, com o centro geométrico da maior área de cada um. Foi calculado a partir da CAOP2025, da Direção-Geral do Território, a que pertence a informação.
 
@@ -88,6 +90,10 @@ Em cada pasta: `npm test`, `npm run tipos` e `npm run lint`. No frontend, també
 
 O lint recusa imports que saltem camadas.
 
+## Scripts do site
+
+O navegador só corre scripts com o nonce do pedido, criado em `frontend/src/proxy.ts`. Um `<script>` no código precisa desse nonce (ver `src/app/layout.tsx`), e `onclick="..."` no HTML e `eval` são recusados. Por isso as páginas são feitas em cada pedido, e não podem ficar guardadas numa CDN.
+
 ## Antes de usar dados reais ou ir para produção
 
 Os sites reais estão bloqueados no banco `carros` até este trabalho estar feito.
@@ -105,6 +111,7 @@ Os sites reais estão bloqueados no banco `carros` até este trabalho estar feit
 - [ ] Contas: `SITE_URL` com https, para o cookie ser `Secure`, e um `CODIGO_SEGREDO` só de produção
 - [ ] Contas: proxy à frente do Next que escreva sempre o `X-Forwarded-For`, e só então `PROXY_INDICA_IP=sim`. Sem isso não há limite de emails por IP
 - [ ] Contas: confirmar com a GEO API PT os limites e o uso comercial, que o site deles não indica, e referi-la na política de privacidade
-- [ ] Contas: política de privacidade e termos atualizados, com o responsável pelos dados
+- [ ] Contas: política de privacidade e termos revistos por um jurista, com o responsável pelos dados. O texto atual é provisório
+- [ ] Chat: antivírus nos ficheiros, `PASTA_CHAT` num disco com cópias de segurança e um proxy que aceite WebSockets e corpos de 51 MB
 - [ ] Confirmar a licença da CAOP2025 e mostrar a atribuição no site
 - [ ] Usar `AMBIENTE=real` e um banco sem dados de QA

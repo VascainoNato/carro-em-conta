@@ -1,13 +1,14 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { capitalizar, formatarEuros, formatarKm, formatarNumero, formatarQuando, formatarValor, nomeModelo, plural } from "@/lib/formatar";
 import { caminhoDe } from "@/lib/percurso";
 import { apagarConsulta, apagarConsultas } from "@/services/consulta.service";
 import { filtrarConsultas, perguntarApagar, reporConsultas, usePainelStore, verTodas } from "@/stores/painel.store";
-import type { Consulta, ConsultaAvaliacao, ConsultaCalculadora, ConsultaComparacao, FiltroConsultas, TipoConsulta, VistaConsulta } from "@/types/consulta.types";
-import type { Indicador, Opcao } from "@/types/ecra.types";
+import type { Consulta, ConsultaAvaliacao, ConsultaCalculadora, ConsultaComparacao, EstadoConsulta, FiltroConsultas, TipoConsulta, VistaConsulta } from "@/types/consulta.types";
+import type { NumeroPainel, Opcao, Tom, VistaNumeros } from "@/types/ecra.types";
 import type { Filtro } from "@/types/mercado.types";
 import { TONS as TONS_PRECO } from "@/lib/vistaAvaliacao";
 import { useConta } from "./useConta";
@@ -61,28 +62,53 @@ function montarDoCarro(c: ConsultaAvaliacao | ConsultaCalculadora) {
 
 export function montarConsulta(c: Consulta, agora: Date): VistaConsulta {
   const tipo = tipoDe(c);
-  return { id: c.id, tipo, nome: NOMES[tipo].nome, quando: formatarQuando(c.feitaEm, agora), ...(c.tipo === "comparacao" ? montarDaComparacao(c) : montarDoCarro(c)) };
+  return { id: c.id, tipo, nome: NOMES[tipo].nome, quando: formatarQuando(c.feitaEm, agora), partilhada: c.partilhadaEm !== null, ...(c.tipo === "comparacao" ? montarDaComparacao(c) : montarDoCarro(c)) };
 }
 
 const contar = (lista: Consulta[]) => TIPOS.map((tipo) => ({ tipo, ...NOMES[tipo], n: lista.filter((c) => tipoDe(c) === tipo).length })).filter((t) => t.n > 0);
 
+const CONSULTAS = "/painel/consultas";
 const SEMANA = 7 * 86_400_000;
+/** Null quando não havia um preço para avaliar: as comparações e as consultas em que só se quis saber o preço. */
+const tomDe = (c: Consulta): Tom | null => (c.tipo !== "comparacao" && c.veredicto ? TONS[c.veredicto.codigo] : null);
+const ESTADOS: Record<EstadoConsulta, { rotulo: string; serve: (c: Consulta, agora: Date) => boolean }> = {
+  boas: { rotulo: "Boas respostas", serve: (c) => tomDe(c) === "bom" },
+  medias: { rotulo: "Respostas médias", serve: (c) => tomDe(c) === "atencao" },
+  mas: { rotulo: "Más respostas", serve: (c) => tomDe(c) === "mau" },
+  "sem-avaliacao": { rotulo: "Sem avaliação", serve: (c) => tomDe(c) === null },
+  partilhadas: { rotulo: "Partilhadas", serve: (c) => c.partilhadaEm !== null },
+  "por-partilhar": { rotulo: "Não partilhadas", serve: (c) => c.partilhadaEm === null },
+  semana: { rotulo: "Últimos 7 dias", serve: (c, agora) => agora.getTime() - Date.parse(c.feitaEm) < SEMANA },
+};
+const LISTA_ESTADOS = Object.keys(ESTADOS) as EstadoConsulta[];
+const RESPOSTAS: { id: EstadoConsulta; tom: Tom | null; detalhe: string }[] = [
+  { id: "boas", tom: "bom", detalhe: "O preço compensa ou cabe no mercado" }, { id: "medias", tom: "atencao", detalhe: "Só se baixar, ou apertado" },
+  { id: "mas", tom: "mau", detalhe: "Caro, ou difícil de vender" }, { id: "sem-avaliacao", tom: null, detalhe: "Só viu preços ou comparou" },
+];
+
 /** Os números do topo do painel. Só contam o que está guardado. */
-export function montarNumeros(lista: Consulta[], agora: Date): Indicador[] {
-  const respostas = lista.flatMap((c) => (c.tipo !== "comparacao" && c.veredicto ? [TONS[c.veredicto.codigo]] : [])), boas = respostas.filter((t) => t === "bom").length;
-  const recentes = lista.filter((c) => agora.getTime() - Date.parse(c.feitaEm) < SEMANA).length;
-  return [
-    { id: "total", rotulo: "Consultas guardadas", valor: formatarNumero(lista.length), detalhe: juntar(contar(lista).map((t) => plural(t.n, t.um, t.varios))) },
-    { id: "semana", rotulo: "Últimos 7 dias", valor: formatarNumero(recentes), detalhe: recentes === 1 ? "consulta feita" : "consultas feitas" },
-    { id: "boas", rotulo: "Com boa resposta", valor: formatarNumero(boas), detalhe: `em ${plural(respostas.length, "preço avaliado", "preços avaliados")}` },
-  ];
+export function montarNumeros(lista: Consulta[], agora: Date): VistaNumeros {
+  const quantas = (e: EstadoConsulta) => lista.filter((c) => ESTADOS[e].serve(c, agora)).length;
+  const numero = (id: EstadoConsulta, detalhe: string): NumeroPainel => ({ id, rotulo: ESTADOS[id].rotulo, valor: formatarNumero(quantas(id)), detalhe, href: quantas(id) ? `${CONSULTAS}?ver=${id}` : null });
+  return {
+    gerais: [
+      { id: "total", rotulo: "Consultas guardadas", valor: formatarNumero(lista.length), detalhe: juntar(contar(lista).map((t) => plural(t.n, t.um, t.varios))), href: CONSULTAS },
+      numero("semana", quantas("semana") === 1 ? "consulta feita" : "consultas feitas"),
+      numero("partilhadas", "com um link criado"),
+      numero("por-partilhar", "só as vê na sua conta"),
+    ],
+    respostas: RESPOSTAS.map(({ id, tom, detalhe }) => ({ ...numero(id, detalhe), tom })),
+  };
 }
 
 /** Os números do painel. Sem consultas, não há nada para contar. */
-export function useNumeros(): Indicador[] {
+export function useNumeros(): VistaNumeros | null {
   const { data = [], dataUpdatedAt } = useQuery(pedidoConsultas(useConta().conta?.id));
-  return data.length ? montarNumeros(data, new Date(dataUpdatedAt)) : [];
+  return data.length ? montarNumeros(data, new Date(dataUpdatedAt)) : null;
 }
+
+/** Troca o que se vê sem deixar rasto no botão de voltar. */
+const ver = (estado: EstadoConsulta | "todas"): void => window.history.replaceState(null, "", estado === "todas" ? CONSULTAS : `${CONSULTAS}?ver=${estado}`);
 
 /** O histórico de quem tem sessão. "aVista" é quantas se veem antes de pedir mais. */
 export function useConsultas(aVista = 20) {
@@ -107,11 +133,18 @@ export function useConsultas(aVista = 20) {
   // Só há o que filtrar com mais de um tipo. Se se apagar a última do tipo escolhido, volta a mostrar tudo.
   const filtros: Opcao<FiltroConsultas>[] = tipos.length > 1 ? [{ valor: "todas", rotulo: `Todas (${data.length})` }, ...tipos.map((t) => ({ valor: t.tipo, rotulo: `${t.nome} (${t.n})` }))] : [];
   const filtro = filtros.some((f) => f.valor === escolhido) ? escolhido : "todas";
-  const lista = filtro === "todas" ? data : data.filter((c) => tipoDe(c) === filtro);
-  const agora = new Date(dataUpdatedAt);
+  const agora = new Date(dataUpdatedAt), pedido = useSearchParams().get("ver");
+  const estado: EstadoConsulta | "todas" = LISTA_ESTADOS.find((e) => e === pedido) ?? "todas";
+  const doTipo = filtro === "todas" ? data : data.filter((c) => tipoDe(c) === filtro);
+  const escolher = (e: EstadoConsulta) => doTipo.filter((c) => ESTADOS[e].serve(c, agora));
+  // Só aparecem as escolhas que mudam a lista, e sempre a que está feita.
+  const comEstado = LISTA_ESTADOS.map((e) => ({ e, n: escolher(e).length })).filter(({ e, n }) => e === estado || (n > 0 && n < doTipo.length));
+  const estados: Opcao<EstadoConsulta | "todas">[] = comEstado.length ? [{ valor: "todas", rotulo: `Todas (${doTipo.length})` }, ...comEstado.map(({ e, n }) => ({ valor: e, rotulo: `${ESTADOS[e].rotulo} (${n})` }))] : [];
+  const lista = estado === "todas" ? doTipo : escolher(estado);
   return {
     linhas: (todas ? lista : lista.slice(0, aVista)).map((c) => montarConsulta(c, agora)),
     total: data.length, filtros, filtro, filtrar: filtrarConsultas,
+    estados, estado, verEstado: ver, tirarFiltros: () => { filtrarConsultas("todas"); ver("todas"); },
     porVer: todas ? 0 : Math.max(0, lista.length - aVista), verTodas,
     aCarregar: isPending, erro: data.length ? null : error?.message ?? null, repetir: () => { void refetch(); },
     apagar: (id: string) => { if (!uma.isPending) uma.mutate(id); },

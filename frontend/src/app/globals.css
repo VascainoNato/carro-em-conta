@@ -171,6 +171,19 @@
   @apply outline-none focus-visible:ring-3 focus-visible:ring-ring/50;
 }
 
+/* O fundo das conversas: os desenhos do site, a traço. Fica parado enquanto as mensagens deslizam. */
+.chat-fundo { background: #e3e9f1 url("/chat-fundo.svg") 0 0 / 360px 360px; }
+/* A ponta de um balão, só na primeira mensagem seguida da mesma pessoa. */
+.bolha-ponta::before { content: ""; position: absolute; top: 0; width: 0.6rem; height: 0.75rem; background: inherit; }
+.bolha-ponta.de-outro { border-top-left-radius: 0; }
+.bolha-ponta.de-outro::before { right: calc(100% - 1px); clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.bolha-ponta.minha { border-top-right-radius: 0; }
+.bolha-ponta.minha::before { left: calc(100% - 1px); clip-path: polygon(0 0, 100% 0, 0 100%); }
+
+/* No chat, a página tem a altura do ecrã, seja qual for a do cabeçalho: são as listas que deslizam. */
+body:has([data-enche]) { height: 100dvh; min-height: 0; overflow: hidden; }
+body:has([data-enche]) #menu-lateral { height: auto; align-self: stretch; }
+
 /* ---------- Entrada do site ---------- */
 /* Fica por cima só na primeira página de cada visita (ver o script em layout.tsx). */
 html[data-entrou] .abertura { display: none; }
@@ -299,7 +312,38 @@ html[data-entrou] .abertura { display: none; }
 @keyframes largar-cabo { from { opacity: 1; } }
 @keyframes pousar { from { opacity: 0; transform: translateY(-1rem); } }
 
-/* As garagens das marcas: o portão sobe e fica uma ponta à vista. */
+/* ---------- Planos ---------- */
+/* O carro de cada plano chega da esquerda, tal como ao avançar no site. O do destaque segue viagem. */
+.plano-estrada { background: repeating-linear-gradient(90deg, var(--sol) 0 1.5rem, transparent 1.5rem 2.75rem); }
+.plano[data-entrada="chegou"] { --atraso: calc(var(--n) * 0.12s); }
+.planos[data-mudou] .plano { --atraso: calc(var(--i) * 0.1s); }
+.plano-forte .farol { filter: drop-shadow(0 0 5px #fff) drop-shadow(8px 0 14px #ffe9a3); }
+.plano-forte .plano-carro > svg { overflow: visible; }
+/* O ponteiro roda à volta do eixo do mostrador. */
+.ponteiro, .ponteiro-varre, .ponteiro-treme { transform-origin: 160px 160px; }
+.ponteiro { transform: rotate(var(--graus)); transition: transform 0.7s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.velocimetro-zona { opacity: 0.35; transition: opacity 0.3s; }
+.velocimetro-zona[data-aceso] { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .plano[data-entrada="chegou"], .planos[data-mudou] .plano { animation: subir 0.5s var(--atraso) cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  :is(.plano[data-entrada="chegou"], .planos[data-mudou] .plano) .plano-viagem { animation: vir 1.3s calc(var(--atraso) + 0.15s) cubic-bezier(0.15, 0.75, 0.3, 1) backwards; }
+  :is(.plano[data-entrada="chegou"], .planos[data-mudou] .plano) .plano-roda { animation: parar 1.3s calc(var(--atraso) + 0.15s) cubic-bezier(0.15, 0.75, 0.3, 1) backwards; }
+  .planos .plano-forte .plano-roda { animation: rodar 0.45s linear infinite; }
+  .plano-forte .plano-estrada { animation: passar-estrada 0.18s linear infinite reverse; }
+  .plano-forte .plano-carro { animation: oscilar 0.25s ease-in-out infinite alternate; }
+  .plano-preco { animation: preco 0.3s ease-out; }
+  /* Ao ligar a ignição, o ponteiro percorre o mostrador e volta. No plano maior, vai a tremer. */
+  .painel-carro:is([data-entrada="chegou"], [data-mudou]) .ponteiro-varre { animation: ignicao 1.5s 0.2s ease-in-out backwards; }
+  [data-fundo] .ponteiro-treme { animation: tremer 0.14s ease-in-out infinite alternate; }
+}
+@media (prefers-reduced-motion: reduce) { .ponteiro { transition: none; } }
+@keyframes subir { from { opacity: 0; transform: translateY(2rem); } }
+@keyframes vir { from { transform: translateX(-28rem); } }
+@keyframes preco { from { opacity: 0; transform: translateY(0.75rem); } }
+@keyframes ignicao { 0% { transform: rotate(-148deg); } 45% { transform: rotate(26deg); } 70% { transform: rotate(-60deg); } 100% { transform: none; } }
+@keyframes tremer { from { transform: rotate(-1.2deg); } to { transform: rotate(1.2deg); } }
+
+/* A garagem da marca escolhida: o portão sobe e fica uma ponta à vista. */
 .garagem[data-entrada] { opacity: 1; animation: none; }
 .portao {
   background: repeating-linear-gradient(180deg, #b9c6d8 0 0.7rem, #8d9db5 0.7rem 0.8rem);
@@ -308,13 +352,14 @@ html[data-entrou] .abertura { display: none; }
 }
 .garagem[data-entrada="espera"] .portao { transform: none; }
 .garagem[data-entrada="chegou"] .portao { animation: abrir-portao 1.3s calc(0.15s + var(--n) * 0.15s) cubic-bezier(0.6, 0, 0.3, 1) backwards; }
+@media (prefers-reduced-motion: no-preference) { .garagem[data-mudou] .portao { animation: abrir-portao 0.9s cubic-bezier(0.6, 0, 0.3, 1) backwards; } }
 @keyframes abrir-portao { from { transform: none; } }
 .garagem-carro > svg { overflow: visible; }
 .garagem-carro { transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .garagem .farol { transition: filter 0.2s; }
-.garagem button:is(:hover, :focus-visible) .farol { filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 12px #ffe9a3) drop-shadow(8px 0 14px #ffe9a3); }
+.garagem:is(:hover, :focus-within) .farol { filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 12px #ffe9a3) drop-shadow(8px 0 14px #ffe9a3); }
 @media (prefers-reduced-motion: no-preference) {
-  .garagem button:is(:hover, :focus-visible) .garagem-carro { transform: translateX(0.75rem); }
+  .garagem:is(:hover, :focus-within) .garagem-carro { transform: translateX(0.75rem); }
 }
 
 /* ---------- Como chegamos ao preço ---------- */

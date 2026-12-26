@@ -1,14 +1,17 @@
 import { TERMOS_VERSAO } from '../config/conta.ts';
+import { pode } from '../config/permissoes.ts';
 import { tratarConta } from '../hooks/conta.hook.ts';
+import { hashSenha } from '../hooks/senha.hook.ts';
 import { ErroApi } from '../middlewares/erroApi.ts';
 import { existeConcelho, listarConcelhos } from '../models/concelho.model.ts';
-import { apagarConta, atualizarConta, atualizarTipo, contaPorEmail, contaPorId, nifEmUso } from '../models/conta.model.ts';
+import { apagarConta, atualizarConta, atualizarStand, contaPorEmail, contaPorId, nifEmUso, passarAParticular } from '../models/conta.model.ts';
+import { criarLoja, vendedoresDa } from '../models/loja.model.ts';
 import type { Conta, Disponibilidade, MoradaEntrada, MudancaTipo } from '../types/conta.types.ts';
 import type { Db } from '../types/db.types.ts';
 import type { ContextoContas } from '../types/sessao.types.ts';
 import { pedirCodigo } from './sessao.service.ts';
 
-async function confirmarConcelho(db: Db, m?: MoradaEntrada) {
+export async function confirmarConcelho(db: Db, m?: MoradaEntrada) {
   if (m && !await existeConcelho(db, m.concelho))
     throw new ErroApi(400, 'PEDIDO_INVALIDO', 'Há campos por corrigir.', [{ campo: 'morada.concelho', mensagem: 'Escolha o concelho.' }]);
 }
@@ -19,9 +22,9 @@ export async function disponibilidade(db: Db, { email, nif }: { email: string; n
 }
 
 /** A conta só é criada quando o código for confirmado. */
-export async function registar(ctx: ContextoContas, r: { email: string; nome: string; morada: MoradaEntrada }) {
+export async function registar(ctx: ContextoContas, r: { email: string; nome: string; senha: string; morada: MoradaEntrada }) {
   await confirmarConcelho(ctx.db, r.morada);
-  return pedirCodigo(ctx, r.email, { nome: r.nome, morada: r.morada, termosVersao: TERMOS_VERSAO, termosAceitesEm: new Date().toISOString() });
+  return pedirCodigo(ctx, r.email, { nome: r.nome, senhaHash: await hashSenha(r.senha), morada: r.morada, termosVersao: TERMOS_VERSAO, termosAceitesEm: new Date().toISOString() });
 }
 
 const ler = async (db: Db, id: string): Promise<Conta> => tratarConta(await contaPorId(db, id));
@@ -32,14 +35,34 @@ export async function alterar(db: Db, id: string, m: { nome?: string; morada?: M
   return ler(db, id);
 }
 
-export async function mudarTipo(db: Db, id: string, t: MudancaTipo): Promise<Conta> {
-  // É o índice único que decide, para dois pedidos ao mesmo tempo não ficarem com o mesmo NIF.
-  await atualizarTipo(db, id, t).catch(e => {
+/** Fechar a loja não tem volta: com vendedores, tem de ser pedido de propósito. Depois de ela sair do banco, acabam as ligações e os ficheiros do chat. */
+async function fecharLojaDe({ db, avisos, ficheiros }: ContextoContas, { id, loja, tipo }: Conta, confirmado: boolean, fechar: () => Promise<void>) {
+  if (!loja || tipo !== 'lojista') return fechar();
+  const vendedores = await vendedoresDa(db, loja.id);
+  if (vendedores.length && !confirmado) throw new ErroApi(409, 'LOJA_COM_EQUIPA', 'A loja tem vendedores. Se continuar, a loja e o chat são apagados.');
+  await fechar();
+  for (const c of [id, ...vendedores]) avisos.fecharConta(c);
+  await ficheiros.apagarLoja(loja.id);
+}
+
+export async function mudarTipo(ctx: ContextoContas, conta: Conta, t: MudancaTipo): Promise<Conta> {
+  const { db } = ctx, { id } = conta;
+  if (t.tipo === 'particular') {
+    await fecharLojaDe(ctx, conta, t.fecharLoja === true, () => passarAParticular(db, id));
+    return ler(db, id);
+  }
+  // Quem já tem loja está a mudar os dados dela.
+  if (conta.loja && !pode(conta.tipo, 'loja:editar')) throw new ErroApi(403, 'SEM_PERMISSAO', 'Só o responsável pode mudar os dados da loja.');
+  await atualizarStand(db, id, t).catch(e => {
     if (e?.code !== '23505') throw e;
     throw new ErroApi(400, 'PEDIDO_INVALIDO', 'Há campos por corrigir.', [{ campo: 'nif', mensagem: 'Já existe uma conta com este NIF.' }]);
   });
+  await criarLoja(db, id);
   return ler(db, id);
 }
 
-export const apagar = (db: Db, id: string) => apagarConta(db, id);
+export async function apagar(ctx: ContextoContas, conta: Conta, fecharLoja: boolean) {
+  await fecharLojaDe(ctx, conta, fecharLoja, () => apagarConta(ctx.db, conta.id));
+  ctx.avisos.fecharConta(conta.id);
+}
 export const concelhos = (db: Db) => listarConcelhos(db);

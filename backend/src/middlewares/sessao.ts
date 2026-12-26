@@ -1,8 +1,10 @@
 import type { CookieOptions, Request, RequestHandler, Response } from 'express';
 import { SESSAO_DIAS } from '../config/conta.ts';
 import { lerSessao } from '../services/sessao.service.ts';
-import type { Conta, TipoConta } from '../types/conta.types.ts';
+import { pode } from '../config/permissoes.ts';
+import type { Conta } from '../types/conta.types.ts';
 import type { Db } from '../types/db.types.ts';
+import type { Permissao } from '../types/permissao.types.ts';
 import { ErroApi } from './erroApi.ts';
 
 const NOME = 'sessao';
@@ -10,7 +12,7 @@ const opcoes = (secure: boolean): CookieOptions => ({ httpOnly: true, sameSite: 
 
 export const porCookie = (res: Response, token: string, seguro: boolean) => res.cookie(NOME, token, { ...opcoes(seguro), maxAge: SESSAO_DIAS * 86_400_000 });
 export const tirarCookie = (res: Response, seguro: boolean) => res.clearCookie(NOME, opcoes(seguro));
-export const lerToken = (req: Request) => req.headers.cookie?.split(';').map(c => c.trim()).find(c => c.startsWith(`${NOME}=`))?.slice(NOME.length + 1);
+export const lerToken = (req: Pick<Request, 'headers'>) => req.headers.cookie?.split(';').map(c => c.trim()).find(c => c.startsWith(`${NOME}=`))?.slice(NOME.length + 1);
 
 /** Só deixa passar quem tem sessão. A conta fica em res.locals.conta. */
 export const exigirSessao = (db: Db): RequestHandler => async (req, res, next) => {
@@ -22,9 +24,17 @@ export const exigirSessao = (db: Db): RequestHandler => async (req, res, next) =
 };
 export const contaDe = (res: Response) => res.locals.conta as Conta;
 
-/** Usar depois de exigirSessao. */
-export const exigirTipo = (tipo: TipoConta): RequestHandler => (_req, res, next) => {
-  if (contaDe(res).tipo !== tipo) throw new ErroApi(403, 'SEM_PERMISSAO', `Esta função é só para contas de ${tipo}.`);
+/** A loja de quem fez o pedido. Usar só atrás de uma permissão que o particular não tem. */
+export function lojaDe(res: Response): string {
+  const { loja } = contaDe(res);
+  if (!loja) throw semPermissao();
+  return loja.id;
+}
+
+const semPermissao = () => new ErroApi(403, 'SEM_PERMISSAO', 'A sua conta não tem acesso a esta parte.');
+/** Usar depois de exigirSessao. O que cada função pode está em config/permissoes.ts. */
+export const exigirPermissao = (permissao: Permissao): RequestHandler => (_req, res, next) => {
+  if (!pode(contaDe(res).tipo, permissao)) throw semPermissao();
   next();
 };
 

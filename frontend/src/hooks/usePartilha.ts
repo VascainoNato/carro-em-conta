@@ -1,10 +1,12 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { formatarData } from "@/lib/formatar";
 import { semContas, textoPartilha } from "@/lib/vistaPartilha";
+import { marcarPartilhada } from "@/services/consulta.service";
 import { criarPartilha, criarPdf } from "@/services/partilha.service";
+import type { Consulta } from "@/types/consulta.types";
 import type { Opcao } from "@/types/ecra.types";
 import type { ModoPartilha, PedidoPartilha } from "@/types/partilha.types";
 
@@ -24,7 +26,8 @@ export function usePdf(corpo: { pedido: PedidoPartilha } | { codigo: string }) {
 }
 
 /** O link só se cria quando a janela abre. O mesmo resultado, aberto outra vez, usa o mesmo link. */
-export function usePartilha(completo: PedidoPartilha) {
+export function usePartilha(completo: PedidoPartilha, consulta: string | null = null) {
+  const cliente = useQueryClient();
   const [aberta, setAberta] = useState(false);
   const [modo, setModo] = useState<ModoPartilha>("tudo");
   const [copiado, setCopiado] = useState<string | null>(null);
@@ -36,6 +39,12 @@ export function usePartilha(completo: PedidoPartilha) {
     enabled: aberta, retry: false, staleTime: Infinity, gcTime: Infinity, meta: { discreto: true },
   });
   const url = aberta && data ? `${window.location.origin}/partilha/${data.codigo}` : null;
+  const comLink = url !== null;
+  useEffect(() => {
+    if (!comLink || !consulta) return;
+    // Se falhar, o link funciona na mesma: só o painel não o conta.
+    marcarPartilhada(consulta).then((nova) => cliente.setQueriesData<Consulta[]>({ queryKey: ["consultas"] }, (antes) => antes?.map((c) => (c.id === nova.id ? nova : c))), () => {});
+  }, [comLink, consulta, cliente]);
   const texto = textoPartilha(pedido), mensagem = encodeURIComponent(`${texto}\n${url}`);
   return {
     aberta, abrir: () => setAberta(true), fechar: () => { setAberta(false); setCopiado(null); },
@@ -46,11 +55,11 @@ export function usePartilha(completo: PedidoPartilha) {
     link: url && data ? {
       url, validade: `O link funciona até ${formatarData(data.expiraEm.slice(0, 10))}.`,
       whatsapp: `https://wa.me/?text=${mensagem}`,
-      email: `mailto:?subject=${encodeURIComponent(`${texto} | QuantoCusta`)}&body=${mensagem}`,
+      email: `mailto:?subject=${encodeURIComponent(`${texto} | CarroEmConta`)}&body=${mensagem}`,
       copiado: copiado === url,
       copiar: () => navigator.clipboard?.writeText(url).then(() => setCopiado(url), () => {}),
       // Só existe em telemóveis e em alguns navegadores. Fechar esse menu não é um erro.
-      outras: "share" in navigator ? () => { navigator.share({ title: "QuantoCusta", text: texto, url }).catch(() => {}); } : null,
+      outras: "share" in navigator ? () => { navigator.share({ title: "CarroEmConta", text: texto, url }).catch(() => {}); } : null,
     } : null,
   };
 }

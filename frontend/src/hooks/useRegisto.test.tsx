@@ -15,13 +15,13 @@ jest.mock("@/services/conta.service");
 const api = jest.mocked(servico);
 
 const LISBOA = { codigo: "1106", nome: "Lisboa", distrito: "Lisboa" };
-const COMPLETO = { nome: "Ana Silva", email: "ANA@exemplo.pt", nomeStand: "Auto Silva", nif: "501 964 843", rua: "Rua A, 1", codigoPostal: "1000-001", localidade: "Lisboa", concelho: "lisboa", termos: "sim" };
-const CONTA = { id: "1", nome: "Ana Silva", email: "ana@exemplo.pt", tipo: "particular", stand: null, criadaEm: "", morada: { rua: "Rua A, 1", codigoPostal: "1000-001", localidade: "Lisboa", concelho: LISBOA } } satisfies Conta;
+const COMPLETO = { nome: "Ana Silva", email: "ANA@exemplo.pt", senha: "Volante#2026", confirmar: "Volante#2026", nomeStand: "Auto Silva", nif: "501 964 843", rua: "Rua A, 1", codigoPostal: "1000-001", localidade: "Lisboa", concelho: "lisboa", termos: "sim" };
+const CONTA = { id: "1", nome: "Ana Silva", email: "ana@exemplo.pt", tipo: "particular", stand: null, loja: null, permissoes: ["consultas:proprias", "conta:editar", "conta:tipo"], temSenha: true, criadaEm: "", morada: { rua: "Rua A, 1", codigoPostal: "1000-001", localidade: "Lisboa", concelho: LISBOA } } satisfies Conta;
 const STAND: Conta = { ...CONTA, tipo: "lojista", stand: { nome: "Auto Silva", nif: "501964843", verificado: false } };
 
 test("o registo do particular não pede nem envia dados de stand", () => {
   expect(lerRegisto("particular", { ...COMPLETO, nomeStand: "", nif: "" }, [LISBOA])).toEqual({ erros: {}, pedido: {
-    conta: { nome: "Ana Silva", email: "ana@exemplo.pt", aceitaTermos: true, morada: { rua: "Rua A, 1", codigoPostal: "1000-001", localidade: "Lisboa", concelho: "1106" } }, stand: null,
+    conta: { nome: "Ana Silva", email: "ana@exemplo.pt", senha: "Volante#2026", aceitaTermos: true, morada: { rua: "Rua A, 1", codigoPostal: "1000-001", localidade: "Lisboa", concelho: "1106" } }, stand: null,
   } });
   expect(Object.keys(lerRegisto("lojista", { ...COMPLETO, nif: "501964842", concelho: "Atlântida", termos: "" }, [LISBOA]).erros).sort()).toEqual(["concelho", "nif", "termos"]);
 });

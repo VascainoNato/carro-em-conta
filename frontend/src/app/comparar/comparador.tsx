@@ -21,10 +21,10 @@ const CABECAS = {
 const RECEBE = ["Qual é o mais barato, e por quanto", "Quanto muda o preço de um ano para o outro", "Os preços de cada ano, lado a lado"];
 
 export function Comparador() {
-  const { passo, aAbrir, consulta, visto, partilha, vista, ir, recomecar, resumo, juntar, pesquisa, ...formulario } = useComparacao();
+  const { passo, aAbrir, consulta, atual, visto, partilha, vista, ir, recomecar, resumo, juntar, pesquisa, ...formulario } = useComparacao();
   const inicio = useInicio();
   return (
-    <EcraPasso etapas={etapasComparar(passo)} passo={passo} {...CABECAS[passo]} lado={passo === "resultado" && partilha && <Partilhar pedido={partilha} />}>
+    <EcraPasso etapas={etapasComparar(passo)} passo={passo} {...CABECAS[passo]} lado={passo === "resultado" && partilha && <Partilhar pedido={partilha} consulta={atual} />}>
       {passo === "resultado" && !aAbrir && <ConsultaAberta consulta={consulta} visto={visto} />}
       {aAbrir ? <AbrirConsulta /> : passo === "resultado" && vista ? (
         <ResultadoComparacao vista={vista} acoes={

@@ -1,7 +1,7 @@
 import { CircleAlert, CircleCheck, CircleX } from "lucide-react";
 import type { Tom } from "@/types/ecra.types";
 
-const ICONES = { bom: CircleCheck, atencao: CircleAlert, mau: CircleX } satisfies Record<Tom, unknown>;
+export const ICONES = { bom: CircleCheck, atencao: CircleAlert, mau: CircleX } satisfies Record<Tom, unknown>;
 const CORES: Record<Tom, string> = { bom: "border-bom [&_svg]:text-bom", atencao: "border-atencao [&_svg]:text-atencao", mau: "border-mau [&_svg]:text-mau" };
 
 export function Veredicto({ tom, mensagem, compacto }: { tom: Tom; mensagem: string; /** Para listas: sem moldura e com a letra do texto. */ compacto?: boolean }) {

@@ -1,4 +1,4 @@
-import { ArrowRight, History, RotateCw, Trash2 } from "lucide-react";
+import { ArrowRight, History, RotateCw, Share2, Trash2 } from "lucide-react";
 import { cn } from "cn";
 import Link from "next/link";
 import type { CSSProperties } from "react";
@@ -28,7 +28,7 @@ function Linha({ consulta: c, n, sai, apagar }: { consulta: VistaConsulta; n: nu
     <li className={`consulta group relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-y-3 py-4 transition-colors hover:bg-secondary/60 md:py-3.5 ${COLUNAS}`} data-sai={sai || undefined} style={{ "--n": Math.min(n, 6) } as CSSProperties}>
       <span aria-hidden className="hidden size-11 items-center justify-center rounded-lg bg-secondary text-primary group-hover:bg-card md:flex"><IconeConsulta tipo={c.tipo} className="size-5" /></span>
       <div className="min-w-0">
-        <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground"><IconeConsulta tipo={c.tipo} className="size-4 text-primary md:hidden" /><span className="font-semibold text-primary">{c.nome}</span><span>{c.quando}</span></p>
+        <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground"><IconeConsulta tipo={c.tipo} className="size-4 text-primary md:hidden" /><span className="font-semibold text-primary">{c.nome}</span><span>{c.quando}</span>{c.partilhada && <span className="flex items-center gap-1"><Share2 aria-hidden className="size-3.5" />Partilhada</span>}</p>
         <h3 className="text-lg leading-snug font-semibold tracking-tight wrap-anywhere">{c.carro}</h3>
         <p className="text-muted-foreground">{c.detalhe}</p>
       </div>
@@ -49,7 +49,7 @@ const RECENTES = 5;
 
 /** As consultas guardadas. No painel, "resumido" mostra só as mais recentes e a ligação para a página com todas. */
 export function HistoricoConsultas({ resumido }: { resumido?: boolean }) {
-  const { linhas, total, porVer, verTodas, aCarregar, erro, repetir, apagar, aSair, erroApagar, limpeza, filtros, filtro, filtrar } = useConsultas(resumido ? RECENTES : undefined);
+  const { linhas, total, porVer, verTodas, aCarregar, erro, repetir, apagar, aSair, erroApagar, limpeza, filtros, filtro, filtrar, estados, estado, verEstado, tirarFiltros } = useConsultas(resumido ? RECENTES : undefined);
   const { sugestoes, operacao } = useSugestoes();
   return (
     <section aria-labelledby="consultas" className="min-w-0">
@@ -65,7 +65,8 @@ export function HistoricoConsultas({ resumido }: { resumido?: boolean }) {
         {resumido ? total > 0 && <Link href="/painel/consultas" className={cn(buttonVariants({ variant: "ghost" }), "h-11 gap-2 px-3 text-base text-primary")}>Ver todas ({total})<ArrowRight aria-hidden className="size-4" /></Link> : (
           total > 1 && <Button variant="ghost" className="h-11 px-2 text-base text-muted-foreground" onClick={limpeza.abrir}><Trash2 aria-hidden />Apagar tudo</Button>
         )}
-        {!resumido && filtros.length > 0 && <div className="w-full"><EscolhaModelo legenda="Mostrar" legendaOculta opcoes={filtros} valor={filtro} mudar={filtrar} /></div>}
+        {!resumido && filtros.length > 0 && <div className="w-full"><EscolhaModelo legenda="Tipo de consulta" opcoes={filtros} valor={filtro} mudar={filtrar} /></div>}
+        {!resumido && estados.length > 0 && <div className="w-full"><EscolhaModelo legenda="Resposta e partilha" opcoes={estados} valor={estado} mudar={verEstado} /></div>}
       </div>
       {erroApagar && !limpeza.aberta && <p role="alert" className="mb-4 text-destructive">{erroApagar}</p>}
 
@@ -76,6 +77,8 @@ export function HistoricoConsultas({ resumido }: { resumido?: boolean }) {
         </div>
       ) : erro ? (
         <div role="alert" className="cartao flex flex-col items-start gap-4"><p>Não foi possível abrir as suas consultas. {erro}</p><Button variant="outline" className="h-11 px-4 text-base" onClick={repetir}><RotateCw aria-hidden />Tentar outra vez</Button></div>
+      ) : linhas.length === 0 && total > 0 ? (
+        <div className="flex flex-col items-start gap-4 rounded-xl border bg-card p-5 md:p-6"><p>Nenhuma consulta com estas escolhas.</p><Button variant="outline" className="h-11 px-4 text-base" onClick={tirarFiltros}>Ver todas</Button></div>
       ) : linhas.length === 0 ? (
         <div className="flex items-start gap-4 rounded-xl border bg-card p-5 md:p-6">
           <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary max-sm:hidden"><History className="size-6" /></span>
@@ -97,7 +100,7 @@ export function HistoricoConsultas({ resumido }: { resumido?: boolean }) {
         <>
           <div className="overflow-hidden rounded-xl border bg-card">
             <div aria-hidden className={`hidden border-b bg-muted/60 py-2.5 text-sm font-medium text-muted-foreground md:grid ${COLUNAS}`}><span className="col-span-2">Carro</span><span>Resposta</span><span className="text-right">Preço</span><span /></div>
-            <ul key={filtro} className="painel-lista divide-y">{linhas.map((c, i) => <Linha key={c.id} consulta={c} n={i} sai={aSair === c.id} apagar={() => apagar(c.id)} />)}</ul>
+            <ul key={`${filtro}-${estado}`} className="painel-lista divide-y">{linhas.map((c, i) => <Linha key={c.id} consulta={c} n={i} sai={aSair === c.id} apagar={() => apagar(c.id)} />)}</ul>
           </div>
           {!resumido && porVer > 0 && <Button variant="outline" className="mt-4 h-12 w-full text-base" onClick={verTodas}><History aria-hidden />{porVer === 1 ? "Ver mais 1" : `Ver mais ${porVer}`}</Button>}
         </>

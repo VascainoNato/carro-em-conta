@@ -16,10 +16,12 @@ interface Props {
   estado: "a-preparar" | "pronto" | "erro"; erro: string | null; tentar: () => void; link: Link | null;
   /** O botão do PDF desta versão. */
   pdf: ReactNode;
+  /** A opção de enviar para o chat da loja. */
+  chat?: ReactNode;
 }
 const BOTAO = "h-12 w-full gap-2 text-base";
 
-export function JanelaPartilha({ aberta, fechar, modos, modo, mudarModo, temContas, estado, erro, tentar, link, pdf }: Props) {
+export function JanelaPartilha({ aberta, fechar, modos, modo, mudarModo, temContas, estado, erro, tentar, link, pdf, chat }: Props) {
   return (
     <Janela aberta={aberta} titulo="Partilhar o resultado" texto="Quem tiver o link vê o resultado, sem precisar de conta." fechar={fechar}>
       <div className="flex flex-col gap-5">
@@ -52,6 +54,7 @@ export function JanelaPartilha({ aberta, fechar, modos, modo, mudarModo, temCont
             <p className="min-h-6 text-sm text-muted-foreground">{link?.validade}</p>
           </div>
         )}
+        {chat}
         <div className="border-t pt-5">{pdf}</div>
       </div>
     </Janela>

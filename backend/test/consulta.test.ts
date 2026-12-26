@@ -2,7 +2,10 @@ import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
+import { tmpdir } from 'node:os';
 import { criarApp } from '../src/app.ts';
+import { criarFicheiros } from '../src/ficheiros/disco.ts';
+import { criarCentral } from '../src/tempoReal/central.ts';
 import { carregarConcelhos } from '../src/coletor/concelhos.ts';
 import { hashToken } from '../src/hooks/conta.hook.ts';
 import { limparExpirados } from '../src/services/sessao.service.ts';
@@ -26,7 +29,7 @@ async function montar() {
   for (const n of ['ana', 'rui']) await db.query(`with c as (insert into conta (email, nome, rua, codigo_postal, localidade, concelho_codigo, termos_versao, termos_aceites_em)
     values ($1, 'Nome', 'Rua', '4050-262', 'Porto', '1312', '1', now()) returning id) insert into sessao (token_hash, conta_id, expira_em) select $2, id, now() + interval '1 day' from c`, [`${n}@exemplo.pt`, hashToken(n)]);
   const emails: Parameters<Correio['enviar']>[0][] = [], relatorios: Relatorios = { criar: async (id, token) => ({ nome: 'carro.pdf', titulo: 'O preço deste carro', carro: `Clio ${token}`, dados: Buffer.from(id) }) };
-  const s = criarApp(db, 'real', { correio: { enviar: async m => { emails.push(m); } }, moradas: { procurar: async () => null }, relatorios, segredo: 's'.repeat(32), recuperacaoPara: 'e@exemplo.pt', cookieSeguro: false, proxyIndicaIp: false }).listen(0);
+  const s = criarApp(db, 'real', { correio: { enviar: async m => { emails.push(m); } }, moradas: { procurar: async () => null }, relatorios, segredo: 's'.repeat(32), siteUrl: 'http://localhost:3100', avisos: criarCentral().avisos, ficheiros: criarFicheiros(tmpdir()), recuperacaoPara: 'e@exemplo.pt', cookieSeguro: false, proxyIndicaIp: false }).listen(0);
   servidores.push(s); await new Promise(r => s.once('listening', r));
   const pedir = async (quem: string, metodo: string, corpo?: unknown, id = '') => {
     const r = await fetch(`http://127.0.0.1:${(s.address() as AddressInfo).port}/api/conta/consultas${id && `/${id}`}`, { method: metodo, headers: { cookie: `sessao=${quem}`, 'content-type': 'application/json' }, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
@@ -45,7 +48,7 @@ test('guarda o pedido com o resultado calculado no servidor', async () => {
   const r = await pedir('ana', 'POST', { entrada, mercado: 1, valor: 1, veredicto: { codigo: 'caro', mensagem: 'x' } });
   assert.equal(r.estado, 200);
   const { id, feitaEm, ...resto } = r.dados; assert.ok(id && feitaEm);
-  assert.deepEqual(resto, { tipo: 'avaliacao', entrada, contas: null, mercado: 10450, valor: null, veredicto: { codigo: 'bom-preco', mensagem: 'Bom preço' } });
+  assert.deepEqual(resto, { tipo: 'avaliacao', partilhadaEm: null, entrada, contas: null, mercado: 10450, valor: null, veredicto: { codigo: 'bom-preco', mensagem: 'Bom preço' } });
   assert.deepEqual((await pedir('ana', 'GET')).dados, [r.dados]);
 });
 test('o lojista guarda também a conta do lucro', async () => {
@@ -176,4 +179,13 @@ test('há um limite de PDF por hora para cada conta', async t => {
   t.mock.method(console, 'error', () => {});
   const { enviados, pedir } = envios(); for (let i = 0; i < 65; i++) pedir(`c${i}`, 'avaliacao');
   await ms(100); assert.equal(enviados.length, 60);
+});
+test('partilhar marca a consulta uma vez, só na própria conta, e repetir não a desmarca', async () => {
+  const { pedir } = await montar(), { id } = (await pedir('ana', 'POST', { entrada })).dados;
+  assert.equal((await pedir('rui', 'POST', undefined, `${id}/partilha`)).erro.codigo, 'NAO_ENCONTRADO');
+  assert.equal((await pedir('ninguem', 'POST', undefined, `${id}/partilha`)).erro.codigo, 'SEM_SESSAO');
+  assert.equal((await pedir('ana', 'GET')).dados[0].partilhadaEm, null);
+  const a = (await pedir('ana', 'POST', undefined, `${id}/partilha`)).dados, b = (await pedir('ana', 'POST', undefined, `${id}/partilha`)).dados;
+  assert.ok(a.partilhadaEm); assert.deepEqual(b, a);
+  assert.equal((await pedir('ana', 'POST', { entrada })).dados.partilhadaEm, a.partilhadaEm);
 });

@@ -60,7 +60,7 @@ function Topo({ titulo, carro, autor, data, cores }: { titulo: string; carro: st
   return (
     <View style={e.topo}>
       <View style={{ paddingHorizontal: M, paddingTop: 26, flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
-        <Matricula texto="QuantoCusta" />
+        <Matricula texto="CarroEmConta" />
         <View style={{ alignItems: "flex-end", color: COR.claro }}>
           <Text>{formatarData(data.slice(0, 10))}</Text>
           {autor && <Text>Preparado por <Text style={{ color: "#fff", fontWeight: 600 }}>{autor}</Text></Text>}
@@ -83,7 +83,7 @@ function Topo({ titulo, carro, autor, data, cores }: { titulo: string; carro: st
 /** Com "bottom", a biblioteca perde o rodapé quando há textos calculados: a posição conta-se a partir do topo da folha A4. */
 const Rodape = () => (
   <View style={e.rodape} fixed>
-    <Text style={[e.letraRodape, { width: 430 }]}>O QuantoCusta compara preços de anúncios e não faz recomendações. Não são preços de venda. As contas são estimativas e não substituem uma inspeção nem aconselhamento fiscal.</Text>
+    <Text style={[e.letraRodape, { width: 430 }]}>O CarroEmConta compara preços de anúncios e não faz recomendações. Não são preços de venda. As contas são estimativas e não substituem uma inspeção nem aconselhamento fiscal.</Text>
     <Text style={[e.letraRodape, { width: 80, textAlign: "right" }]} render={({ pageNumber, totalPages }) => `Página ${pageNumber} de ${totalPages}`} />
   </View>
 );
@@ -205,7 +205,7 @@ function CorpoComparacao({ v }: { v: VistaComparacao }) {
 }
 
 export const desenharPdf = (p: VistaPartilha, autor: string | null, data: string): Promise<Buffer> => renderToBuffer(
-  <Document title={`${p.titulo}: ${p.carro}`} author="QuantoCusta" creator="QuantoCusta" producer="QuantoCusta" language="pt-PT">
+  <Document title={`${p.titulo}: ${p.carro}`} author="CarroEmConta" creator="CarroEmConta" producer="CarroEmConta" language="pt-PT">
     <Page size="A4" style={e.pagina}>
       <Topo titulo={p.titulo} carro={p.carro} autor={autor} data={data} cores={p.tipo === "comparacao" ? CARROS.slice(0, p.vista.colunas.length) : [COR.sol]} />
       {p.tipo === "comparacao" ? <CorpoComparacao v={p.vista} /> : <CorpoAvaliacao v={p.vista} />}

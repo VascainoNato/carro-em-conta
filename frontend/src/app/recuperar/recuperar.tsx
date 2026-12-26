@@ -1,6 +1,6 @@
 "use client";
 
-import { MailQuestionMark, MailX } from "lucide-react";
+import { KeyRound, MailQuestionMark, MailX } from "lucide-react";
 import { cn } from "cn";
 import Link from "next/link";
 import { CenaAvaria } from "@/components/CenaAvaria";
@@ -10,6 +10,7 @@ import { querReenvio, useTentativa } from "@/stores/acesso.store";
 import { CAMINHO_PEDIDO } from "@/lib/recuperacao";
 
 const CASOS = [
+  { titulo: "Esqueci-me da palavra-passe", icone: <KeyRound />, pontos: ["Escreva o seu email em Entrar e carregue em \"Esqueci-me da palavra-passe\".", "Enviamos-lhe um código. Com ele, entra e escolhe outra."], botao: { href: "/entrar", texto: "Ir para Entrar", voltar: false } },
   { titulo: "O código não chegou", icone: <MailQuestionMark />, pontos: ["Espere um minuto e veja a pasta de spam.", "Confirme que escreveu o email com que criou a conta. Se não tiver conta, não enviamos código.", "O código vale 10 minutos. Depois disso, peça outro."], botao: { href: "/entrar", texto: "Pedir outro código", voltar: true } },
   { titulo: "Já não uso esse email", icone: <MailX />, pontos: ["Cada conta está ligada a um email, e só com ele se pode entrar.", "Se já não o consegue abrir, responda a algumas perguntas. Uma pessoa lê o pedido e responde para o email que usa agora."], botao: { href: CAMINHO_PEDIDO, texto: "Recuperar a conta", voltar: false } },
 ];
@@ -18,7 +19,7 @@ export function Recuperar() {
   // Com um código já pedido, volta-se ao ecrã dele: não é preciso começar de novo.
   const tentativa = useTentativa();
   return (
-    <EcraConta titulo="Não consigo entrar" texto="Aqui não há palavra-passe para recuperar: entra-se com um código enviado por email." voltar="/entrar" fixo cena={<CenaAvaria />}>
+    <EcraConta titulo="Não consigo entrar" texto="Escolha o que lhe aconteceu." voltar="/entrar" fixo cena={<CenaAvaria />}>
       <div className="mt-7 flex flex-col gap-4">
         {CASOS.map((c) => (
           <section key={c.titulo} className="rounded-xl border p-4 sm:p-5">

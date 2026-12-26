@@ -9,11 +9,13 @@ import type { ModeloComparado } from "@/types/mercado.types";
 import type { Partilha, PedidoPartilha, ResultadoPartilha } from "@/types/partilha.types";
 import type { Simulacao } from "@/types/simulacao.types";
 import { apagar, guardar, ler } from "./armazem";
+import { criarFila } from "./limites";
+import { limpar } from "./limpeza";
 import { desenharPdf } from "./pdf";
 
 const API = `${process.env.API_URL ?? "http://127.0.0.1:3333"}/api`;
 /** Mudar quando o desenho mudar, para não se servirem ficheiros antigos. */
-const VERSAO = 2;
+const VERSAO = 3;
 
 async function pedir<T>(caminho: string, corpo?: unknown, cookie?: string): Promise<T> {
   let r: Resposta<T>;
@@ -47,7 +49,17 @@ async function calcular({ consulta, ...p }: PedidoPartilha, cookie: string | nul
 }
 
 /** O stand, ou só o primeiro nome. Quem não tem sessão recebe o mesmo relatório, sem nome. */
-const nomeDe = (cookie: string | null) => (cookie ? pedir<Conta>("/conta", undefined, cookie).then((c) => c.stand?.nome ?? c.nome.split(" ")[0], () => null) : null);
+const nomeDe = (cookie: string | null) => (cookie ? pedir<Conta>("/conta", undefined, cookie).then((c) => c.loja?.nome ?? c.stand?.nome ?? c.nome.split(" ")[0], () => null) : null);
+
+const linksAtivos = (codigos: string[]) => pedir<string[]>("/partilhas/ativas", { codigos });
+/** O código de um link com dono. Os de quem não tem conta só acabam com o prazo. */
+const codigoComDono = async (nome: string) => {
+  const p: Partilha | null = JSON.parse((await ler(nome))?.toString() ?? "null");
+  return p?.comDono ? p.codigo : null;
+};
+/** A limpeza nunca estraga o pedido de quem a pôs a correr. */
+const arrumar = () => void limpar(linksAtivos, codigoComDono).catch((e) => console.error("Limpeza dos ficheiros falhou:", e?.codigo ?? e?.code ?? "desconhecida"));
+const naFila = criarFila(3, 30);
 
 /** Quantos dias funciona um link partilhado. */
 const VALIDADE = 90;
@@ -57,18 +69,21 @@ const ficheiroDe = (codigo: string) => `partilha-${codigo}.json`;
 export async function criarPartilha(pedido: PedidoPartilha, cookie: string | null): Promise<Pick<Partilha, "codigo" | "expiraEm">> {
   const [calculado, autor] = await Promise.all([calcular(pedido, cookie), nomeDe(cookie)]);
   const codigo = randomBytes(16).toString("hex"), agora = Date.now(), expiraEm = new Date(agora + VALIDADE * 86_400_000).toISOString();
-  const partilha: Partilha = { codigo, criadaEm: new Date(agora).toISOString(), expiraEm, autor, ...calculado };
+  const partilha: Partilha = { codigo, criadaEm: new Date(agora).toISOString(), expiraEm, autor, comDono: autor !== null, ...calculado };
+  // Primeiro o dono: um link que ele não pudesse revogar nunca chega a existir.
+  if (autor !== null) { const { titulo, carro } = montarPartilha(calculado.pedido, calculado.resultado); await pedir("/conta/partilhas", { codigo, titulo: `${titulo}: ${carro}`.slice(0, 200) }, cookie ?? undefined); }
   await guardar(ficheiroDe(codigo), JSON.stringify(partilha));
+  arrumar();
   return { codigo, expiraEm };
 }
 
-/** Um link fora do prazo é apagado e responde como se nunca tivesse existido. */
+/** Um link fora do prazo, ou que o dono revogou, é apagado e responde como se nunca tivesse existido. */
 export async function lerPartilha(codigo: string): Promise<Partilha | null> {
   if (!/^[0-9a-f]{32}$/.test(codigo)) return null;
   const dados = await ler(ficheiroDe(codigo));
   if (!dados) return null;
   const partilha: Partilha = JSON.parse(dados.toString());
-  if (Date.parse(partilha.expiraEm) > Date.now()) return partilha;
+  if (Date.parse(partilha.expiraEm) > Date.now() && (!partilha.comDono || (await linksAtivos([codigo])).length > 0)) return partilha;
   await apagar(ficheiroDe(codigo));
   return null;
 }
@@ -92,7 +107,8 @@ export async function criarRelatorio(r: PedidoRelatorio, cookie: string | null):
   const { titulo, carro } = vista, nome = nomeFicheiro(vista), ficheiro = `${nome}-${marca}.pdf`;
   const existente = await ler(ficheiro);
   if (existente) return { nome: `${nome}.pdf`, titulo, carro, dados: existente };
-  const dados = await desenharPdf(vista, autor, data);
+  const dados = await naFila(() => desenharPdf(vista, autor, data));
   await guardar(ficheiro, dados);
+  arrumar();
   return { nome: `${nome}.pdf`, titulo, carro, dados };
 }

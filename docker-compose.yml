@@ -1,9 +1,9 @@
 # O nome fixo isola contentores e volumes dos outros projetos desta máquina.
-name: quantocusta
+name: carroemconta
 services:
   bd:
     image: postgres:17
-    environment: { POSTGRES_USER: app, POSTGRES_PASSWORD: app, POSTGRES_DB: carros }
+    environment: { POSTGRES_USER: app, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Copie .env.example para .env}", POSTGRES_DB: carros }
     ports: ["127.0.0.1:5433:5432"]
     volumes: ["dados:/var/lib/postgresql/data"]
     healthcheck:

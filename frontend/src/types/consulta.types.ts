@@ -19,7 +19,7 @@ interface ResultadoCarro {
   mercado: number | null; valor: number | null;
   veredicto: { codigo: CodigoPreco | CodigoVeredicto; mensagem: string } | null;
 }
-type Guardada = { id: string; feitaEm: string };
+type Guardada = { id: string; feitaEm: string; /** Quando se criou o primeiro link. */ partilhadaEm: string | null };
 export type ConsultaAvaliacao = Guardada & Extract<PedidoConsulta, { tipo: "avaliacao" }> & ResultadoCarro;
 export type ConsultaCalculadora = Guardada & Extract<PedidoConsulta, { tipo: "calculadora" }> & ResultadoCarro;
 /** Um resultado por modelo, pela mesma ordem. */
@@ -37,11 +37,14 @@ export interface Vistos {
 /** Como a pessoa vê cada consulta: pela página onde a fez. */
 export type TipoConsulta = Operacao | "comparar" | "calculadora";
 export type FiltroConsultas = "todas" | TipoConsulta;
+/** O que a consulta respondeu, ou o que se fez com ela. Vai no endereço, em "ver". */
+export type EstadoConsulta = "boas" | "medias" | "mas" | "sem-avaliacao" | "partilhadas" | "por-partilhar" | "semana";
 export interface VistaConsulta {
   id: string; tipo: TipoConsulta; nome: string;
   carro: string; detalhe: string; quando: string;
   rotulo: string; valor: string;
   veredicto: { tom: Tom; mensagem: string } | null;
+  partilhada: boolean;
   /** O resultado desta consulta. */
   href: string;
 }

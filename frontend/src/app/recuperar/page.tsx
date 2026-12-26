@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Recuperar } from "./recuperar";
 
-export const metadata: Metadata = { title: "Não consigo entrar | QuantoCusta", description: "O que fazer se o código não chegar ou se já não usa o email da conta." };
+export const metadata: Metadata = { title: "Não consigo entrar | CarroEmConta", description: "O que fazer se o código não chegar ou se já não usa o email da conta." };
 
 export default function PaginaRecuperar() {
   return <Recuperar />;
