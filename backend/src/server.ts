@@ -16,7 +16,7 @@ const env = lerEnv();
 const pool = criarPool(env.DATABASE_URL);
 const central = criarCentral(), ficheiros = criarFicheiros(env.PASTA_CHAT);
 const servidor = criarApp(pool, env.AMBIENTE, {
-  correio: criarCorreio(env.SMTP_URL, env.CORREIO_DE), moradas: criarMoradas(), relatorios: criarRelatorios(env.SITE_INTERNO_URL ?? env.SITE_URL), avisos: central.avisos, ficheiros, segredo: env.CODIGO_SEGREDO, siteUrl: env.SITE_URL, recuperacaoPara: env.RECUPERACAO_PARA,
+  correio: criarCorreio(env.SMTP_URL, env.CORREIO_DE), moradas: criarMoradas(), relatorios: criarRelatorios(env.SITE_URL), avisos: central.avisos, ficheiros, segredo: env.CODIGO_SEGREDO, siteUrl: env.SITE_URL, recuperacaoPara: env.RECUPERACAO_PARA,
   cookieSeguro: env.SITE_URL.startsWith('https://'), proxyIndicaIp: env.PROXY_INDICA_IP === 'sim',
 }).listen(env.PORTA, '127.0.0.1', erro => {
   if (erro) { console.error(erro.message); process.exit(1); }
