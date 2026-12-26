@@ -1,0 +1,89 @@
+import type { Avaliacao } from "@/types/avaliacao.types";
+import { aplicarEscolha, comecarPelo, lerFormulario, montarEscolhas, montarResumo } from "./useAvaliacao";
+import { montarAvaliacao, montarLojista } from "@/lib/vistaAvaliacao";
+
+const limpo = (s?: string) => s?.replace(/\u00a0/g, " ");
+const v = { marca: "Mini", grupo: "Mini normal", modelo: "cooper", ano: "2009", km: "206.000", combustivel: "", caixa: "", preco: "", reparacao: "500", objetivo: "" };
+const a: Avaliacao = {
+  parecidos: 16, criterio: { anoMin: 2008, anoMax: 2010, kmMin: 164800, kmMax: 247200 }, precos: { baixo: 5838, mercado: 6450, alto: 7068, media: 6500 }, analise: null,
+  venda: { depoisDeNegociar: 6128, stand: { de: 3999, ate: 4515 } }, faixas: [{ de: 4000, ate: 6000, quantos: 5 }, { de: 6000, ate: 8000, quantos: 9 }, { de: 8000, ate: null, quantos: 2 }], porAno: [{ ano: 2008, mediana: 6250, anuncios: 16 }, { ano: 2009, mediana: 6900, anuncios: 6 }], porKm: [{ de: 200000, ate: null, mediana: 5000, anuncios: 6 }], veiculos: [], avisos: [],
+};
+
+test("vender não exige preço, comprar exige", () => {
+  expect(lerFormulario("vender", "particular", v).pedido?.entrada).toEqual({ operacao: "vender", marca: "Mini", modelo: "cooper", ano: 2009, km: 206000, combustivel: null, caixa: null, preco: null, reparacao: 0 });
+  expect(lerFormulario("comprar", "particular", v)).toEqual({ erros: { preco: "Escreva o preço que lhe pedem." } });
+  expect(lerFormulario("comprar", "particular", { ...v, preco: "7000" }).pedido?.entrada).toMatchObject({ preco: 7000, reparacao: 500 });
+  expect(Object.keys(lerFormulario("vender", "particular", { ...v, marca: "", grupo: "", modelo: "", ano: "20", km: "" }).erros)).toEqual(["marca", "ano", "km"]);
+});
+test("ao vender mostra o preço, com que se comparou e quanto pode receber", () => {
+  const r = montarAvaliacao(lerFormulario("vender", "particular", v).pedido!.entrada, a);
+  expect(limpo(r.valor)).toBe("6.450 €");
+  expect(limpo(r.comparacao)).toBe("Comparámos com 16 carros parecidos à venda: Mini Cooper de 2008 a 2010, entre 164.800 e 247.200 km.");
+  expect(r.venda).toHaveLength(2);
+  expect(r.veredicto).toBeNull();
+});
+test("ao comprar explica o veredicto, com as reparações", () => {
+  const e = lerFormulario("comprar", "particular", { ...v, preco: "7000" }).pedido!.entrada;
+  const r = montarAvaliacao(e, { ...a, venda: null, analise: { total: 7500, diferenca: 1050, codigo: "caro", mensagem: "Caro", maisBaratos: 14 } });
+  expect(r.veredicto?.tom).toBe("mau");
+  expect(limpo(r.veredicto?.explicacao)).toBe("Com as reparações, fica por 7.500 €: 1.050 € acima do preço do mercado. 14 dos 16 carros parecidos são mais baratos.");
+  expect(limpo(r.graficos.precos?.legenda)).toBe("A barra mais escura é onde fica o preço deste carro: 7.500 €.");
+  expect(r.graficos.precos?.barras.map((b) => b.destaque)).toEqual([false, true, false]);
+  expect(r.graficos.anos?.barras.find((b) => b.destaque)?.rotulo).toBe("2009");
+  expect(r.graficos.km).toBeNull();
+});
+test("sem preço, não mostra valores inventados", () => {
+  const r = montarAvaliacao(lerFormulario("vender", "particular", v).pedido!.entrada, { ...a, parecidos: 1, precos: null, venda: null, faixas: [], porAno: [], porKm: [] });
+  expect([r.valor, r.precos, r.venda, r.graficos.precos]).toEqual(["Sem carros suficientes para comparar", [], [], null]);
+});
+test("escolhe-se primeiro o modelo e depois a versão", () => {
+  const catalogo = [{ marca: "Mini", modelos: [{ modelo: "cooper", anuncios: 3, grupo: "Mini normal", versao: "Cooper" }, { modelo: "coupe cooper", anuncios: 1, grupo: "Coupé", versao: "Cooper" }] },
+    { marca: "Renault", modelos: [{ modelo: "clio", anuncios: 9, grupo: null, versao: null }] }];
+  const rotulos = (x: typeof v) => montarEscolhas(x, catalogo, {}).map((c) => c.opcoes.slice(1).map((o) => o.rotulo));
+  expect(rotulos(v)).toEqual([["Mini", "Renault"], ["Mini normal", "Coupé"], ["Cooper · 3 anúncios"]]);
+  const outro = aplicarEscolha(v, "grupo", "Coupé", catalogo);
+  expect(outro.modelo).toBe("");
+  expect(lerFormulario("vender", "particular", outro).erros).toEqual({ modelo: "Escolha a versão." });
+  const clio = aplicarEscolha(aplicarEscolha(v, "marca", "Renault", catalogo), "grupo", "Clio", catalogo);
+  expect([clio.modelo, montarEscolhas(clio, catalogo, {}).length]).toEqual(["clio", 2]);
+});
+
+test("o lojista diz quanto quer ganhar e, ao vender, quanto pagou", () => {
+  expect(Object.keys(lerFormulario("comprar", "lojista", v).erros)).toEqual(["objetivo"]);
+  expect(Object.keys(lerFormulario("vender", "lojista", v, true, "comprado").erros).sort()).toEqual(["objetivo", "preco"]);
+  const { pedido } = lerFormulario("comprar", "lojista", { ...v, objetivo: "1000", preco: "4000" }, false);
+  expect(pedido?.entrada).toMatchObject({ preco: null, reparacao: 0 });
+  expect(pedido?.contas).toEqual({ operacao: "comprar", objetivo: 1000, reparacao: 500, preco: 4000, iva: false });
+});
+test("para o lojista, a resposta é a conta do lucro", () => {
+  const { entrada, contas } = lerFormulario("comprar", "lojista", { ...v, objetivo: "1000", preco: "4000" }).pedido!;
+  const s = { valor: 4283, rotulo: "Preço máximo a pagar", ganho: { rotulo: "Lucro ao preço pedido", valor: 1230 }, veredicto: { codigo: "compensa" as const, mensagem: "Compensa" }, contas: [{ rotulo: "Preço máximo a pagar", valor: 4283, tipo: "resultado" as const }], vendaAStand: null, avisos: ["IVA"] };
+  const r = montarLojista(entrada, a, contas!, s);
+  expect([r.rotulo, limpo(r.valor), limpo(r.ganho?.valor), r.venda, r.contas.length, r.avisos]).toEqual(["Preço máximo a pagar", "4.283 €", "1.230 €", [], 1, ["IVA"]]);
+  expect(limpo(r.veredicto?.explicacao)).toBe("Pedem 4.000 €. O preço do mercado é 6.450 €.");
+  expect(montarLojista(entrada, { ...a, precos: null }, contas!, null).valor).toBe("Sem carros suficientes para comparar");
+});
+test("o resumo mostra o que já foi escolhido e o que falta", () => {
+  const catalogo = [{ marca: "Mini", modelos: [{ modelo: "cooper", anuncios: 3, grupo: "Mini normal", versao: "Cooper" }] }];
+  expect(montarResumo({ ...v, km: "" }, catalogo).map((l) => l.valor)).toEqual(["Mini normal", "Cooper", "2009", null]);
+});
+test("ao vender, o lojista que ainda não comprou recebe o máximo a pagar", () => {
+  const valores = { ...v, objetivo: "1000" };
+  const { entrada, contas } = lerFormulario("vender", "lojista", valores).pedido!;
+  expect([entrada.operacao, contas?.operacao, contas?.preco]).toEqual(["vender", "comprar", null]);
+  expect(lerFormulario("vender", "lojista", { ...valores, preco: "4000" }, true, "comprado").pedido?.contas).toMatchObject({ operacao: "vender", preco: 4000 });
+  const s = { valor: 4283, rotulo: "Preço máximo a pagar", ganho: null, veredicto: null, contas: [], vendaAStand: null, avisos: [] };
+  const r = montarLojista(entrada, a, contas!, s);
+  expect([r.rotulo, r.precos[0].rotulo]).toEqual(["Preço máximo a pagar", "Para vender mais depressa"]);
+  expect(limpo(r.nota!)).toMatch(/^Contámos que o anuncia por 6.450 €/);
+  expect(montarLojista(entrada, a, { ...contas!, operacao: "vender" }, s).nota).toBeNull();
+});
+test("a marca da página inicial chega escolhida, e o modelo também se for o único", () => {
+  const m = (modelo: string) => ({ modelo, anuncios: 1, grupo: null, versao: null });
+  const catalogo = [{ marca: "Opel", modelos: [m("corsa")] }, { marca: "Renault", modelos: [m("clio"), m("megane")] }];
+  expect(comecarPelo({ marca: "Opel" }, catalogo)).toMatchObject({ marca: "Opel", grupo: "Corsa", modelo: "corsa" });
+  expect(comecarPelo({ marca: "Renault" }, catalogo)).toMatchObject({ marca: "Renault", grupo: "", modelo: "" });
+  expect(comecarPelo({ marca: "Renault", modelo: "Megane" }, catalogo)).toMatchObject({ grupo: "Megane", modelo: "megane" });
+  expect(comecarPelo({ marca: "Renault", modelo: "Inventado" }, catalogo)).toMatchObject({ marca: "Renault", grupo: "", modelo: "" });
+  expect(comecarPelo({ marca: "Inventada" }, catalogo).marca).toBe("");
+});

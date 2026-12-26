@@ -1,0 +1,780 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-marinho: var(--marinho);
+  --color-marinho-texto: var(--marinho-texto);
+  --color-sol: var(--sol);
+  --color-bom: var(--bom);
+  --color-atencao: var(--atencao);
+  --color-mau: var(--mau);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-texto);
+  --font-heading: var(--font-titulo);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  /* Marca: azul-marinho e o amarelo das antigas matrículas. */
+  --marinho: #0f2747;
+  --marinho-texto: #c6d3e6;
+  --sol: #ffc933;
+  --bom: #0aac23;
+  --atencao: #fbb315;
+  --mau: #dc3c3d;
+  --background: #f4f6f9;
+  --foreground: #14213a;
+  --card: #ffffff;
+  --card-foreground: #14213a;
+  --popover: #ffffff;
+  --popover-foreground: #14213a;
+  --primary: #1a56c4;
+  --primary-foreground: #ffffff;
+  --secondary: #e8eef7;
+  --secondary-foreground: #14213a;
+  --muted: #eaeff5;
+  --muted-foreground: #526077;
+  --accent: #e8eef7;
+  --accent-foreground: #14213a;
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: #d9e0ea;
+  --input: #8292a8;
+  --ring: #1a56c4;
+  --chart-1: #257de0;
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+  h1, h2, h3 {
+    @apply font-heading;
+  }
+  /* O Tailwind deixa os botões com a seta normal. */
+  button:not(:disabled), [role="button"]:not([aria-disabled="true"]), label:has(> input[type="checkbox"]) {
+    cursor: pointer;
+  }
+}
+
+/* A mesma margem lateral em todas as páginas. */
+@utility contentor {
+  @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+}
+
+@utility cartao {
+  @apply rounded-xl border bg-card p-5 md:p-6;
+}
+
+/* Lista nativa com a seta afastada da borda. */
+@utility lista {
+  appearance: none;
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23526077' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1.125rem;
+}
+
+@utility foco {
+  @apply outline-none focus-visible:ring-3 focus-visible:ring-ring/50;
+}
+
+/* ---------- Entrada do site ---------- */
+/* Fica por cima só na primeira página de cada visita (ver o script em layout.tsx). */
+html[data-entrou] .abertura { display: none; }
+.abertura, .partida { --inicio: 0s; --fora: calc(100vw + 20rem); }
+.abertura-cima { animation: abrir-cima 0.9s calc(var(--inicio) + 3.6s) cubic-bezier(0.7, 0, 0.2, 1) forwards; }
+.abertura-baixo { animation: abrir-baixo 0.9s calc(var(--inicio) + 3.6s) cubic-bezier(0.7, 0, 0.2, 1) forwards; }
+.abertura-placa { transform: translateX(-50%); animation: chegar 1.7s var(--inicio) cubic-bezier(0.15, 0.75, 0.3, 1) backwards; }
+.abertura-carro { animation: passar 3.4s var(--inicio) both; }
+.abertura-cabo { animation: largar 0.15s calc(var(--inicio) + 1.95s) forwards; }
+.abertura-roda { animation: girar 3.4s var(--inicio) both; }
+.abertura-fumo .nuvem { animation-delay: calc(var(--inicio) + 2.05s + var(--n) * 0.1s); }
+.abertura-estrada {
+  background: repeating-linear-gradient(90deg, var(--sol) 0 4rem, transparent 4rem 7rem);
+  animation: estrada 1.7s var(--inicio) cubic-bezier(0.15, 0.75, 0.3, 1) both;
+}
+/* Ao entrar na conta, o ecrã fecha-se primeiro. O resto é igual (ver usePartida.ts, que muda de página com ele fechado). */
+.partida { --inicio: 0.45s; }
+.partida .abertura-cima { animation-name: fechar-cima, abrir-cima; animation-duration: 0.45s, 0.9s; animation-delay: 0s, calc(var(--inicio) + 3.6s); animation-fill-mode: backwards, forwards; }
+.partida .abertura-baixo { animation-name: fechar-baixo, abrir-baixo; animation-duration: 0.45s, 0.9s; animation-delay: 0s, calc(var(--inicio) + 3.6s); animation-fill-mode: backwards, forwards; }
+/* No telemóvel, o nome e o carro cabem os dois no ecrã, para se ver o carro partir. */
+@media (max-width: 47.99rem) {
+  .partida :is(.abertura-placa, .abertura-carro) { left: calc(50% - 4.5rem); font-size: 1.25rem; }
+  .partida .abertura-viatura { width: 8rem; }
+}
+@keyframes fechar-cima { from { transform: translateY(-101%); } }
+@keyframes fechar-baixo { from { transform: translateY(101%); } }
+
+@keyframes chegar { from { transform: translateX(calc(-50% - var(--fora))); } }
+@keyframes passar {
+  0% { transform: translateX(calc(-50% - var(--fora))); animation-timing-function: cubic-bezier(0.15, 0.75, 0.3, 1); }
+  50% { transform: translateX(-50%); }
+  61% { transform: translateX(-50%); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6); }
+  100% { transform: translateX(calc(-50% + var(--fora))); }
+}
+@keyframes girar {
+  0% { transform: rotate(-1080deg); animation-timing-function: cubic-bezier(0.15, 0.75, 0.3, 1); }
+  50% { transform: rotate(0); }
+  61% { transform: rotate(0); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6); }
+  100% { transform: rotate(1800deg); }
+}
+@keyframes largar { to { opacity: 0; } }
+@keyframes estrada { from { background-position-x: var(--fora); } to { background-position-x: 0; } }
+@keyframes abrir-cima { to { transform: translateY(-101%); } }
+@keyframes abrir-baixo { to { transform: translateY(101%); } }
+
+.nuvem { opacity: 0; animation: nuvem 0.8s calc(var(--n) * 0.07s) ease-out both; }
+@keyframes nuvem {
+  0% { opacity: 0; transform: scale(0.3); }
+  25% { opacity: 0.75; }
+  100% { opacity: 0; transform: translate(-35%, -45%) scale(1.7); }
+}
+
+/* ---------- Título da página inicial ---------- */
+@property --rolar { syntax: "<number>"; inherits: true; initial-value: 0; }
+.titulo-rotativo {
+  --carro: 4.5rem;
+  container-type: inline-size;
+}
+@media (min-width: 64rem) { .titulo-rotativo { --carro: 6rem; } }
+.titulo-estrada { height: calc(var(--carro) * 0.42); }
+/* Onde vai a frente do carro. Fica nos filhos porque a largura (cqw) é a do título. */
+.a-passar * { --frente: calc(var(--rolar) * (100cqw + var(--carro))); }
+.a-passar { animation: rolar 2.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) both; }
+@keyframes rolar { from { --rolar: 0; } to { --rolar: 1; } }
+.a-passar .frase-nova { mask-image: linear-gradient(90deg, #000 calc(var(--frente) - var(--carro)), transparent calc(var(--frente) - var(--carro) / 2)); }
+.a-passar .frase-antiga { mask-image: linear-gradient(90deg, transparent calc(var(--frente) - var(--carro) / 2), #000 var(--frente)); }
+.titulo-carro {
+  width: var(--carro);
+  opacity: min(1, var(--rolar) * 15, (1 - var(--rolar)) * 15);
+  transform: translateX(calc(var(--frente) - var(--carro)));
+}
+.titulo-roda { transform: rotate(calc(var(--rolar) * 1440deg)); }
+.titulo-carro .nuvem { animation-iteration-count: 3; }
+
+/* ---------- Partes que aparecem ao descer a página ---------- */
+.entra[data-entrada="espera"] { opacity: 0; }
+.entra[data-entrada="chegou"] { animation: entrar 0.8s calc(var(--n) * 0.12s) cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.entra-esquerda { --de: -5rem; }
+.entra-direita { --de: 5rem; }
+@keyframes entrar { from { opacity: 0; transform: translateX(var(--de)); } }
+
+/* O carro chega da direita com a matrícula e a lista aparece ponto a ponto. */
+.quadro[data-entrada] { --espera: calc(var(--n) * 0.3s); opacity: 1; animation: none; }
+.quadro-estrada { background: repeating-linear-gradient(90deg, var(--sol) 0 1.5rem, transparent 1.5rem 2.75rem); }
+.quadro[data-entrada="espera"] .quadro-comboio { transform: translateX(110%); }
+.quadro[data-entrada="espera"] .ponto { opacity: 0; }
+.quadro[data-entrada="chegou"] .quadro-comboio { animation: puxar 1.7s var(--espera) cubic-bezier(0.15, 0.75, 0.3, 1) backwards; }
+.quadro[data-entrada="chegou"] .ponto { animation: mostrar 0.5s calc(var(--espera) + 0.6s + var(--i) * 0.14s) ease-out backwards; }
+@keyframes puxar { from { transform: translateX(110%); } }
+@keyframes mostrar { from { opacity: 0; transform: translateX(1.5rem); } }
+
+/* Avariado: isto é como fica no fim, e o que vê quem pediu menos movimento. */
+.capo { transform: rotate(-48deg); transform-origin: 172px 43px; }
+.piscas { filter: drop-shadow(0 0 4px #ffa31a) drop-shadow(0 0 9px #ffa31a); }
+.avariado .quadro-cabo { opacity: 0; }
+.quadro .nuvem { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  /* O verde segue viagem: rodas a girar, estrada a passar e uma ligeira oscilação. */
+  .a-andar .quadro-roda { animation: rodar 0.45s linear infinite; }
+  .a-andar .quadro-estrada { animation: passar-estrada 0.18s linear infinite; }
+  .a-andar .quadro-carro { animation: oscilar 0.25s ease-in-out infinite alternate; }
+
+  /* O vermelho para, abre o capô, deita vapor e liga os quatro piscas. */
+  .avariado { --parou: 0s; }
+  .avariado[data-entrada="chegou"] { --parou: calc(var(--espera) + 1.5s); }
+  .avariado .piscas { animation: piscar 1s var(--parou) infinite backwards; }
+  .avariado .nuvem { animation: vapor 2.6s calc(var(--parou) + 0.4s + var(--n) * 0.42s) ease-out infinite backwards; }
+  .avariado[data-entrada="chegou"] .quadro-roda { animation: parar 1.7s var(--espera) cubic-bezier(0.15, 0.75, 0.3, 1) backwards; }
+  .avariado[data-entrada="chegou"] .capo { animation: abrir-capo 0.6s calc(var(--parou) + 0.2s) cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+  .avariado[data-entrada="chegou"] .vareta { animation: surgir 0.2s calc(var(--parou) + 0.7s) backwards; }
+  .avariado[data-entrada="chegou"] .quadro-cabo { animation: largar-cabo 0.2s calc(var(--parou) + 0.5s) backwards; }
+  .avariado[data-entrada="chegou"] .quadro-triangulo { animation: pousar 0.4s calc(var(--parou) + 0.7s) cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+}
+@keyframes rodar { to { transform: rotate(360deg); } }
+@keyframes passar-estrada { to { background-position-x: 2.75rem; } }
+@keyframes oscilar { to { transform: translateY(-1.5px); } }
+@keyframes piscar { 0%, 50%, 100% { opacity: 0; } 8%, 42% { opacity: 1; } }
+@keyframes vapor {
+  0% { opacity: 0; transform: scale(0.4); }
+  25% { opacity: 0.5; }
+  100% { opacity: 0; transform: translate(20%, -130%) scale(1.6); }
+}
+@keyframes parar { from { transform: rotate(-1080deg); } }
+@keyframes abrir-capo { from { transform: rotate(0); } }
+@keyframes surgir { from { opacity: 0; } }
+@keyframes largar-cabo { from { opacity: 1; } }
+@keyframes pousar { from { opacity: 0; transform: translateY(-1rem); } }
+
+/* As garagens das marcas: o portão sobe e fica uma ponta à vista. */
+.garagem[data-entrada] { opacity: 1; animation: none; }
+.portao {
+  background: repeating-linear-gradient(180deg, #b9c6d8 0 0.7rem, #8d9db5 0.7rem 0.8rem);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+  transform: translateY(-91%);
+}
+.garagem[data-entrada="espera"] .portao { transform: none; }
+.garagem[data-entrada="chegou"] .portao { animation: abrir-portao 1.3s calc(0.15s + var(--n) * 0.15s) cubic-bezier(0.6, 0, 0.3, 1) backwards; }
+@keyframes abrir-portao { from { transform: none; } }
+.garagem-carro > svg { overflow: visible; }
+.garagem-carro { transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.garagem .farol { transition: filter 0.2s; }
+.garagem button:is(:hover, :focus-visible) .farol { filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 12px #ffe9a3) drop-shadow(8px 0 14px #ffe9a3); }
+@media (prefers-reduced-motion: no-preference) {
+  .garagem button:is(:hover, :focus-visible) .garagem-carro { transform: translateX(0.75rem); }
+}
+
+/* ---------- Como chegamos ao preço ---------- */
+/* Sem espaço em altura, ou para quem pediu menos movimento, ficam só os três passos escritos. */
+.cena-desenho, .cena-estrada { display: none; }
+@media (prefers-reduced-motion: no-preference) and (min-height: 39rem) {
+  .cena { --p: 0; height: 340svh; }
+  .cena-ecra { position: sticky; top: 0; height: 100svh; }
+  .cena-ecra { padding-block: 0.5rem; }
+  .cena-desenho { display: block; height: 38svh; container-type: size; }
+  .cena-estrada {
+    display: block;
+    height: 4.25rem;
+    border-bottom: 2px solid var(--marinho-texto);
+    container-type: inline-size;
+  }
+  .cena-viatura { transform: translateX(calc(var(--p) * (100cqw - 100%))); }
+  .cena-carrinho { width: 7rem; }
+  .cena-roda { transform: rotate(calc(var(--p) * 2160deg)); }
+
+  .cena-passos > li { transition: opacity 0.4s, border-color 0.4s, background 0.4s; }
+  .cena-passos > [data-estado="por-fazer"] { opacity: 0.65; }
+  .cena-passos > [data-estado="atual"] { border-color: var(--sol); background: #1b4380; }
+
+  /* 1. Os dados do carro ficam preenchidos um a um. */
+  .cena-dados { transition: opacity 0.4s, transform 0.5s; }
+  /* No telemóvel, uma grelha de duas colunas iguais com a última ao centro; a partir do tablet, uma só linha que encolhe para caber. */
+  .cena-dado { font-size: 1rem; }
+  @media (max-width: 47.99rem) {
+    .cena-dado > span { width: 100%; }
+    .cena-dado > span > :last-child { flex: 1; text-align: center; }
+    .cena-dado:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 0.3125rem); }
+  }
+  @media (min-width: 48rem) { .cena-dado { font-size: min(1.5rem, 2cqw); } }
+  .cena-dado { opacity: clamp(0.25, (var(--p) - var(--n) * 0.042) * 25, 1); }
+  .cena:not([data-passo="0"]) .cena-dados { opacity: 0; transform: translateY(-15%); }
+
+  /* 2. Chegam carros ao parque e os que não são parecidos perdem a cor. 3. Os parecidos arrumam-se por preço. */
+  .cena-carro {
+    width: min(17cqw, 36cqh * 2.67);
+    transform-origin: left bottom;
+    color: var(--sol);
+    opacity: 0;
+    transform: translate(-30cqw, calc(var(--y) * 1cqh));
+    transition: transform 0.9s calc(var(--n) * 0.04s) cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.4s calc(var(--n) * 0.04s), color 0.5s 0.7s;
+  }
+  .cena[data-passo="1"] .cena-carro { opacity: 1; transform: translate(calc(var(--x) * 1cqw), calc(var(--y) * 1cqh)); }
+  /* Só o carro perde a cor: o motivo continua legível. */
+  .diferente > svg { transition: opacity 0.4s; }
+  .cena-motivo { opacity: 0; transition: opacity 0.4s; }
+  .cena[data-passo="1"] .diferente > svg { opacity: 0.25; transition-delay: 0.9s; }
+  .cena[data-passo="1"] .cena-motivo { opacity: 1; transition-delay: 0.9s; }
+  .cena[data-passo="2"] .diferente { transform: translate(110cqw, calc(var(--y) * 1cqh)); }
+  .cena[data-passo="2"] .parecido { opacity: 1; color: var(--cor); transform: translate(calc(var(--p2) * 1cqw), calc(100cqh - 100% - 2.2rem)) scale(0.8); }
+  .cena-escala { opacity: 0; transition: opacity 0.5s; }
+  .cena[data-passo="2"] .cena-escala { opacity: 1; transition-delay: 0.5s; }
+
+  /* Portáteis com o ecrã baixo. */
+  @media (max-height: 44rem) and (min-width: 48rem) {
+    .cena-desenho { height: 35svh; margin-top: 0.75rem; }
+    .cena-estrada { height: 3.5rem; margin-top: 0.75rem; }
+    .cena-passos { margin-top: 0.75rem; }
+  }
+  /* No telemóvel só cabe um passo de cada vez. */
+  @media (max-width: 47.99rem) {
+    .cena-desenho { height: 34svh; }
+    .cena-carrinho { width: 5.5rem; }
+    .cena-passos > li { grid-area: 1 / 1; }
+    .cena-passos > :not([data-estado="atual"]) { opacity: 0; }
+  }
+  @media (max-width: 47.99rem) and (max-height: 42rem) {
+    .cena-desenho { height: 30svh; margin-top: 0.75rem; }
+    .cena-estrada { height: 3rem; margin-top: 0.5rem; }
+    .cena-passos { margin-top: 0.75rem; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .abertura { display: none; }
+}
+
+/* ---------- Mudança de página ---------- */
+/* Em cada mudança de ecrã, o carro puxa a placa e a placa puxa a página nova (ver lib/viagem.ts).
+   A página e o comboio andam a mesma distância no mesmo tempo: por isso vão sempre presos um ao outro. */
+.viagem { display: none; }
+/* --tempo: quanto dura cada mudança de ecrã. */
+html { --tempo: 2.2s; --comboio: 34rem; --via: 3.5rem; --lado: 1; }
+@media (min-width: 48rem) { html { --comboio: 54rem; --via: 5rem; } }
+html[data-sentido="tras"] { --lado: -1; }
+html[data-viagem] .viagem { position: fixed; bottom: 0; left: 0; z-index: 60; }
+html[data-viagem] .viagem-estrada {
+  display: block;
+  width: 100%;
+  height: var(--via);
+  border-top: 3px solid var(--marinho-texto);
+  background: var(--marinho);
+  view-transition-name: viagem-estrada;
+}
+.viagem-tracos {
+  height: 0.3rem;
+  margin-top: calc(var(--via) * 0.45);
+  background: repeating-linear-gradient(90deg, var(--sol) 0 3rem, transparent 3rem 5.5rem);
+}
+html[data-viagem] .viagem-comboio {
+  display: flex;
+  align-items: flex-end;
+  width: var(--comboio);
+  height: calc(100svh - var(--via) + 0.5rem);
+  bottom: calc(var(--via) - 0.5rem);
+  view-transition-name: viagem-comboio;
+}
+html[data-sentido="tras"] .viagem-comboio { flex-direction: row-reverse; }
+html[data-sentido="tras"] .viagem-carro { transform: scaleX(-1); }
+/* A frente do reboque: uma barra da altura da página, onde prende o cabo. */
+.viagem-engate {
+  align-self: stretch;
+  width: 0.6rem;
+  background: linear-gradient(var(--marinho-texto), #8d9db5);
+}
+.viagem-roda { animation: rodar 0.55s linear infinite; }
+.viagem .nuvem { animation-delay: calc(0.25s + var(--n) * 0.08s); animation-iteration-count: 2; }
+
+html[data-viagem]::view-transition { background: var(--marinho); }
+html[data-viagem]::view-transition-group(root) { animation: none; }
+html[data-viagem]::view-transition-old(root) { mix-blend-mode: normal; animation: apagar-pagina var(--tempo) both; }
+html[data-viagem]::view-transition-new(root) { mix-blend-mode: normal; animation: trazer-pagina var(--tempo) cubic-bezier(0.45, 0.05, 0.35, 1) both; }
+html[data-viagem]::view-transition-new(viagem-estrada) { animation: surgir 0.2s both, largar 0.3s calc(var(--tempo) - 0.3s) forwards; }
+html[data-viagem]::view-transition-new(viagem-comboio) { animation: rebocar var(--tempo) cubic-bezier(0.45, 0.05, 0.35, 1) both; }
+html[data-viagem][data-sentido="tras"]::view-transition-new(viagem-comboio) { animation-name: rebocar-tras; }
+/* No painel, o cabeçalho e o menu lateral não saem do sítio: o carro passa por trás deles e puxa só o ecrã da direita. */
+/* No telemóvel, o menu de onde se escolheu a página não entra na viagem. */
+html[data-parados] .menu-movel { visibility: hidden; }
+html[data-parados] #cabecalho { view-transition-name: cabecalho; }
+html[data-parados] #menu-lateral { view-transition-name: menu-lateral; }
+html[data-parados]::view-transition-group(cabecalho), html[data-parados]::view-transition-group(menu-lateral) { z-index: 2; animation: none; }
+html[data-parados]::view-transition-old(cabecalho), html[data-parados]::view-transition-old(menu-lateral) { display: none; }
+html[data-parados]::view-transition-new(cabecalho), html[data-parados]::view-transition-new(menu-lateral) { mix-blend-mode: normal; animation: none; }
+@keyframes trazer-pagina { from { transform: translateX(calc(var(--lado) * (-100vw - var(--comboio)))); } }
+@keyframes rebocar { from { transform: translateX(-100%); } to { transform: translateX(100vw); } }
+@keyframes rebocar-tras { from { transform: translateX(100vw); } to { transform: translateX(-100%); } }
+@keyframes apagar-pagina { to { opacity: 0.35; } }
+
+/* ---------- Página de entrada ---------- */
+/* A garagem começa fechada, o portão sobe e só depois chega o carro. Alternam então dois momentos de 6 s: um carro com laço à venda e outro com bom preço. Dá duas voltas e fica o do laço. */
+.patio {
+  --alto: 9.5rem;
+  --via-patio: 2.25rem;
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 21.5rem;
+  background: var(--astros), var(--ceu);
+  transition: background 0.4s;
+  container-type: inline-size;
+}
+/* O céu segue a hora de quem visita (ver usePeriodo.ts). O sol, a lua e as estrelas ficam ao nível do "Voltar", longe do texto. */
+.patio[data-periodo="noite"] {
+  --astros:
+    radial-gradient(circle at calc(100% - 3.4rem) 2.1rem, #0a1c38 0.95rem, transparent 1rem),
+    radial-gradient(circle at calc(100% - 3.9rem) 2.4rem, #ffe9a3 1.05rem, transparent 1.1rem),
+    radial-gradient(circle at 42% 1.4rem, #dfe6f0 1px, transparent 1.6px), radial-gradient(circle at 52% 3rem, #dfe6f0 1.4px, transparent 2px),
+    radial-gradient(circle at 61% 1rem, #dfe6f0 1.4px, transparent 2px), radial-gradient(circle at 71% 2.8rem, #dfe6f0 1px, transparent 1.6px);
+  --ceu: linear-gradient(#0a1c38, #16386a 62%, #2d5a96);
+  --colina: #21487f; --ponte: #4a76b3; --predio: #152f57; --janela: #d4ac3d; --parede: #35588a; --luz: 0.55;
+}
+.patio[data-periodo="dia"] {
+  --astros: radial-gradient(circle at calc(100% - 3.6rem) 2.3rem, #ffc933 1.15rem, rgb(255 233 163 / 0.75) 1.2rem, transparent 3.2rem);
+  --ceu: linear-gradient(#7db9ef, #b9dcf8 55%, #e6f3fd);
+  --colina: #8fbf9a; --ponte: #c0564c; --predio: #7f9fc6; --janela: #dcebfa; --parede: #456ca3; --luz: 0.2; --nuvem: #fff;
+}
+.patio[data-periodo="crepusculo"] {
+  --astros: radial-gradient(circle at calc(100% - 3.6rem) 2.3rem, #ffd98a 1.1rem, rgb(255 178 92 / 0.55) 1.15rem, transparent 3.4rem);
+  --ceu: linear-gradient(#1d3268, #4b4482 34%, #b9617c 58%, #f6a860 82%);
+  --colina: #5a4a80; --ponte: #8a4a63; --predio: #34305f; --janela: #ffc933; --parede: #4a5590; --luz: 0.45; --nuvem: rgb(255 205 178 / 0.55);
+}
+.patio[data-periodo="dia"] .patio-titulo { color: var(--marinho); }
+.patio-nuvem { position: absolute; fill: var(--nuvem, transparent); }
+.patio-colina { fill: var(--colina); }
+.patio-ponte { stroke: var(--ponte); }
+.patio-predio { fill: var(--predio); }
+.patio-janela { fill: var(--janela); }
+.patio-cidade { position: absolute; inset: auto 0 var(--via-patio); width: 100%; height: calc(var(--alto) * 0.8); }
+.patio-ajuda {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid rgb(198 211 230 / 0.35);
+  border-radius: 0.75rem;
+  background: #0f2747;
+}
+.patio-chao { position: relative; height: var(--alto); margin-top: auto; }
+.patio-casa { position: absolute; bottom: 0; left: 50%; width: min(80%, calc(var(--alto) * 1.75)); height: 100%; background: var(--parede); transform: translateX(-50%); }
+.patio-telhado { position: absolute; inset: -0.5rem -0.7rem auto; height: 0.6rem; border-radius: 0.2rem; background: #b9c6d8; }
+.patio-vao { position: absolute; inset: 27% 7% 0; overflow: hidden; background: #0a1322; }
+.patio-luz { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 0, rgb(255 201 51 / 0.55), transparent 78%); opacity: var(--luz); transition: opacity 0.5s; }
+.patio-portao { position: absolute; inset: 0; transform: translateY(-91%); background: repeating-linear-gradient(180deg, #b9c6d8 0 0.35rem, #8d9db5 0.35rem 0.42rem); }
+.patio-carro { position: absolute; bottom: 0; left: 50%; width: min(58%, calc(var(--alto) * 1.12)); margin-left: calc(min(58%, var(--alto) * 1.12) / -2); }
+.patio-carro > svg { overflow: visible; }
+.patio-laco { position: absolute; bottom: 80%; left: 31%; width: 27%; }
+.patio-etiqueta { position: absolute; bottom: 88%; left: 66%; }
+.patio-bom { opacity: 0; }
+.patio .farol { transition: filter 0.3s; }
+.patio:is([data-estado="pronta"], [data-estado="partiu"]) .patio-luz { opacity: 1; }
+.patio:is([data-estado="pronta"], [data-estado="partiu"]) .farol { filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 12px #ffe9a3) drop-shadow(8px 0 14px #ffe9a3); }
+.patio-estrada { position: relative; height: var(--via-patio); padding-top: calc(var(--via-patio) * 0.42); border-top: 2px solid var(--marinho-texto); background: var(--marinho); }
+@media (min-width: 64rem) { .patio { --alto: clamp(15rem, 34svh, 21rem); --via-patio: 5rem; min-height: 41rem; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .patio[data-estado="montra"] .patio-carro { animation: montra-carro 6s 1.6s 4 backwards, montra-chegar 0.9s 25.6s; }
+  .patio[data-estado="montra"] .patio-roda { animation: montra-roda 6s 1.6s 4 backwards, montra-roda-chegar 0.9s 25.6s; }
+  .patio[data-estado="montra"] :is(.patio-laco, .patio-vende) { animation: montra-pousar 0.5s 26.6s backwards, montra-laco 12s 1.6s 2 backwards; }
+  .patio[data-estado="montra"] .patio-bom { animation: montra-bom 12s 1.6s 2; }
+  .patio[data-estado="montra"] .patio-vender { animation: montra-ajuda 12s 1.6s 2; }
+  .patio[data-estado="montra"] .patio-comprar { animation: montra-ajuda 12s 7.6s 2; }
+  .patio[data-estado="montra"] .patio-portao { animation: montra-abrir 1s 0.5s cubic-bezier(0.5, 0, 0.3, 1) backwards; }
+  /* Espera que acabe a mudança de página, ou a entrada do site, para se ver desde o início. */
+  html:is([data-viagem], :not([data-entrou]):has(.abertura)) .patio * { animation-play-state: paused !important; }
+  .patio:is([data-estado="a-escrever"], [data-estado="pronta"]) .patio-carro { animation: montra-chegar 0.9s; }
+  .patio:is([data-estado="a-escrever"], [data-estado="pronta"]) .patio-roda { animation: montra-roda-chegar 0.9s; }
+  .patio[data-estado="partiu"] .patio-carro { animation: montra-sair 1.3s 0.15s cubic-bezier(0.6, 0, 0.8, 0.7) forwards; }
+  .patio[data-estado="partiu"] .patio-roda { animation: rodar 0.45s 0.15s linear infinite; }
+}
+/* Enquanto falta o código, há um segundo portão à frente do carro. */
+.patio-frente { background: none; }
+.patio-frente .patio-vao { background: none; }
+.patio-frente .patio-portao { transform: none; }
+.patio[data-estado="fechada"] .patio-carro > :not(svg:first-child) { visibility: hidden; }
+.patio[data-estado="partiu"] :is(.patio-laco, .patio-etiqueta) { visibility: hidden; }
+.patio[data-estado="partiu"] .patio-frente .patio-portao { transform: translateY(-101%); }
+@media (prefers-reduced-motion: no-preference) {
+  .patio[data-estado="fechada"] .patio-frente .patio-portao { animation: fechar-portao 1s 0.4s cubic-bezier(0.5, 0, 0.3, 1) backwards; }
+  .patio[data-estado="fechada"] .patio-frente .patio-abana { animation: abanar 0.5s; }
+  .patio[data-estado="partiu"] .patio-frente .patio-portao { animation: subir-portao 0.7s cubic-bezier(0.5, 0, 0.3, 1) backwards; }
+  .patio[data-estado="partiu"] .patio-carro { animation-delay: 0.6s; }
+  .patio[data-estado="partiu"] .patio-roda { animation-delay: 0.6s; }
+}
+@keyframes fechar-portao { from { transform: translateY(-101%); } }
+@keyframes subir-portao { from { transform: none; } }
+@keyframes abanar { 20%, 60% { transform: translateX(-2.5%); } 40%, 80% { transform: translateX(2.5%); } }
+
+/* ---------- Painel ---------- */
+/* A cena de criar conta, mais baixa: o texto fica à esquerda e a casa ou o stand à direita. */
+.registo.painel { --alto: min(9rem, 44cqw); flex: none; min-height: 0; }
+.painel-texto { position: relative; z-index: 1; padding-block: 1.75rem 1.5rem; }
+.painel-lote { position: relative; width: calc(var(--alto) * 640 / 330); height: 100%; margin-inline: auto; }
+@media (min-width: 64rem) {
+  .registo.painel { --alto: 14.5rem; --via-patio: 2.75rem; min-height: 20rem; }
+  /* Num ecrã largo e baixo, a cidade desce para trás da estrada em vez de ser cortada em cima. */
+  .painel .patio-cidade { height: 21.25cqw; bottom: calc(var(--via-patio) - max(0rem, 21.25cqw - 13.5rem)); }
+  .painel-texto { position: absolute; inset: 0 0 auto; padding-top: 3rem; }
+  .painel-lote { margin-right: 0; }
+}
+/* A lista das consultas: as linhas chegam uma a uma e a que se apaga sai para o lado. */
+@media (prefers-reduced-motion: no-preference) {
+  .painel-carro { animation: montra-chegar 1.7s 0.3s backwards; }
+  .painel-roda { animation: montra-roda-chegar 1.7s 0.3s backwards; }
+  .painel-lista > * { animation: chegar-passo 0.35s calc(var(--n) * 0.05s) backwards; }
+  .consulta[data-sai] { opacity: 0; transform: translateX(2rem); transition: opacity 0.25s, transform 0.25s; }
+  /* Ao entrar na conta, o carro só chega depois de o ecrã se abrir. */
+  html:is([data-viagem], :has(.partida)) :is(.painel, .painel-lista) * { animation-play-state: paused !important; }
+}
+
+/* A mensagem abre um instante depois de se sair do campo: se fosse logo, o botão fugia de baixo do rato a meio do clique. */
+.campo-erro { overflow: hidden; animation: abrir-erro 0.25s 0.2s backwards; }
+@keyframes abrir-erro { from { max-height: 0; margin-top: -0.375rem; opacity: 0; } to { max-height: 4rem; } }
+
+/* ---------- Criar conta e recuperar o acesso ---------- */
+/* Os edifícios têm sempre a mesma proporção e assentam no chão; o carro fica à frente, também no chão. */
+.registo { --alto: min(9.75rem, 46cqw); --cal: #a9bbd6; --telha: #a04f3a; --folha: #2c6b52; min-height: 14.5rem; }
+.registo[data-periodo="dia"] { --cal: #fffaf0; --telha: #c8643c; --folha: #4f9d63; }
+.registo[data-periodo="crepusculo"] { --cal: #dcc3cf; --telha: #a14b41; --folha: #3f6b5c; }
+.registo-titulo { position: relative; padding: 6rem 2rem 1.5rem; font: 700 1.875rem/1.2 var(--font-heading); letter-spacing: -0.025em; text-wrap: balance; }
+.edificio { position: absolute; bottom: 0; left: 50%; height: 100%; aspect-ratio: 640 / 330; transform: translateX(-50%); }
+.edificio > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.edificio-parede { fill: var(--parede); }
+.edificio-cal { fill: var(--cal); }
+.edificio-telha { fill: var(--telha); }
+.edificio-folha { fill: var(--folha); }
+.edificio-luz { fill: var(--janela); }
+.casa-placa { position: absolute; top: 37.5%; left: 71.6%; font-size: calc(var(--alto) * 0.075); transform: translateX(-50%); }
+.loja-carro { position: absolute; bottom: 6%; width: 21%; filter: brightness(0.92); }
+.registo-carro { position: absolute; bottom: 0; left: 50%; width: calc(var(--alto) * 0.78); transform: translateX(-50%); }
+.registo-carro.na-garagem { left: calc(50% + var(--alto) * 0.42); width: calc(var(--alto) * 0.74); }
+.registo-carro.na-loja { width: calc(var(--alto) * 0.7); }
+.registo-carro { z-index: 1; --rua: calc(var(--via-patio) * 0.6); }
+.registo[data-estado="sujo"] .registo-carro { bottom: calc(var(--rua) * -1); }
+.preparar, .preparar-viatura { position: relative; }
+.preparar-viatura { transform-origin: 50% 100%; }
+.preparar svg { overflow: visible; }
+.preparar-camada { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Cada parte apaga-se em meio segundo; a seguinte espera por isso e só depois aparece. */
+.preparar-lama, .espuma, .mangueira-agua, .mangueira-poca { opacity: 0; transition: opacity 0.5s; }
+.mangueira-desce { transform: translateY(-110px); transition: transform 0.7s 0.3s ease-in; }
+.preparar[data-etapa="lavar"] :is(.espuma, .mangueira-agua) { opacity: 1; transition-delay: 1.4s; }
+.preparar[data-etapa="lavar"] .espuma { transition-delay: calc(1.6s + var(--n) * 0.1s); }
+.preparar[data-etapa="lavar"] .mangueira-poca { opacity: 0.75; transition-delay: 1.8s; }
+.preparar[data-etapa="lavar"] .mangueira-desce { transform: none; transition: transform 0.8s 0.6s cubic-bezier(0.3, 1.2, 0.5, 1); }
+.preparar :is(.parte, .mangueira-suporte) { opacity: 0; visibility: hidden; transition: opacity 0.5s, visibility 0.5s; }
+.preparar[data-etapa="lavar"] .mangueira-suporte,
+.preparar[data-etapa="polir"] :is(.parte-brilho, .parte-pano),
+.preparar[data-etapa="foto"] .parte-foto,
+.preparar[data-etapa="pronto"] :is(.parte-brilho, .parte-laco) { opacity: 1; visibility: visible; transition: opacity 0.6s 0.7s, visibility 0s 0.7s; }
+/* O laço não espera: cai logo que o código está certo. */
+.preparar div.parte-laco { position: absolute; inset: 0; transform: translateY(-3rem); }
+.preparar[data-etapa="pronto"] div.parte-laco { transform: none; transition: opacity 0.4s 0.3s, visibility 0s 0.3s, transform 0.6s 0.3s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.preparar[data-etapa="sujo"] .preparar-lama { opacity: 0.85; }
+.preparar[data-etapa="lavar"] .preparar-lama { opacity: 0.12; }
+.preparar-pano { transform: translate(140px, 46px); }
+.preparar-flash { opacity: 0; }
+.preparar-etiqueta { position: absolute; bottom: 90%; left: 66%; display: flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.5rem; border-radius: 0.375rem; font: 700 0.75rem/1.4 var(--font-heading); white-space: nowrap; box-shadow: 0 4px 8px rgb(10 19 34 / 0.3); }
+.preparar-etiqueta svg { width: 0.9rem; height: 0.9rem; }
+.preparar[data-etapa="pronto"] .farol { filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 12px #ffe9a3) drop-shadow(8px 0 14px #ffe9a3); }
+/* A oficina de editar a conta. O carro sobe 40 das 90 unidades do desenho; a tesoura, que mede 45, começa encolhida por baixo dele. */
+.oficina-sobe { position: relative; transform: translateY(-44.4%); }
+.oficina-tesoura { transform-origin: 120px 85px; }
+.oficina-chave { transform: rotate(-20deg); }
+.oficina-faiscas { opacity: 0; }
+/* No telemóvel não cabe entre o carro e a matrícula: fica na estrada. */
+.preparar .oficina-etiqueta { bottom: auto; top: calc(100% + 0.4rem); left: 50%; translate: -50%; }
+@media (min-width: 64rem) { .preparar .oficina-etiqueta { top: auto; bottom: 132%; left: 62%; translate: none; } }
+.avaria { display: flex; align-items: flex-end; gap: 1rem; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); }
+.avaria-carro { position: relative; width: calc(var(--alto) * 0.95); }
+.avaria-triangulo { width: calc(var(--alto) * 0.2); }
+/* O ecrã de erro ocupa tudo por baixo do cabeçalho, sem rodapé. O Next deixa as páginas visitadas escondidas com "display": essas não contam. */
+#conteudo:has(.ecra-erro:not([style*="display"])) { flex: 1; padding-bottom: 0; }
+div:has(> #conteudo .ecra-erro:not([style*="display"])) + footer { display: none; }
+.pane { display: flex; align-items: flex-end; position: absolute; bottom: 0; left: 50%; transform: translateX(-54%); }
+.pane-triangulo { width: calc(var(--alto) * 0.17); margin-right: calc(var(--alto) * 0.08); }
+.pane-carro { position: relative; width: calc(var(--alto) * 0.95); transform-origin: 50% 100%; }
+@media (max-width: 63.99rem) { .registo-titulo { padding: 3.75rem 1rem 0.75rem; font-size: 1.125rem; } }
+@media (min-width: 64rem) {
+  .registo { --alto: min(48cqw, 52svh); min-height: 34rem; }
+  .registo-titulo { padding-inline: 2rem; }
+  .preparar-etiqueta { padding: 0.25rem 0.75rem; font-size: 1rem; }
+  .preparar-etiqueta svg { width: 1.1rem; height: 1.1rem; }
+}
+@media (min-width: 80rem) { .registo-titulo { font-size: 2.25rem; } }
+@media (prefers-reduced-motion: no-preference) {
+  /* Vem pela rua, já com as rodas a girar, para à frente e só depois entra. */
+  .preparar[data-etapa="sujo"] .preparar-viatura { animation: chegar-carro 1.8s 0.2s backwards; }
+  .preparar-viatura { animation: entrar-garagem 2.8s 0.2s backwards; }
+  .preparar-roda { animation: travar-rodas 2.8s 0.2s backwards; }
+  .preparar[data-etapa="sujo"] .preparar-roda { animation-duration: 1.8s; }
+  /* Com o carro parado: desce a mangueira, abre a água, faz-se espuma e sai a lama. */
+  .preparar[data-chegada] .mangueira-desce { animation: descer-mangueira 0.9s 3.1s cubic-bezier(0.3, 1.2, 0.5, 1) backwards; }
+  .preparar[data-chegada] .mangueira-agua { animation: surgir 0.3s 4s backwards; }
+  .preparar[data-chegada] .espuma { animation: surgir 0.4s calc(4.4s + var(--n) * 0.14s) backwards; }
+  .preparar[data-chegada] .mangueira-poca { animation: surgir 3s 4.4s backwards; }
+  .preparar[data-chegada][data-etapa="lavar"] .preparar-lama { animation: sair-lama 4s 5s backwards; }
+  .mangueira-agua path { animation: cair-agua 0.4s linear infinite; }
+  .mangueira-baloica { animation: baloicar 3.4s 4.2s ease-in-out infinite; }
+  .preparar-espuma { animation: espumar 1.6s calc(var(--n) * -0.23s) ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+  .registo-frase { display: inline-block; animation: chegar-passo 0.6s backwards; }
+  .edificio { animation: surgir 0.6s backwards; }
+  .passo-conta { animation: chegar-passo 0.45s backwards; }
+  .preparar-brilho { animation: brilhar 2.4s calc(var(--n) * 0.45s) ease-in-out infinite backwards; }
+  .preparar-pano { animation: esfregar 3.2s ease-in-out infinite; }
+  .preparar-flash { animation: disparar 3.6s 1s infinite; }
+  /* Com o carro parado (3 s): sobe, chegam as ferramentas e começa o trabalho. */
+  .oficina-sobe { animation: subir-elevador 1.7s 3.1s cubic-bezier(0.45, 0, 0.3, 1) backwards; }
+  .oficina-tesoura { animation: abrir-tesoura 1.7s 3.1s cubic-bezier(0.45, 0, 0.3, 1) backwards; }
+  .oficina-apoio { animation: surgir 0.2s 2.9s backwards; }
+  .oficina-ferramenta { animation: surgir 0.5s 4.9s backwards; }
+  .oficina-chave { animation: apertar 1.8s 5.3s ease-in-out infinite; }
+  .oficina-fendas { animation: aparafusar 1.8s 5.8s ease-in-out infinite; }
+  .oficina-faiscas { animation: faiscar 1.8s 5.3s infinite; }
+  .avaria .piscas { animation: piscar 1s infinite; }
+  /* Vem a andar, falha aos soluços e pára. Depois sai fumo, abre-se o capô e aparece o triângulo. */
+  .pane-carro { animation: perder-forca 3.6s 0.2s backwards, solucar 0.36s 1.7s 5 ease-in-out; }
+  .pane-roda { animation: perder-forca-roda 3.6s 0.2s backwards; }
+  .pane .pane-fumo .nuvem { animation: fumegar 3.6s calc(3.1s + var(--n) * 0.6s) ease-out infinite backwards; }
+  .pane .capo { animation: abrir-capo 1s 4.1s cubic-bezier(0.3, 1.1, 0.5, 1) backwards; }
+  .pane .motor { animation: surgir 0.2s 4.1s backwards; }
+  .pane .vareta { animation: surgir 0.3s 4.9s backwards; }
+  .pane .piscas { animation: piscar 1.2s 3.9s infinite backwards; }
+  .pane-triangulo { animation: pousar 0.5s 5.2s ease-out backwards; }
+  .janela-erro { animation: surgir 0.3s; }
+}
+@keyframes chegar-carro { from { transform: translateX(-100cqw); animation-timing-function: cubic-bezier(0.15, 0.75, 0.3, 1); } }
+@keyframes entrar-garagem {
+  0% { transform: translate(-110cqw, var(--rua)) scale(1.12); animation-timing-function: cubic-bezier(0.25, 0.6, 0.4, 1); }
+  60%, 68% { transform: translate(0, var(--rua)) scale(1.12); animation-timing-function: ease-in-out; }
+}
+@keyframes travar-rodas { 0% { transform: rotate(-1440deg); animation-timing-function: cubic-bezier(0.25, 0.6, 0.4, 1); } 60%, 68% { transform: rotate(-120deg); } }
+@keyframes descer-mangueira { from { transform: translateY(-110px); } }
+@keyframes baloicar { 0%, 100% { transform: none; } 25% { transform: rotate(16deg); } 75% { transform: rotate(-16deg); } }
+@keyframes fumegar { 0% { opacity: 0; transform: scale(0.5); } 18% { opacity: 0.75; } 100% { opacity: 0; transform: translate(-25%, -340%) scale(2.4); } }
+/* As duas têm os mesmos tempos, para as rodas acompanharem o carro até parar. */
+@keyframes perder-forca {
+  0% { transform: translateX(-100cqw); animation-timing-function: linear; }
+  42% { transform: translateX(-30cqw); animation-timing-function: ease-out; }
+  58% { transform: translateX(-17cqw); animation-timing-function: ease-in-out; }
+  74% { transform: translateX(-7cqw); animation-timing-function: ease-out; }
+}
+@keyframes perder-forca-roda {
+  0% { transform: rotate(-1330deg); animation-timing-function: linear; }
+  42% { transform: rotate(-399deg); animation-timing-function: ease-out; }
+  58% { transform: rotate(-226deg); animation-timing-function: ease-in-out; }
+  74% { transform: rotate(-93deg); animation-timing-function: ease-out; }
+}
+@keyframes solucar { 50% { rotate: 0.8deg; translate: 0 -1px; } }
+@keyframes chegar-passo { from { opacity: 0; transform: translateY(0.6rem); } }
+@keyframes subir-elevador { from { transform: none; } }
+@keyframes abrir-tesoura { from { transform: scaleY(0.14); } }
+@keyframes apertar { 0%, 100% { transform: rotate(-20deg); } 45%, 60% { transform: rotate(48deg); } }
+@keyframes aparafusar { 0%, 100% { transform: none; } 20%, 50% { transform: translateX(-2.5px) scaleY(0.75); } 35%, 65% { transform: translateX(-2.5px); } }
+@keyframes faiscar { 0%, 38%, 62%, 100% { opacity: 0; } 46%, 54% { opacity: 1; } }
+@keyframes sair-lama { from { opacity: 0.85; } }
+@keyframes cair-agua { to { stroke-dashoffset: -13; } }
+@keyframes espumar { from { transform: scale(0.75); } to { transform: scale(1.1) translateY(-2px); } }
+@keyframes brilhar { 0%, 60%, 100% { transform: scale(0); } 30% { transform: scale(1) rotate(45deg); } }
+@keyframes esfregar { 0%, 100% { transform: translate(96px, 48px); } 25% { transform: translate(122px, 38px); } 50% { transform: translate(152px, 50px); } 75% { transform: translate(186px, 46px); } }
+@keyframes disparar { 0%, 12%, 100% { opacity: 0; } 2% { opacity: 0.9; } }
+/* Partilhar: o carro leva o envelope e chega à placa quando o link está pronto. */
+.envio { container-type: inline-size; }
+.envio-carro { transition: transform 1.2s cubic-bezier(0.3, 0.1, 0.2, 1); }
+.envio[data-estado="pronto"] .envio-carro { transform: translateX(max(0px, 100cqw - 19rem)); }
+.envio-placa { opacity: 0; transition: opacity 0.3s, transform 0.4s; transform: translateY(1rem); }
+.envio[data-estado="pronto"] .envio-placa { opacity: 1; transform: none; transition-delay: 0.7s; }
+@media (prefers-reduced-motion: no-preference) {
+  .envio[data-estado="a-preparar"] .envio-roda, .envio-mini .envio-roda { animation: rodar 0.45s linear infinite; }
+  .envio[data-estado="pronto"] .envio-roda { animation: rodar 0.4s linear 3; }
+  .envio[data-estado="a-preparar"] .envio-estrada { animation: passar-estrada 0.18s linear infinite reverse; }
+  .envio-mini { animation: oscilar 0.25s ease-in-out infinite alternate; }
+}
+@media (prefers-reduced-motion: reduce) { .envio * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .patio * { transition: none !important; } }
+@keyframes montra-carro {
+  0% { transform: translateX(-100cqw); animation-timing-function: cubic-bezier(0.15, 0.75, 0.3, 1); }
+  17% { transform: none; }
+  84% { transform: none; animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6); }
+  100% { transform: translateX(100cqw); }
+}
+@keyframes montra-roda {
+  0% { transform: rotate(-1080deg); animation-timing-function: cubic-bezier(0.15, 0.75, 0.3, 1); }
+  17% { transform: none; }
+  84% { transform: none; animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6); }
+  100% { transform: rotate(1080deg); }
+}
+@keyframes montra-abrir { from { transform: none; } }
+@keyframes montra-chegar { from { transform: translateX(-100cqw); animation-timing-function: cubic-bezier(0.15, 0.75, 0.3, 1); } }
+@keyframes montra-roda-chegar { from { transform: rotate(-1080deg); animation-timing-function: cubic-bezier(0.15, 0.75, 0.3, 1); } }
+@keyframes montra-sair { to { transform: translateX(100cqw); } }
+@keyframes montra-pousar { from { opacity: 0; transform: translateY(-3rem); } }
+@keyframes montra-laco {
+  0%, 10% { opacity: 0; transform: translateY(-3rem); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6); }
+  13% { opacity: 1; transform: none; }
+  14.5% { transform: translateY(-0.4rem); }
+  16%, 50% { opacity: 1; transform: none; }
+  50.01%, 100% { opacity: 0; transform: none; }
+}
+@keyframes montra-bom {
+  0%, 60% { opacity: 0; transform: scale(0.5); animation-timing-function: cubic-bezier(0.3, 1.6, 0.5, 1); }
+  63%, 100% { opacity: 1; transform: none; }
+}
+@keyframes montra-ajuda {
+  0%, 7%, 44%, 100% { border-color: rgb(198 211 230 / 0.35); background: #0f2747; }
+  11%, 40% { border-color: var(--sol); background: #1b4380; }
+}

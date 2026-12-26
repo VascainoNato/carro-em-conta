@@ -1,0 +1,40 @@
+"use client";
+
+import { MailCheck } from "lucide-react";
+import { cn } from "cn";
+import Link from "next/link";
+import { Suspense } from "react";
+import { CenaAvaria } from "@/components/CenaAvaria";
+import { EcraConta } from "@/components/EcraConta";
+import { Etapas } from "@/components/Etapas";
+import { FormularioRegisto } from "@/components/FormularioRegisto";
+import { buttonVariants } from "@/components/ui/button";
+import { useRecuperacao } from "@/hooks/useRecuperacao";
+import { CAMINHO_PEDIDO, montarEtapasRecuperacao } from "@/lib/recuperacao";
+
+const TEXTOS = {
+  conta: { titulo: "Que conta quer recuperar?", texto: "Responda como se lembra. Vamos comparar com o que está na conta.", voltar: "/recuperar", botao: "Continuar" },
+  caso: { titulo: "O que aconteceu?", texto: "Uma pessoa vai ler o seu pedido antes de decidir.", voltar: CAMINHO_PEDIDO, botao: "Enviar pedido" },
+};
+
+function Ecra() {
+  const { passo, enviado, emailNovo, ...formulario } = useRecuperacao();
+  if (enviado) return (
+    <EcraConta fixo icone={<MailCheck />} titulo="Pedido enviado" etapas={<Etapas compacta etapas={montarEtapasRecuperacao("enviado")} />} cena={<CenaAvaria chamado />}
+      texto={<>Vamos comparar as suas respostas com os dados da conta. A resposta vai para <strong className="font-semibold wrap-anywhere text-foreground">{emailNovo}</strong>.</>}>
+      <p className="mt-4 text-muted-foreground">Nunca lhe vamos pedir um código nem dados de pagamento.</p>
+      <Link href="/" className={cn(buttonVariants(), "mt-7 h-13 w-full text-lg")}>Voltar ao início</Link>
+    </EcraConta>
+  );
+  const { botao, ...textos } = TEXTOS[passo];
+  return (
+    <EcraConta {...textos} fixo etapas={<Etapas compacta etapas={montarEtapasRecuperacao(passo)} />} cena={<CenaAvaria />}>
+      <FormularioRegisto key={passo} {...formulario} botao={botao} textoTermos="Confirmo que esta conta é minha e que as respostas são verdadeiras." />
+    </EcraConta>
+  );
+}
+
+/** O passo vem do endereço, que só se conhece no browser. */
+export function PedirConta() {
+  return <Suspense><Ecra /></Suspense>;
+}

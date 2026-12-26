@@ -1,0 +1,52 @@
+{
+  "name": "quantocusta-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "tsx watch --env-file=.env src/server.ts",
+    "start": "tsx --env-file=.env src/server.ts",
+    "bd": "tsx --env-file=.env src/coletor/cli.ts bd",
+    "testar-fonte": "tsx --env-file=.env src/coletor/cli.ts testar-fonte",
+    "recolher": "tsx --env-file=.env src/coletor/cli.ts recolher",
+    "importar": "tsx --env-file=.env src/coletor/cli.ts importar",
+    "media": "tsx --env-file=.env src/coletor/cli.ts media",
+    "agendar": "tsx --env-file=.env src/coletor/agendar.ts",
+    "tipos": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts",
+    "autorizar": "tsx --env-file=.env src/coletor/cli.ts autorizar",
+    "lint": "eslint src test",
+    "qa:semear": "tsx --env-file=.env.qa src/qa/semear.ts",
+    "qa:servidor": "tsx --env-file=.env.qa src/qa/servidor.ts",
+    "qa:recolher": "tsx --env-file=.env.qa src/coletor/cli.ts recolher",
+    "qa:dev": "tsx watch --env-file=.env.qa src/server.ts"
+  },
+  "dependencies": {
+    "csv-parse": "^7.0.3",
+    "domhandler": "^6.0.1",
+    "domutils": "^4.1.2",
+    "express": "^5.3.0",
+    "node-cron": "^4.6.2",
+    "nodemailer": "^11.2.1",
+    "parse5": "^8.1.1",
+    "parse5-htmlparser2-tree-adapter": "^8.0.2",
+    "pg": "^8.23.1",
+    "robots-parser": "^3.1.2",
+    "tsx": "^4.23.16",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@eslint/js": "^10.0.1",
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.0.0",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
+    "eslint": "^10.17.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0"
+  }
+}

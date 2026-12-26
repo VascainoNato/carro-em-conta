@@ -1,0 +1,68 @@
+import type { Metadata } from "next";
+import { Documento } from "@/components/Documento";
+import { TituloPagina } from "@/components/TituloPagina";
+import type { Seccao } from "@/types/documento.types";
+
+export const metadata: Metadata = { title: "Termos e condições | QuantoCusta", description: "O que o QuantoCusta faz, o que não faz e as regras de utilização do site." };
+
+const SECCOES: Seccao[] = [
+  { id: "objetivo", titulo: "O que é o QuantoCusta", paragrafos: [
+    "O QuantoCusta ajuda a perceber quanto custa um carro usado em Portugal. Compara o carro que indicar com carros parecidos que estão anunciados e mostra o preço do mercado.",
+    "É uma ferramenta de apoio, um atalho para comparar. Não faz recomendações: cabe a quem o utiliza, particular ou profissional, confirmar a informação e decidir.",
+    "Ao utilizar o site, aceita estes termos. Se não concordar com eles, não deve utilizá-lo.",
+  ] },
+  { id: "o-que-fazemos", titulo: "O que fazemos", paragrafos: ["Com os dados que escrever, o site pode dar-lhe:"], pontos: [
+    "o preço do mercado de carros parecidos com o seu;",
+    "uma indicação sobre o preço pedido: bom, normal ou caro;",
+    "uma estimativa do valor a anunciar e do que pode receber de um particular ou de um stand;",
+    "para profissionais, o preço máximo de compra, o lucro e uma conta simplificada do IVA;",
+    "a comparação de até três modelos e a lista de carros usados nas contas.",
+  ] },
+  { id: "o-que-nao-fazemos", titulo: "O que não fazemos", paragrafos: ["O QuantoCusta é uma ferramenta de informação. Por isso:"], pontos: [
+    "não recomendamos que compre, venda ou recuse um carro: indicações como «bom preço» ou «caro» resultam apenas da comparação com o mercado;",
+    "não vendemos nem compramos carros, e não somos intermediários em nenhum negócio;",
+    "não publicamos anúncios em seu nome;",
+    "não verificamos o estado, o histórico, os quilómetros nem os documentos de nenhum carro;",
+    "não garantimos que um carro se venda, nem por que valor ou em quanto tempo;",
+    "não damos aconselhamento financeiro, fiscal ou jurídico, e não substituímos uma avaliação ou inspeção feita por um profissional.",
+  ] },
+  { id: "relatorio", titulo: "Relatório de comparação", paragrafos: [
+    "Está previsto que o site passe a emitir um relatório que compara uma compra ou uma venda com o mercado. Esta função ainda não está disponível.",
+    "O relatório será uma comparação feita com anúncios, na data em que for emitido. Não será um laudo, uma peritagem, uma avaliação oficial nem uma recomendação. Quem o utilizar deve confirmar os dados do carro e os valores antes de tomar uma decisão.",
+  ] },
+  { id: "precos", titulo: "Como chegamos aos preços", paragrafos: [
+    "Usamos os preços pedidos em anúncios de carros usados em Portugal, recolhidos com regularidade. São preços de anúncio, não preços de venda: o valor final depende da negociação.",
+    "O preço do mercado é o valor do meio: metade dos carros parecidos custa menos e metade custa mais. Procuramos primeiro carros do mesmo modelo, com ano e quilómetros próximos. Se houver poucos, alargamos a procura.",
+    "Com menos de três carros parecidos, não apresentamos preço. Com menos de quinze, avisamos que o valor serve só como orientação.",
+    "Quando um anúncio deixa de aparecer, dizemos que saiu do mercado. Isso não quer dizer que o carro tenha sido vendido.",
+  ] },
+  { id: "estimativas", titulo: "Estimativas e IVA", paragrafos: [
+    "O desconto de negociação e o valor que um stand costuma pagar são regras práticas, iguais para todos os carros. O seu caso pode ser diferente.",
+    "O IVA é calculado de forma simplificada sobre a margem. Confirme sempre o valor com o seu contabilista antes de tomar uma decisão.",
+  ] },
+  { id: "anuncios", titulo: "Anúncios e sites de terceiros", paragrafos: [
+    "Os anúncios pertencem a quem os publicou. Podem ter erros, estar desatualizados ou ter saído do site de origem quando os abrir.",
+    "As ligações levam-no a sites que não controlamos, com os seus próprios termos e políticas de privacidade. As marcas e os nomes dos modelos pertencem aos respetivos titulares e servem apenas para identificar os carros.",
+  ] },
+  { id: "utilizacao", titulo: "Como pode utilizar o site", paragrafos: ["Pode utilizar o site para as suas decisões pessoais ou profissionais, sem criar conta. Não é permitido:"], pontos: [
+    "usar programas para copiar dados do site em grande quantidade;",
+    "tentar aceder a zonas reservadas, sobrecarregar o serviço ou impedir o seu funcionamento;",
+    "apresentar os resultados como uma avaliação oficial ou certificada.",
+  ] },
+  { id: "responsabilidade", titulo: "Responsabilidade", paragrafos: [
+    "Procuramos que a informação esteja certa e atualizada, mas não garantimos que esteja sempre completa, sem erros ou disponível. A decisão de comprar, vender ou anunciar é sua.",
+    "Dentro dos limites da lei, não respondemos por prejuízos que resultem de decisões tomadas apenas com base nos resultados do site. Nada nestes termos retira direitos que a lei reconhece aos consumidores.",
+  ] },
+  { id: "alteracoes", titulo: "Alterações a estes termos", paragrafos: ["Podemos alterar estes termos quando o site mudar. A data da última atualização está sempre no início da página."] },
+  { id: "lei", titulo: "Lei aplicável", paragrafos: ["Estes termos seguem a lei portuguesa. Os consumidores mantêm o direito de recorrer às entidades de resolução de litígios de consumo e aos tribunais competentes."] },
+  { id: "responsavel", titulo: "Responsável pelo site e contactos", paragrafos: ["O nome do responsável, a morada, o número de contribuinte e os contactos serão publicados aqui antes da abertura do site ao público."] },
+];
+
+export default function Termos() {
+  return (
+    <>
+      <TituloPagina titulo="Termos e condições" texto="O que o site faz, o que não faz e as regras para o utilizar." />
+      <Documento atualizado="25 de dezembro de 2026" aviso="Versão provisória. O site ainda está em desenvolvimento e falta identificar o responsável." seccoes={SECCOES} />
+    </>
+  );
+}

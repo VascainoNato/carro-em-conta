@@ -1,0 +1,183 @@
+# Contas: contrato para o frontend
+
+Criar conta → receber um código de 6 algarismos por email → escrever o código → sessão iniciada. Não há palavra-passe nem link.
+
+Em desenvolvimento, os emails aparecem em <http://localhost:8025>. Nada é enviado para fora da máquina.
+
+## Fluxo
+
+1. **Criar conta:** `POST /api/contas`. **Entrar:** `POST /api/sessoes/codigos`. Ambos devolvem `entradaId`.
+2. Guardar o `entradaId` em memória e mostrar o campo do código.
+3. `POST /api/sessoes` com `entradaId` e `codigo`. A resposta traz a conta e o cookie da sessão.
+4. O registo é igual para todos e cria uma conta `particular`. Para ser lojista: `PUT /api/conta/tipo`, já com sessão.
+
+O cookie é `HttpOnly`: o JavaScript não o vê e o navegador envia-o sozinho. Para saber se há sessão, usar `GET /api/conta`; 401 quer dizer que não há.
+
+## Pedidos
+
+As respostas têm o formato habitual: `{ sucesso, dados }` ou `{ sucesso, erro }`.
+
+| Pedido | Corpo | `dados` |
+|---|---|---|
+| `GET /api/concelhos` | | `{ codigo, nome, distrito }[]`, 308, por ordem alfabética |
+| `GET /api/codigos-postais?codigo=4050-262` | | `{ codigoPostal, localidade, concelho, ruas }`. `ruas` não traz o número da porta e pode ter várias ou nenhuma. Se falhar (`NAO_ENCONTRADO` ou `SERVICO_INDISPONIVEL`), a pessoa escreve a morada à mão |
+| `POST /api/contas/disponibilidade` | `{ email, nif? }` | `{ emailLivre, nifLivre }`. Sem `nif`, `nifLivre` é `true`. Até 30 pedidos por hora e por IP |
+| `POST /api/contas` | `{ email, nome, morada, aceitaTermos: true }` | `PedidoCodigo` |
+| `POST /api/contas/recuperacoes` | `PedidoRecuperacao` | `null`, exista ou não a conta |
+| `POST /api/sessoes/codigos` | `{ email }` | `PedidoCodigo` |
+| `POST /api/sessoes` | `{ entradaId, codigo }` | `Conta` |
+| `DELETE /api/sessoes/atual` | | `null` |
+| `GET /api/conta` | | `Conta` |
+| `PATCH /api/conta` | `{ nome?, morada? }`, com a morada sempre completa | `Conta` |
+| `PUT /api/conta/tipo` | `{ tipo: "particular" }` ou `{ tipo: "lojista", nomeStand, nif }` | `Conta` |
+| `GET /api/conta/consultas` | | `Consulta[]`, da mais recente para a mais antiga |
+| `GET /api/conta/consultas/:id` | | `Consulta & { visto }`: o resultado inteiro, como se viu nesse dia. `NAO_ENCONTRADO` se não existir ou for de outra conta |
+| `POST /api/conta/consultas` | `PedidoConsulta`, conforme o `tipo` (ver abaixo) | `Consulta` |
+| `DELETE /api/conta/consultas/:id` | | `null`. Sem `id`, apaga o histórico todo |
+| `DELETE /api/conta` | | `null`. Apaga a conta e não tem volta: pedir confirmação |
+
+```ts
+interface PedidoCodigo { entradaId: string; expiraEmSegundos: number; reenviarEmSegundos: number }
+interface MoradaEntrada { rua: string; codigoPostal: string; localidade: string; concelho: string } // rua com número, "4050-262", código do concelho
+interface Conta {
+  id: string; email: string; nome: string; tipo: "particular" | "lojista";
+  morada: { rua: string; codigoPostal: string; localidade: string; concelho: { codigo: string; nome: string; distrito: string } };
+  stand: { nome: string; nif: string; verificado: boolean } | null; // null nas contas particulares
+  criadaEm: string;
+}
+```
+
+**Histórico de consultas.** Uma só lista para tudo, com `tipo` a dizer o que é. Guarda as 50 mais recentes, até 12 meses. O servidor calcula o resultado; os preços enviados pelo navegador não contam.
+
+```ts
+type PedidoConsulta = // corpo do POST. Sem "tipo", conta como "avaliacao"
+  | { tipo: "avaliacao"; entrada: EntradaAvaliacao; contas: Contas | null }              // comprar e vender; contas só no lojista
+  | { tipo: "calculadora"; entrada: EntradaAvaliacao; contas: ContasCalculadora | null } // null: só viu o preço do mercado
+  | { tipo: "comparacao"; modelos: Filtro[] };                                           // 1 a 3, como em /comparacoes
+interface ContasCalculadora { // o corpo de /simulacoes; "mediana" a null usa o preço do mercado
+  perfil: Perfil; operacao: Operacao; objetivo: number; reparacao: number; preco: number | null;
+  iva: boolean; desconto: number; mediana: number | null;
+}
+interface ResultadoCarro {
+  mercado: number | null; // null sem carros suficientes
+  valor: number | null;   // só com contas: máximo a pagar ou preço a anunciar
+  veredicto: { codigo: string; mensagem: string } | null;
+}
+type Consulta = { id: string; feitaEm: string } & (
+  | { tipo: "avaliacao"; entrada; contas } & ResultadoCarro
+  | { tipo: "calculadora"; entrada; contas } & ResultadoCarro
+  | { tipo: "comparacao"; modelos: Filtro[]; resultados: { anuncios: number; mediana: number | null }[] }); // resultados[i] é de modelos[i]
+```
+
+**O que se viu.** Ao guardar, fica também o resultado inteiro desse dia, em `visto`. Não vem na lista, só em `GET /api/conta/consultas/:id`:
+
+- `avaliacao`: `{ avaliacao, simulacao }`, as respostas de `/avaliacoes` e de `/simulacoes` (`null` sem contas).
+- `calculadora`: o mesmo, mais `mercado: { resumo, meta, evolucao, veiculos }`, com a primeira página de carros.
+- `comparacao`: `{ modelos }`, a resposta de `/comparacoes`.
+- `null` nas consultas guardadas antes de isto existir.
+
+1 resultado = 1 consulta. Repetir atualiza a linha (o `id` mantém-se) e passa-a para cima. São a mesma consulta:
+
+- `avaliacao`: o mesmo pedido, com tudo igual.
+- `calculadora`: o mesmo carro (marca, modelo, ano, km, combustível, caixa). Mudar valores, ou passar de comprar a vender, atualiza as contas. O site pode enviar quando a pessoa para de escrever, sem encher a lista.
+- `comparacao`: os mesmos modelos, por qualquer ordem.
+
+Na `calculadora`, a resposta traz `entrada.preco` a null e `entrada.reparacao` a 0, porque os valores do negócio estão em `contas`, e `entrada.operacao` igual a `contas.operacao`. Na `comparacao` não há `entrada`: o painel tem de olhar para `tipo` antes de a ler, e isso deve ficar feito antes de se começar a enviar este tipo.
+
+`Lagoa` existe duas vezes (Faro e Ilha de São Miguel): mostrar sempre o distrito ao lado do concelho.
+
+## Erros
+
+| Código | HTTP | O que fazer |
+|---|---|---|
+| `PEDIDO_INVALIDO` | 400 | Mostrar `campos`. Na morada vêm como `morada.codigoPostal`; email ou NIF repetido vem em `email` ou `nif` |
+| `CODIGO_INVALIDO` | 400 | Código errado. `tentativasRestantes` diz quantas faltam (4 a 1). Deixar corrigir |
+| `CODIGO_EXPIRADO` | 400 | Passou do prazo ou já foi usado. Só serve pedir outro |
+| `CODIGO_ESGOTADO` | 400 | Gastou as 5 tentativas (a 5.ª errada já responde isto). Só serve pedir outro |
+| `SEM_SESSAO` | 401 | Levar para `/entrar` |
+| `SEM_PERMISSAO` | 403 | Função só para lojista |
+| `SERVICO_INDISPONIVEL` | 503 | Falhou a procura do código postal (deixar escrever à mão) ou o envio do pedido de recuperação (deixar repetir). Mostrar a `mensagem` |
+| `DEMASIADOS_PEDIDOS` | 429 | Mostrar a `mensagem`. `tentarEmSegundos` traz o tempo real que falta, para uma contagem |
+
+O código vale 10 minutos. Por email: 1 pedido por minuto, 5 por hora e 10 por dia. Um código novo não anula o anterior, mas cada um só funciona com o seu `entradaId`: ao reenviar, trocar o `entradaId`.
+
+`tentarEmSegundos` e `tentativasRestantes` vêm dentro de `erro`, ao lado de `codigo` e `mensagem`.
+
+**Pausa por email.** 10 códigos errados numa hora, somando todos os códigos desse email, param o login durante 15 minutos: `/sessoes/codigos`, `/contas` e `/sessoes` respondem `DEMASIADOS_PEDIDOS`. O 10.º erro já responde assim. As sessões abertas continuam, e a resposta é igual com ou sem conta. Um código pedido antes da pausa volta a servir depois dela, se ainda estiver no prazo. Os valores estão em `src/config/conta.ts`.
+
+## Email e NIF únicos
+
+Cada email e cada NIF só podem ter uma conta. A verificação em `/contas/disponibilidade` serve para avisar cedo; quem decide são estes pedidos, que respondem `PEDIDO_INVALIDO`:
+
+- `POST /api/contas`: o email já tem conta. Campo `email`; não é enviado nenhum código.
+- `POST /api/sessoes`: o email ganhou conta depois de o código ser pedido. Campo `email`; não abre sessão. Levar para `/entrar`.
+- `PUT /api/conta/tipo`: o NIF é de outra conta. Campo `nif`. A conta já existe e continua `particular`.
+
+Um NIF fica livre quando a conta volta a `particular` ou é apagada.
+
+**A API diz se um email ou NIF tem conta**, em `/contas/disponibilidade` e em `/contas`. `POST /api/sessoes/codigos` continua a responder o mesmo com ou sem conta. O limite por IP só funciona com `PROXY_INDICA_IP=sim` e um proxy à frente que escreva o `X-Forwarded-For`: tem de estar ligado antes de abrir ao público.
+
+## Recuperar a conta sem o email
+
+```ts
+interface PedidoRecuperacao {
+  emailConta: string; emailNovo: string; // têm de ser diferentes
+  nome: string; tipo: "particular" | "lojista"; nomeStand?: string; nif?: string; // stand e NIF obrigatórios para lojista
+  codigoPostal: string;
+  motivo: "sem-acesso" | "mudou-emprego" | "email-errado" | "conta-usada" | "outro";
+  criada: "menos-1-mes" | "1-a-6-meses" | "mais-6-meses" | "nao-sei";
+  mensagem: string; // 20 a 1000 caracteres
+}
+```
+
+- O pedido segue por email para `RECUPERACAO_PARA` (`.env`), com cada resposta ao lado do valor da conta. Responder a esse email escreve para `emailNovo`: apagar antes o texto citado, que traz dados da conta.
+- Se a conta existir, `emailConta` recebe um aviso. **A API nunca muda o email da conta.** Quem decide é uma pessoa, e a mudança é feita à mão no banco.
+- Limites: 1 por minuto e 3 por dia para cada `emailConta`; 5 por hora e por IP, só com `PROXY_INDICA_IP=sim`. Um pedido que não seguiu não conta para o limite da conta.
+- O texto do pedido não é guardado no banco nem nos registos.
+
+## O que mudar no site
+
+- [ ] `CodigoErro` em `src/types/api.types.ts`: acrescentar os quatro códigos novos.
+- [ ] `useEntrada.ts`, `FormularioEntrada.tsx` e a descrição de `app/entrar/page.tsx`: trocar "link" por "código".
+- [ ] Campo do código: `inputMode="numeric"`, `autoComplete="one-time-code"`, aceitar colar. Botões para reenviar (ativo após `reenviarEmSegundos`) e corrigir o email.
+- [ ] Página de criar conta, com nome, email, morada, concelho pesquisável e aceitação dos termos.
+- [ ] Cabeçalho com sessão: conta e sair, em vez de "Entrar".
+- [ ] Página da conta: mudar nome, morada e tipo; apagar a conta.
+- [ ] `lib/http.ts` só tem `enviar` (POST): faltam PATCH, PUT e DELETE.
+- [ ] **Antes de abrir ao público:** `/privacidade` e `/termos` dizem que não há contas, cookies nem recolha de nome e email. Rever os textos e depois mudar `TERMOS_VERSAO` em `backend/src/config/conta.ts`.
+
+## Carros do distrito primeiro
+
+Enviar o parâmetro opcional `concelho` com o código do concelho da conta (`conta.morada.concelho.codigo`). Sem conta, pode vir de uma lista feita com `GET /api/concelhos`. É uma só consulta: a resposta já vem ordenada e o site só separa os grupos.
+
+- `GET /api/mercado/veiculos?...&concelho=1308`
+- `POST /api/avaliacoes` com `"concelho": "1308"` no corpo
+
+Cada veículo traz dois campos novos:
+
+```ts
+distrito: string | null;    // um dos 18 distritos, "Madeira" ou "Açores"; null se o anúncio não o diz
+distanciaKm: number | null; // 0 no distrito da pessoa; null sem concelho ou sem distrito
+```
+
+E a resposta traz as contagens, para os títulos dos grupos. É `null` se não for enviado o concelho:
+
+```ts
+proximidade: { distrito: string; noDistrito: number; fora: number; semDistrito: number } | null;
+```
+
+- **Grupos:** `distanciaKm === 0` é "No seu distrito"; os outros são "Mais longe". Não ordenar de novo.
+- **Em `/mercado/veiculos`:** dentro de cada distrito, do mais barato para o mais caro. As contagens são de todas as páginas, por isso a primeira página pode trazer só carros do distrito.
+- **Em `/avaliacoes`:** até 12 carros do distrito e até 12 de fora, para haver sempre os dois grupos. O preço de mercado continua a usar o país todo.
+- **Distância:** é aproximada, em linha reta, do concelho da pessoa ao centro do distrito do carro. Escrever "a cerca de 270 km" e nunca indicar a cidade do carro, que não se conhece.
+- Enquanto `distrito` vier a `null` em todos, ainda não houve recolha com a região. No ambiente de QA já vem preenchido.
+
+## Reservar uma função para lojistas
+
+No backend, juntar `exigirSessao(db), exigirTipo('lojista')` à rota. Hoje nenhuma rota de preços está reservada.
+
+## Emails
+
+Todos os emails usam o modelo `montarEmail` em `src/hooks/email.hook.ts`: topo com o stand, título, código opcional numa matrícula, notas e rodapé. Para um email novo, criar uma função como `emailCodigo` e não escrever HTML à parte. As cores são as de `frontend/src/app/globals.css`; se mudarem no site, mudar também lá.
+
+As imagens estão em `src/correio/imagens/` e vão dentro do email. Os `.svg` são os originais; depois de os alterar, é preciso exportar de novo os `.png`.

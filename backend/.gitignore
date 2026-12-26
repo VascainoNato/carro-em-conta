@@ -1,0 +1,28 @@
+# Segredos: nunca vão para o git. Copiar os exemplos e preencher.
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Cópias da base de dados: têm dados pessoais das contas
+*.dump
+*.sql.gz
+*.backup
+/copias/
+
+# Dependências, builds e testes
+/node_modules/
+/dist/
+/coverage/
+*.tsbuildinfo
+
+# Registos, editores e sistema
+*.log
+logs/
+.vscode/
+.idea/
+.DS_Store

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <clipPath id="placa"><rect x="1" y="1" width="30" height="30" rx="6"/></clipPath>
+  <g clip-path="url(#placa)">
+    <rect width="32" height="32" fill="#fff"/>
+    <rect width="10" height="32" fill="#1a56c4"/>
+  </g>
+  <rect x="1.25" y="1.25" width="29.5" height="29.5" rx="6" fill="none" stroke="#0f2747" stroke-width="2.5"/>
+  <circle cx="19.5" cy="15.5" r="5.5" fill="none" stroke="#0f2747" stroke-width="3.4"/>
+  <path d="m20.5 17.5 5 5.5" stroke="#0f2747" stroke-width="3.4"/>
+</svg>

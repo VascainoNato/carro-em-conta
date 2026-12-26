@@ -1,0 +1,29 @@
+# Cada pasta tem também o seu .gitignore: backend/ e frontend/
+
+# Segredos: nunca vão para o git. Só os exemplos, sem valores verdadeiros.
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Relatórios com falhas de segurança, que não devem ser públicos
+/docs/security-audit/
+
+# Dependências, builds e testes
+node_modules/
+.next/
+dist/
+coverage/
+__pycache__/
+*.pyc
+
+# Definições pessoais, editores e sistema
+.claude/settings.local.json
+.vscode/
+.idea/
+*.log
+.DS_Store

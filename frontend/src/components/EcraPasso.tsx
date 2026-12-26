@@ -1,0 +1,33 @@
+import { useEffect, useRef, type ReactNode } from "react";
+import { Etapas } from "@/components/Etapas";
+import type { Etapa } from "@/types/percurso.types";
+
+interface Props { etapas: Etapa[]; passo: string; titulo: string; texto: string; /** À direita do título. No telemóvel, por baixo. */ lado?: ReactNode; children: ReactNode }
+
+/** Um passo de um percurso: a barra dos passos, o título e o conteúdo. */
+export function EcraPasso({ etapas, passo, titulo, texto, lado, children }: Props) {
+  const cabeca = useRef<HTMLHeadingElement>(null);
+  const anterior = useRef(passo);
+  // Ao mudar de passo, o ecrã volta ao topo e o leitor de ecrã lê o novo título.
+  useEffect(() => {
+    if (anterior.current === passo) return;
+    anterior.current = passo;
+    window.scrollTo(0, 0);
+    cabeca.current?.focus({ preventScroll: true });
+  }, [passo]);
+  return (
+    <>
+      <Etapas etapas={etapas} />
+      <div className="contentor pt-8 md:pt-10">
+        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between md:mb-8">
+          <div className="min-w-0">
+            <h1 ref={cabeca} tabIndex={-1} className="text-3xl font-bold tracking-tight text-balance outline-none md:text-4xl">{titulo}</h1>
+            <p className="mt-2 text-lg text-muted-foreground">{texto}</p>
+          </div>
+          {lado && <div className="shrink-0">{lado}</div>}
+        </div>
+        {children}
+      </div>
+    </>
+  );
+}

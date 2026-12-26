@@ -1,0 +1,47 @@
+import type { Avaliacao, CodigoPreco, EntradaAvaliacao } from "./avaliacao.types";
+import type { Tom } from "./ecra.types";
+import type { Evolucao, Filtro, Mercado, ModeloComparado, Pagina, Veiculo } from "./mercado.types";
+import type { CodigoVeredicto, EntradaSimulacao, Operacao, Simulacao } from "./simulacao.types";
+
+export type ContasConsulta = Pick<EntradaSimulacao, "operacao" | "objetivo" | "reparacao" | "preco" | "iva">;
+/** Todos os campos da calculadora. "mediana" a null usa o preço do mercado. */
+export type ContasCalculadora = Omit<EntradaSimulacao, "mediana"> & { mediana: number | null };
+/** O que a pessoa escreveu em Comprar ou em Vender. "contas" só existe para o lojista. */
+export interface PedidoAvaliacao { entrada: EntradaAvaliacao; contas: ContasConsulta | null }
+
+export type PedidoConsulta =
+  | ({ tipo: "avaliacao" } & PedidoAvaliacao)
+  /** "contas" a null: só se viu o preço do mercado. */
+  | { tipo: "calculadora"; entrada: EntradaAvaliacao; contas: ContasCalculadora | null }
+  | { tipo: "comparacao"; modelos: Filtro[] };
+
+interface ResultadoCarro {
+  mercado: number | null; valor: number | null;
+  veredicto: { codigo: CodigoPreco | CodigoVeredicto; mensagem: string } | null;
+}
+type Guardada = { id: string; feitaEm: string };
+export type ConsultaAvaliacao = Guardada & Extract<PedidoConsulta, { tipo: "avaliacao" }> & ResultadoCarro;
+export type ConsultaCalculadora = Guardada & Extract<PedidoConsulta, { tipo: "calculadora" }> & ResultadoCarro;
+/** Um resultado por modelo, pela mesma ordem. */
+export type ConsultaComparacao = Guardada & Extract<PedidoConsulta, { tipo: "comparacao" }> & { resultados: { anuncios: number; mediana: number | null }[] };
+export type Consulta = ConsultaAvaliacao | ConsultaCalculadora | ConsultaComparacao;
+
+interface VistoCarro { avaliacao: Avaliacao; simulacao: Simulacao | null }
+/** O resultado inteiro, como estava no dia da consulta. */
+export interface Vistos {
+  avaliacao: VistoCarro;
+  calculadora: VistoCarro & { mercado: Mercado & { evolucao: Evolucao; veiculos: Pagina<Veiculo> } };
+  comparacao: { modelos: ModeloComparado[] };
+}
+
+/** Como a pessoa vê cada consulta: pela página onde a fez. */
+export type TipoConsulta = Operacao | "comparar" | "calculadora";
+export type FiltroConsultas = "todas" | TipoConsulta;
+export interface VistaConsulta {
+  id: string; tipo: TipoConsulta; nome: string;
+  carro: string; detalhe: string; quando: string;
+  rotulo: string; valor: string;
+  veredicto: { tom: Tom; mensagem: string } | null;
+  /** O resultado desta consulta. */
+  href: string;
+}

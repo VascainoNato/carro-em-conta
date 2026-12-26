@@ -1,0 +1,49 @@
+"use client";
+
+import { ArrowLeft, Plus } from "lucide-react";
+import Link from "next/link";
+import { AbrirConsulta, ConsultaAberta } from "@/components/ConsultaAberta";
+import { EcraPasso } from "@/components/EcraPasso";
+import { FormularioPasso } from "@/components/FormularioPasso";
+import { PesquisaRapida } from "@/components/PesquisaRapida";
+import { ResultadoComparacao } from "@/components/ResultadoComparacao";
+import { ResumoPercurso } from "@/components/ResumoPercurso";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { useComparacao } from "@/hooks/useComparacao";
+import { useInicio } from "@/hooks/useConta";
+import { etapasComparar } from "@/lib/percurso";
+import { Partilhar } from "../partilhar";
+
+const CABECAS = {
+  modelos: { titulo: "Que carros quer comparar?", texto: "Escolha dois ou três modelos e veja o preço de cada um no mercado." },
+  resultado: { titulo: "A sua comparação", texto: "Preços dos carros à venda em Portugal." },
+};
+const RECEBE = ["Qual é o mais barato, e por quanto", "Quanto muda o preço de um ano para o outro", "Os preços de cada ano, lado a lado"];
+
+export function Comparador() {
+  const { passo, aAbrir, consulta, visto, partilha, vista, ir, recomecar, resumo, juntar, pesquisa, ...formulario } = useComparacao();
+  const inicio = useInicio();
+  return (
+    <EcraPasso etapas={etapasComparar(passo)} passo={passo} {...CABECAS[passo]} lado={passo === "resultado" && partilha && <Partilhar pedido={partilha} />}>
+      {passo === "resultado" && !aAbrir && <ConsultaAberta consulta={consulta} visto={visto} />}
+      {aAbrir ? <AbrirConsulta /> : passo === "resultado" && vista ? (
+        <ResultadoComparacao vista={vista} acoes={
+          <>
+            <Button className="h-11 bg-sol px-5 text-base text-marinho hover:bg-sol/85" onClick={() => ir("modelos")}>Alterar modelos</Button>
+            <Button className="h-11 border-white/40 bg-transparent px-5 text-base text-white hover:bg-white/10" onClick={recomecar}>Nova comparação</Button>
+          </>
+        } />
+      ) : (
+        <div className="grid items-start gap-6 lg:grid-cols-[2fr_1fr] lg:gap-8">
+          <FormularioPasso {...formulario} botao="Comparar"
+            depois={juntar && <Button type="button" variant="outline" className="h-12 w-full border-dashed text-base text-primary" onClick={juntar}><Plus aria-hidden />Juntar um 3.º modelo</Button>}
+            voltar={<Link href={inicio} className={buttonVariants({ variant: "ghost", className: "h-12 px-4 text-base" })}><ArrowLeft aria-hidden />Voltar</Link>} />
+          <div className="flex flex-col gap-6">
+            <ResumoPercurso percurso="Comparar carros" linhas={resumo} recebe={RECEBE} />
+            <PesquisaRapida {...pesquisa} />
+          </div>
+        </div>
+      )}
+    </EcraPasso>
+  );
+}

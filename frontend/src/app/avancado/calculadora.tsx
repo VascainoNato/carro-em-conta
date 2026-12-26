@@ -1,0 +1,93 @@
+"use client";
+
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
+import { Avisos } from "@/components/Avisos";
+import { Cartao } from "@/components/Cartao";
+import { AbrirConsulta, ConsultaAberta } from "@/components/ConsultaAberta";
+import { EcraPasso } from "@/components/EcraPasso";
+import { FormularioPasso } from "@/components/FormularioPasso";
+import { FormularioSimulacao } from "@/components/FormularioSimulacao";
+import { GraficoBarras } from "@/components/GraficoBarras";
+import { GraficoLinha } from "@/components/GraficoLinha";
+import { Indicadores } from "@/components/Indicadores";
+import { ListaPrecos } from "@/components/ListaPrecos";
+import { PesquisaRapida } from "@/components/PesquisaRapida";
+import { Resposta } from "@/components/Resposta";
+import { ResumoPercurso } from "@/components/ResumoPercurso";
+import { Seletor } from "@/components/Seletor";
+import { TabelaVeiculos } from "@/components/TabelaVeiculos";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { useCalculadora } from "@/hooks/useCalculadora";
+import { useInicio } from "@/hooks/useConta";
+import { OPERACOES, PERFIS } from "@/hooks/useSimulador";
+import { etapasCalculadora } from "@/lib/percurso";
+import { mudarSimulador } from "@/stores/simulador.store";
+import { Partilhar } from "../partilhar";
+
+const CABECAS = {
+  carro: { titulo: "Para que carro quer fazer as contas?", texto: "Quanto mais certo, melhor a comparação." },
+  contas: { titulo: "As contas do negócio", texto: "Mude os valores à vontade. O resultado atualiza-se sozinho." },
+};
+const RECEBE = ["O preço do mercado para este carro", "Até quanto pagar, ou por quanto anunciar", "As contas linha a linha, com IVA"];
+
+export function Calculadora() {
+  const { passo, aAbrir, consulta, visto, partilha, vista: v, ir, recomecar, resumo, pesquisa, simulador: s, mercado: m, ...formulario } = useCalculadora();
+  const inicio = useInicio();
+  return (
+    <EcraPasso etapas={etapasCalculadora(passo)} passo={passo} {...CABECAS[passo]} lado={passo === "contas" && partilha && <Partilhar pedido={partilha} />}>
+      {passo === "contas" && !aAbrir && <ConsultaAberta consulta={consulta} visto={visto} nota="Pode experimentar outros valores, mas aqui não ficam guardados." />}
+      {aAbrir ? <AbrirConsulta /> : passo === "contas" && v ? (
+        <div className="flex flex-col gap-6">
+          <div className="grid items-start gap-6 lg:grid-cols-2">
+            <section aria-label="Os seus valores" className="cartao flex flex-col gap-6">
+              <Seletor nome="perfil" legenda="Faz as contas como" legendaVisivel opcoes={PERFIS} valor={s.perfil} mudar={(perfil) => mudarSimulador({ perfil })} />
+              <Seletor nome="operacao" legenda="O que vai fazer" legendaVisivel opcoes={OPERACOES} valor={s.operacao} mudar={(operacao) => mudarSimulador({ operacao })} />
+              <div>
+                <h2 className="mb-3 text-lg font-semibold">Os seus valores</h2>
+                <FormularioSimulacao loja={s.loja} campos={s.campos} mostrarIva={s.mostrarIva} />
+              </div>
+            </section>
+            <div className="lg:sticky lg:top-20">
+              <Resposta carro={v.carro} resposta={s.resposta} mensagem={s.mensagem} acoes={
+                <>
+                  <Button className="h-11 bg-sol px-5 text-base text-marinho hover:bg-sol/85" onClick={recomecar}>Outro carro</Button>
+                  <Button className="h-11 border-white/40 bg-transparent px-5 text-base text-white hover:bg-white/10" onClick={() => ir("carro")}>Alterar dados</Button>
+                </>
+              } />
+            </div>
+          </div>
+          {v.avisos.length > 0 && <div className="flex flex-col gap-2 rounded-xl border border-atencao bg-atencao/10 p-4"><Avisos mensagens={v.avisos} /></div>}
+          <div className="grid gap-6 empty:hidden md:grid-cols-2">
+            {v.precos.length > 0 && <Cartao titulo="Preços no mercado"><p className="text-muted-foreground">{v.comparacao}</p><ListaPrecos precos={v.precos} /></Cartao>}
+            {v.graficos.precos && <div className="cartao flex flex-col [&>figure]:flex-1"><GraficoBarras {...v.graficos.precos} /></div>}
+          </div>
+          {m.indicadores.length > 0 && (
+            <Cartao titulo="Como está o mercado">
+              <p className="mb-5 text-muted-foreground">Carros deste modelo e deste ano, com qualquer quilometragem.</p>
+              <div className="flex flex-col gap-7">
+                <Indicadores itens={m.indicadores} />
+                {m.evolucao && <GraficoLinha titulo="Como tem mudado o preço" linha={m.evolucao} />}
+                {m.tabela && m.tabela.linhas.length > 0 && (
+                  <details className="min-w-0 border-t pt-3">
+                    <summary className="foco w-fit cursor-pointer rounded-sm py-2 font-medium text-primary hover:underline">Ver os carros à venda</summary>
+                    <TabelaVeiculos tabela={m.tabela} mudarPagina={m.mudarPagina} />
+                  </details>
+                )}
+              </div>
+            </Cartao>
+          )}
+        </div>
+      ) : (
+        <div className="grid items-start gap-6 lg:grid-cols-[2fr_1fr] lg:gap-8">
+          <FormularioPasso {...formulario} botao="Fazer as contas"
+            voltar={<Link href={inicio} className={buttonVariants({ variant: "ghost", className: "h-12 px-4 text-base" })}><ArrowLeft aria-hidden />Voltar</Link>} />
+          <div className="flex flex-col gap-6">
+            <ResumoPercurso percurso="Calculadora de lucro" linhas={resumo} recebe={RECEBE} />
+            <PesquisaRapida {...pesquisa} />
+          </div>
+        </div>
+      )}
+    </EcraPasso>
+  );
+}

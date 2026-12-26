@@ -1,0 +1,136 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import * as servico from "@/services/consulta.service";
+import type { Consulta, ConsultaAvaliacao, ConsultaCalculadora, ConsultaComparacao } from "@/types/consulta.types";
+import { reporSimulador, useSimuladorStore } from "@/stores/simulador.store";
+import { lerFormulario, valoresDe } from "./useAvaliacao";
+import { useConsultaGuardada } from "./useConsultaGuardada";
+import { montarConsulta, montarNumeros, useConsultas } from "./useConsultas";
+import { procurarConsultas, usePesquisaConsultas } from "./usePesquisaConsultas";
+
+let endereco = "";
+jest.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ push: jest.fn() }), useSearchParams: () => new URLSearchParams(endereco) }));
+jest.mock("@/services/consulta.service");
+const api = jest.mocked(servico);
+
+const ANA = { id: "ana", nome: "Ana Silva", email: "ana@exemplo.pt", tipo: "particular", stand: null, morada: { rua: "Rua A, 1", codigoPostal: "1000-001", localidade: "Lisboa", concelho: { codigo: "1106", nome: "Lisboa", distrito: "Lisboa" } } };
+const agora = new Date(2026, 11, 26, 15, 0);
+const C: ConsultaAvaliacao = {
+  tipo: "avaliacao", id: "um", feitaEm: new Date(2026, 11, 26, 9, 5).toISOString(), mercado: 13200, valor: null, veredicto: { codigo: "caro", mensagem: "Caro" }, contas: null,
+  entrada: { operacao: "comprar", marca: "Renault", modelo: "clio", ano: 2018, km: 85000, combustivel: "diesel", caixa: null, preco: 12500.5, reparacao: 0 },
+};
+const LOJISTA: ConsultaAvaliacao = { ...C, id: "dois", valor: 9800, veredicto: { codigo: "so-se-baixar", mensagem: "Só se baixar" }, entrada: { ...C.entrada, operacao: "vender", preco: null }, contas: { operacao: "vender", objetivo: 1000, reparacao: 300, preco: 8000, iva: false } };
+const limpo = (s: string) => s.replace(/\u00a0/g, " ");
+
+function montar<T>(hook: () => T) {
+  const cliente = new QueryClient();
+  cliente.setQueryData(["conta"], ANA);
+  return { cliente, ...renderHook(hook, { wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={cliente}>{children}</QueryClientProvider> }) };
+}
+beforeEach(() => { jest.resetAllMocks(); endereco = ""; });
+
+test("diz o carro, o preço de que se partiu e a resposta", () => {
+  const v = montarConsulta(C, agora);
+  expect([v.carro, limpo(v.detalhe), v.quando, v.rotulo, limpo(v.valor), v.veredicto?.tom]).toEqual(["Renault Clio de 2018", "85.000 km · Diesel · Pediam 12.500,50 €", "Hoje, 09:05", "Preço do mercado", "13.200 €", "mau"]);
+  expect(v.href).toBe("/comprar/particular?passo=resultado&consulta=um");
+  const l = montarConsulta(LOJISTA, agora);
+  expect([l.rotulo, limpo(l.valor), l.veredicto?.tom, l.href]).toEqual(["Anuncie por", "9.800 €", "atencao", "/vender/profissional?passo=resultado&consulta=dois"]);
+  expect(montarConsulta({ ...C, mercado: null, veredicto: null }, agora).valor).toBe("Sem carros suficientes");
+});
+test("repetir preenche o formulário com o mesmo pedido", () => {
+  expect(lerFormulario("comprar", "particular", valoresDe(C, [])).pedido).toEqual({ entrada: C.entrada, contas: null });
+  expect(lerFormulario("vender", "lojista", valoresDe(LOJISTA, []), false, "comprado").pedido).toEqual({ entrada: LOJISTA.entrada, contas: LOJISTA.contas });
+});
+test("mostra as primeiras e depois todas, e tira a que se apaga", async () => {
+  const lista = ["a", "b", "c", "d", "e", "f", "g"].map((id) => ({ ...C, id }));
+  api.obterConsultas.mockResolvedValue(lista); api.apagarConsulta.mockResolvedValue(null);
+  const { result } = montar(() => useConsultas(6));
+  await waitFor(() => expect(result.current.linhas).toHaveLength(6));
+  expect([result.current.total, result.current.porVer]).toEqual([7, 1]);
+  act(() => result.current.verTodas()); expect(result.current.linhas).toHaveLength(7);
+  act(() => result.current.apagar("b")); await waitFor(() => expect(result.current.aSair).toBe("b"));
+  await waitFor(() => expect(result.current.linhas.map((l) => l.id)).toEqual(["a", "c", "d", "e", "f", "g"]));
+  api.apagarConsulta.mockRejectedValue(new Error("x")); act(() => result.current.apagar("a"));
+  await waitFor(() => expect(result.current.erroApagar).not.toBeNull()); expect(result.current.total).toBe(6);
+});
+test("filtra por compra ou venda, e volta a tudo quando só resta um lado", async () => {
+  api.obterConsultas.mockResolvedValue([C, LOJISTA]); api.apagarConsulta.mockResolvedValue(null);
+  const { result } = montar(() => useConsultas());
+  await waitFor(() => expect(result.current.filtros.map((f) => f.rotulo)).toEqual(["Todas (2)", "Compra (1)", "Venda (1)"]));
+  act(() => result.current.filtrar("vender"));
+  expect(result.current.linhas.map((l) => l.id)).toEqual(["dois"]);
+  act(() => result.current.apagar("dois"));
+  await waitFor(() => expect(result.current.filtros).toEqual([]));
+  expect([result.current.filtro, result.current.linhas.map((l) => l.id)]).toEqual(["todas", ["um"]]);
+});
+test("guarda só com sessão, e a consulta nova fica em primeiro", async () => {
+  const { result, cliente } = montar(() => useConsultaGuardada("avaliacao", { pronto: true, abrir: jest.fn() }));
+  cliente.setQueryData(["consultas", "ana"], [LOJISTA, C]);
+  api.guardarConsulta.mockResolvedValue(C);
+  act(() => result.current.guardar({ tipo: "avaliacao", entrada: C.entrada, contas: null }));
+  await waitFor(() => expect(cliente.getQueryData<Consulta[]>(["consultas", "ana"])?.map((c) => c.id)).toEqual(["um", "dois"]));
+  act(() => { cliente.setQueryData(["conta"], null); });
+  act(() => result.current.guardar({ tipo: "avaliacao", entrada: C.entrada, contas: null }));
+  expect(api.guardarConsulta).toHaveBeenCalledTimes(1);
+});
+test("o endereço diz que consulta repetir", async () => {
+  endereco = "passo=resultado&consulta=dois"; api.obterConsultas.mockResolvedValue([C, LOJISTA]);
+  const { result } = montar(() => useConsultaGuardada("avaliacao", { pronto: true, abrir: jest.fn() }));
+  await waitFor(() => expect(result.current.escolhida?.id).toBe("dois"));
+});
+test("procura por marca, ano, combustível, operação, quilómetros e resposta, sem acentos", () => {
+  const C3: ConsultaAvaliacao = { ...LOJISTA, id: "tres", entrada: { ...LOJISTA.entrada, marca: "Citroën", modelo: "c3", ano: 2014, km: 201800, combustivel: "gasolina" } };
+  const ids = (t: string) => procurarConsultas(t, [C3, C], agora).map((v) => v.id);
+  expect(ids("")).toEqual(["tres", "um"]);
+  expect(ids("citroen C3")).toEqual(["tres"]);
+  expect(ids("clio diesel")).toEqual(["um"]);
+  expect(ids("vender")).toEqual(["tres"]);
+  expect(ids("85000")).toEqual(["um"]);
+  expect(ids("85.000")).toEqual(["um"]);
+  expect(ids("caro")).toEqual(["um"]);
+  // Primeiro quem o tem no nome do carro, mesmo que outra seja mais recente.
+  expect(ids("2018")).toEqual(["um", "tres"]);
+  expect(ids("201")).toEqual(["tres", "um"]);
+  expect(ids("tesla")).toEqual([]);
+});
+test("a pesquisa só pede as consultas quando se abre, e diz porque não mostra nada", async () => {
+  api.obterConsultas.mockResolvedValue([C]);
+  const { result } = montar(() => usePesquisaConsultas());
+  expect(api.obterConsultas).not.toHaveBeenCalled();
+  act(() => result.current.mudar(true));
+  expect(result.current.vazia).toBe("A abrir as suas consultas…");
+  await waitFor(() => expect(result.current.linhas).toHaveLength(1));
+  act(() => result.current.escrever("tesla"));
+  expect([result.current.linhas.length, result.current.vazia]).toEqual([0, "Nenhuma consulta com “tesla”."]);
+});
+test("os números do painel contam só o que está guardado", () => {
+  const antiga: Consulta = { ...LOJISTA, id: "tres", feitaEm: "2026-10-01T10:00:00.000Z", veredicto: { codigo: "compensa", mensagem: "Compensa" } };
+  expect(montarNumeros([C, LOJISTA, antiga, { ...C, veredicto: null }], agora).map((n) => [n.valor, n.detalhe])).toEqual([["4", "2 compras e 2 vendas"], ["3", "consultas feitas"], ["1", "em 3 preços avaliados"]]);
+});
+
+const CALC: ConsultaCalculadora = { ...C, tipo: "calculadora", id: "calc", valor: 10900, veredicto: null, entrada: { ...C.entrada, preco: null }, contas: { perfil: "particular", operacao: "comprar", objetivo: 1500, reparacao: 0, preco: 12000, iva: false, desconto: 0.08, mediana: 13000 } };
+const COMP: ConsultaComparacao = { tipo: "comparacao", id: "comp", feitaEm: C.feitaEm, modelos: [{ marca: "Renault", modelo: "clio", ano: 2020 }, { marca: "BMW", modelo: "serie 1", ano: null, combustivel: "diesel" }], resultados: [{ anuncios: 129, mediana: 12990 }, { anuncios: 0, mediana: null }] };
+
+test("as contas da calculadora e as comparações também se leem na lista", () => {
+  const a = montarConsulta(CALC, agora), b = montarConsulta(COMP, agora);
+  expect([a.nome, limpo(a.detalhe), a.rotulo, limpo(a.valor), a.href]).toEqual(["Calculadora", "85.000 km · Diesel · Para comprar, como particular · Pediam 12.000 €", "Pode pagar até", "10.900 €", "/avancado?passo=contas&consulta=calc"]);
+  expect([b.nome, b.carro, limpo(b.detalhe), limpo(b.valor), b.href]).toEqual(["Comparação", "Renault Clio de 2020 e BMW Série 1", "Clio de 2020: 12.990 € · Série 1, Diesel: sem carros", "12.990 €", "/comparar?passo=resultado&consulta=comp"]);
+  expect(montarNumeros([C, CALC, COMP, COMP], agora).map((n) => n.detalhe)).toEqual(["1 compra, 2 comparações e 1 cálculo", "consultas feitas", "em 1 preço avaliado"]);
+  expect(procurarConsultas("comparar bmw", [CALC, COMP], agora).map((v) => v.id)).toEqual(["comp"]);
+});
+test("repetir as contas da calculadora repõe todos os valores", () => {
+  reporSimulador(CALC.contas!);
+  const s = useSimuladorStore.getState();
+  expect([s.perfil, s.mediana, s.valores["particular-comprar"]]).toEqual(["particular", "13.000,00", { objetivo: "1.500,00", reparacao: "", preco: "12.000,00", desconto: "8" }]);
+});
+test("cada página só abre as consultas do seu tipo, uma vez, quando tem o que precisa", async () => {
+  endereco = "consulta=calc"; api.obterConsultas.mockResolvedValue([CALC, COMP]);
+  const abrir = jest.fn();
+  let pronto = false;
+  const { result, rerender } = montar(() => ({ calc: useConsultaGuardada("calculadora", { pronto, abrir }), comp: useConsultaGuardada("comparacao", { pronto, abrir }) }));
+  await waitFor(() => expect(result.current.calc.escolhida?.id).toBe("calc"));
+  expect([result.current.calc.aProcurar, abrir.mock.calls.length]).toEqual([true, 0]);
+  pronto = true; rerender(); rerender();
+  expect([result.current.calc.aProcurar, result.current.comp.escolhida, abrir.mock.calls]).toEqual([false, undefined, [[CALC]]]);
+});

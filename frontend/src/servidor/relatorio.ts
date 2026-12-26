@@ -1,0 +1,91 @@
+import { createHash, randomBytes } from "node:crypto";
+import { ErroHttp } from "@/lib/http";
+import { montarPartilha, nomeFicheiro } from "@/lib/vistaPartilha";
+import type { Avaliacao } from "@/types/avaliacao.types";
+import type { Resposta } from "@/types/api.types";
+import type { Consulta, Vistos } from "@/types/consulta.types";
+import type { Conta } from "@/types/conta.types";
+import type { ModeloComparado } from "@/types/mercado.types";
+import type { Partilha, PedidoPartilha, ResultadoPartilha } from "@/types/partilha.types";
+import type { Simulacao } from "@/types/simulacao.types";
+import { apagar, guardar, ler } from "./armazem";
+import { desenharPdf } from "./pdf";
+
+const API = `${process.env.API_URL ?? "http://127.0.0.1:3333"}/api`;
+/** Mudar quando o desenho mudar, para não se servirem ficheiros antigos. */
+const VERSAO = 2;
+
+async function pedir<T>(caminho: string, corpo?: unknown, cookie?: string): Promise<T> {
+  let r: Resposta<T>;
+  try {
+    r = await (await fetch(`${API}${caminho}`, {
+      method: corpo ? "POST" : "GET", cache: "no-store", signal: AbortSignal.timeout(15_000),
+      headers: { ...(corpo ? { "content-type": "application/json" } : {}), ...(cookie && { cookie }) }, body: corpo ? JSON.stringify(corpo) : undefined,
+    })).json();
+  } catch { throw new ErroHttp("API_INDISPONIVEL", "Não foi possível falar com o servidor."); }
+  if (!r.sucesso) throw new ErroHttp(r.erro.codigo, r.erro.mensagem, r.erro.pedidoId, r.erro.campos);
+  return r.dados;
+}
+
+interface Calculado { pedido: PedidoPartilha; resultado: ResultadoPartilha; /** O dia da consulta, quando se partilha uma já feita. */ precosDe?: string }
+type Guardada = Consulta & { visto: Partial<Vistos["avaliacao"] & Vistos["comparacao"]> | null };
+
+/** Refaz as contas na API. O que vem do navegador é só o que a pessoa escreveu, e é a API que o valida. De uma consulta já feita, os preços são os que a API guardou nesse dia. */
+async function calcular({ consulta, ...p }: PedidoPartilha, cookie: string | null): Promise<Calculado> {
+  const guardada = consulta ? await pedir<Guardada>(`/conta/consultas/${encodeURIComponent(consulta)}`, undefined, cookie ?? undefined) : null;
+  const visto = guardada?.visto, precosDe = visto ? guardada.feitaEm : undefined;
+  if (p.tipo === "comparacao") {
+    const modelos = visto?.modelos ?? await pedir<ModeloComparado[]>("/comparacoes", { modelos: p.modelos });
+    return { pedido: { ...p, modelos: modelos.map((m) => m.filtro) }, resultado: { tipo: "comparacao", modelos }, precosDe };
+  }
+  const daConsulta = visto?.avaliacao && guardada?.tipo !== "comparacao" ? visto.avaliacao : null;
+  // O carro também é o que ficou guardado. Só as contas podem mudar, porque na calculadora se experimentam outros valores.
+  const entrada = daConsulta && guardada && guardada.tipo !== "comparacao" ? { ...guardada.entrada, operacao: p.entrada.operacao } : p.entrada;
+  const avaliacao = daConsulta ?? await pedir<Avaliacao>("/avaliacoes", entrada);
+  const mediana = p.contas?.mediana ?? avaliacao.precos?.mercado;
+  return { pedido: { ...p, entrada }, resultado: { tipo: "avaliacao", avaliacao, simulacao: p.contas && mediana ? await pedir<Simulacao>("/simulacoes", { ...p.contas, mediana }) : null }, precosDe };
+}
+
+/** O stand, ou só o primeiro nome. Quem não tem sessão recebe o mesmo relatório, sem nome. */
+const nomeDe = (cookie: string | null) => (cookie ? pedir<Conta>("/conta", undefined, cookie).then((c) => c.stand?.nome ?? c.nome.split(" ")[0], () => null) : null);
+
+/** Quantos dias funciona um link partilhado. */
+const VALIDADE = 90;
+const ficheiroDe = (codigo: string) => `partilha-${codigo}.json`;
+
+/** Guarda o resultado como a pessoa o vê. O código é longo e ao acaso: só quem recebe o link o conhece. */
+export async function criarPartilha(pedido: PedidoPartilha, cookie: string | null): Promise<Pick<Partilha, "codigo" | "expiraEm">> {
+  const [calculado, autor] = await Promise.all([calcular(pedido, cookie), nomeDe(cookie)]);
+  const codigo = randomBytes(16).toString("hex"), agora = Date.now(), expiraEm = new Date(agora + VALIDADE * 86_400_000).toISOString();
+  const partilha: Partilha = { codigo, criadaEm: new Date(agora).toISOString(), expiraEm, autor, ...calculado };
+  await guardar(ficheiroDe(codigo), JSON.stringify(partilha));
+  return { codigo, expiraEm };
+}
+
+/** Um link fora do prazo é apagado e responde como se nunca tivesse existido. */
+export async function lerPartilha(codigo: string): Promise<Partilha | null> {
+  if (!/^[0-9a-f]{32}$/.test(codigo)) return null;
+  const dados = await ler(ficheiroDe(codigo));
+  if (!dados) return null;
+  const partilha: Partilha = JSON.parse(dados.toString());
+  if (Date.parse(partilha.expiraEm) > Date.now()) return partilha;
+  await apagar(ficheiroDe(codigo));
+  return null;
+}
+
+export type PedidoRelatorio = { pedido: PedidoPartilha } | { codigo: string };
+
+/** Desenha o relatório, guarda-o e devolve-o. O mesmo resultado, no mesmo dia, usa o ficheiro que já existe. */
+export async function criarRelatorio(r: PedidoRelatorio, cookie: string | null): Promise<{ nome: string; dados: Buffer }> {
+  const partilha = "codigo" in r ? await lerPartilha(r.codigo) : null;
+  if ("codigo" in r && !partilha) throw new ErroHttp("NAO_ENCONTRADO", "Este link já não existe.");
+  const [{ pedido, resultado, precosDe }, autor] = partilha ? [partilha, partilha.autor] : await Promise.all([calcular((r as { pedido: PedidoPartilha }).pedido, cookie), nomeDe(cookie)]);
+  const vista = montarPartilha(pedido, resultado), data = precosDe ?? partilha?.criadaEm ?? new Date().toISOString();
+  const marca = createHash("sha256").update(JSON.stringify([VERSAO, pedido, resultado, autor, data.slice(0, 10)])).digest("hex").slice(0, 32);
+  const nome = nomeFicheiro(vista), ficheiro = `${nome}-${marca}.pdf`;
+  const existente = await ler(ficheiro);
+  if (existente) return { nome: `${nome}.pdf`, dados: existente };
+  const dados = await desenharPdf(vista, autor, data);
+  await guardar(ficheiro, dados);
+  return { nome: `${nome}.pdf`, dados };
+}

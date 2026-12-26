@@ -1,0 +1,309 @@
+codigo;nome;distrito;latitude;longitude
+0101;Águeda;Aveiro;40.5860;-8.3956
+0102;Albergaria-a-Velha;Aveiro;40.7001;-8.4955
+0103;Anadia;Aveiro;40.4526;-8.4428
+0104;Arouca;Aveiro;40.9288;-8.2517
+0105;Aveiro;Aveiro;40.6422;-8.6283
+0106;Castelo de Paiva;Aveiro;41.0182;-8.3030
+0107;Espinho;Aveiro;40.9948;-8.6258
+0108;Estarreja;Aveiro;40.7616;-8.5758
+0109;Santa Maria da Feira;Aveiro;40.9670;-8.5105
+0110;Ílhavo;Aveiro;40.6062;-8.6999
+0111;Mealhada;Aveiro;40.3538;-8.4410
+0112;Murtosa;Aveiro;40.7577;-8.6734
+0113;Oliveira de Azeméis;Aveiro;40.8422;-8.4684
+0114;Oliveira do Bairro;Aveiro;40.5159;-8.5515
+0115;Ovar;Aveiro;40.8762;-8.6198
+0116;São João da Madeira;Aveiro;40.8956;-8.4904
+0117;Sever do Vouga;Aveiro;40.7241;-8.3520
+0118;Vagos;Aveiro;40.5155;-8.6896
+0119;Vale de Cambra;Aveiro;40.8332;-8.3362
+0201;Aljustrel;Beja;37.8879;-8.1881
+0202;Almodôvar;Beja;37.4750;-8.0845
+0203;Alvito;Beja;38.2441;-8.0415
+0204;Barrancos;Beja;38.1482;-7.0522
+0205;Beja;Beja;37.9625;-7.8559
+0206;Castro Verde;Beja;37.7047;-8.0283
+0207;Cuba;Beja;38.1928;-7.9135
+0208;Ferreira do Alentejo;Beja;38.0883;-8.1889
+0209;Mértola;Beja;37.6468;-7.7066
+0210;Moura;Beja;38.1334;-7.2874
+0211;Odemira;Beja;37.6073;-8.5768
+0212;Ourique;Beja;37.6399;-8.2911
+0213;Serpa;Beja;37.9329;-7.4896
+0214;Vidigueira;Beja;38.1688;-7.7171
+0301;Amares;Braga;41.6517;-8.3453
+0302;Barcelos;Braga;41.5367;-8.6237
+0303;Braga;Braga;41.5445;-8.4209
+0304;Cabeceiras de Basto;Braga;41.5402;-7.9539
+0305;Celorico de Basto;Braga;41.4013;-8.0396
+0306;Esposende;Braga;41.5469;-8.7580
+0307;Fafe;Braga;41.4773;-8.1483
+0308;Guimarães;Braga;41.4608;-8.3156
+0309;Póvoa de Lanhoso;Braga;41.5882;-8.2526
+0310;Terras de Bouro;Braga;41.7391;-8.1912
+0311;Vieira do Minho;Braga;41.6315;-8.1040
+0312;Vila Nova de Famalicão;Braga;41.4086;-8.5034
+0313;Vila Verde;Braga;41.6808;-8.4435
+0314;Vizela;Braga;41.3733;-8.2956
+0401;Alfândega da Fé;Bragança;41.3498;-6.9511
+0402;Bragança;Bragança;41.7709;-6.7353
+0403;Carrazeda de Ansiães;Bragança;41.2280;-7.3080
+0404;Freixo de Espada à Cinta;Bragança;41.1135;-6.8327
+0405;Macedo de Cavaleiros;Bragança;41.5434;-6.9063
+0406;Miranda do Douro;Bragança;41.5106;-6.3585
+0407;Mirandela;Bragança;41.5085;-7.1877
+0408;Mogadouro;Bragança;41.3334;-6.6700
+0409;Torre de Moncorvo;Bragança;41.1726;-7.0168
+0410;Vila Flor;Bragança;41.3217;-7.1595
+0411;Vimioso;Bragança;41.5707;-6.5308
+0412;Vinhais;Bragança;41.8325;-7.0487
+0501;Belmonte;Castelo Branco;40.3308;-7.3297
+0502;Castelo Branco;Castelo Branco;39.8548;-7.5017
+0503;Covilhã;Castelo Branco;40.2567;-7.5626
+0504;Fundão;Castelo Branco;40.1215;-7.4824
+0505;Idanha-a-Nova;Castelo Branco;39.9003;-7.1130
+0506;Oleiros;Castelo Branco;39.9446;-7.8711
+0507;Penamacor;Castelo Branco;40.1765;-7.1368
+0508;Proença-a-Nova;Castelo Branco;39.7383;-7.8558
+0509;Sertã;Castelo Branco;39.8244;-8.0992
+0510;Vila de Rei;Castelo Branco;39.6831;-8.1443
+0511;Vila Velha de Ródão;Castelo Branco;39.6809;-7.6638
+0601;Arganil;Coimbra;40.2290;-7.9855
+0602;Cantanhede;Coimbra;40.3550;-8.6373
+0603;Coimbra;Coimbra;40.2162;-8.4462
+0604;Condeixa-a-Nova;Coimbra;40.0987;-8.4996
+0605;Figueira da Foz;Coimbra;40.1689;-8.8088
+0606;Góis;Coimbra;40.1025;-8.0894
+0607;Lousã;Coimbra;40.1318;-8.2284
+0608;Mira;Coimbra;40.4331;-8.7547
+0609;Miranda do Corvo;Coimbra;40.1049;-8.3274
+0610;Montemor-o-Velho;Coimbra;40.2147;-8.6584
+0611;Oliveira do Hospital;Coimbra;40.3685;-7.8637
+0612;Pampilhosa da Serra;Coimbra;40.0843;-7.9164
+0613;Penacova;Coimbra;40.2976;-8.2676
+0614;Penela;Coimbra;40.0101;-8.3698
+0615;Soure;Coimbra;40.0668;-8.6198
+0616;Tábua;Coimbra;40.3342;-8.0152
+0617;Vila Nova de Poiares;Coimbra;40.2169;-8.2504
+0701;Alandroal;Évora;38.6158;-7.3829
+0702;Arraiolos;Évora;38.7868;-7.9164
+0703;Borba;Évora;38.8165;-7.4693
+0704;Estremoz;Évora;38.8455;-7.6137
+0705;Évora;Évora;38.5331;-7.8702
+0706;Montemor-o-Novo;Évora;38.6486;-8.2961
+0707;Mora;Évora;38.9189;-8.0888
+0708;Mourão;Évora;38.3182;-7.2749
+0709;Portel;Évora;38.3018;-7.6967
+0710;Redondo;Évora;38.6256;-7.5988
+0711;Reguengos de Monsaraz;Évora;38.3961;-7.4774
+0712;Vendas Novas;Évora;38.6550;-8.5148
+0713;Viana do Alentejo;Évora;38.3846;-8.1224
+0714;Vila Viçosa;Évora;38.7689;-7.3532
+0801;Albufeira;Faro;37.1337;-8.2326
+0802;Alcoutim;Faro;37.4198;-7.6520
+0803;Aljezur;Faro;37.2972;-8.8008
+0804;Castro Marim;Faro;37.2926;-7.5169
+0805;Faro;Faro;37.0556;-7.9182
+0806;Lagoa;Faro;37.1257;-8.4533
+0807;Lagos;Faro;37.1519;-8.7280
+0808;Loulé;Faro;37.2252;-8.0469
+0809;Monchique;Faro;37.3162;-8.5917
+0810;Olhão;Faro;37.0620;-7.8105
+0811;Portimão;Faro;37.1916;-8.5830
+0812;São Brás de Alportel;Faro;37.1957;-7.8786
+0813;Silves;Faro;37.2703;-8.3458
+0814;Tavira;Faro;37.2252;-7.7323
+0815;Vila do Bispo;Faro;37.0863;-8.8834
+0816;Vila Real de Santo António;Faro;37.1968;-7.5483
+0901;Aguiar da Beira;Guarda;40.7812;-7.5284
+0902;Almeida;Guarda;40.6230;-6.9140
+0903;Celorico da Beira;Guarda;40.6223;-7.3849
+0904;Figueira de Castelo Rodrigo;Guarda;40.8845;-6.9594
+0905;Fornos de Algodres;Guarda;40.6510;-7.5001
+0906;Gouveia;Guarda;40.5014;-7.5803
+0907;Guarda;Guarda;40.5195;-7.2451
+0908;Manteigas;Guarda;40.3911;-7.5201
+0909;Mêda;Guarda;40.9366;-7.2528
+0910;Pinhel;Guarda;40.7420;-7.1101
+0911;Sabugal;Guarda;40.3733;-7.0325
+0912;Seia;Guarda;40.3778;-7.7192
+0913;Trancoso;Guarda;40.7872;-7.3319
+0914;Vila Nova de Foz Côa;Guarda;41.0526;-7.1699
+1001;Alcobaça;Leiria;39.5524;-8.9904
+1002;Alvaiázere;Leiria;39.8192;-8.3954
+1003;Ansião;Leiria;39.9342;-8.4387
+1004;Batalha;Leiria;39.6371;-8.7655
+1005;Bombarral;Leiria;39.2841;-9.1579
+1006;Caldas da Rainha;Leiria;39.4076;-9.0882
+1007;Castanheira de Pêra;Leiria;40.0199;-8.1958
+1008;Figueiró dos Vinhos;Leiria;39.9252;-8.2821
+1009;Leiria;Leiria;39.7895;-8.8023
+1010;Marinha Grande;Leiria;39.7852;-8.9526
+1011;Nazaré;Leiria;39.5946;-9.0450
+1012;Óbidos;Leiria;39.3633;-9.1893
+1013;Pedrógão Grande;Leiria;39.9349;-8.1826
+1014;Peniche;Leiria;39.3379;-9.3174
+1015;Pombal;Leiria;39.9266;-8.6777
+1016;Porto de Mós;Leiria;39.5579;-8.8170
+1101;Alenquer;Lisboa;39.0982;-9.0391
+1102;Arruda dos Vinhos;Lisboa;38.9747;-9.0942
+1103;Azambuja;Lisboa;39.1337;-8.8969
+1104;Cadaval;Lisboa;39.2349;-9.0675
+1105;Cascais;Lisboa;38.7250;-9.4010
+1106;Lisboa;Lisboa;38.7377;-9.1568
+1107;Loures;Lisboa;38.8613;-9.1517
+1108;Lourinhã;Lisboa;39.2465;-9.2692
+1109;Mafra;Lisboa;38.9611;-9.3089
+1110;Oeiras;Lisboa;38.7170;-9.2763
+1111;Sintra;Lisboa;38.8230;-9.3577
+1112;Sobral de Monte Agraço;Lisboa;38.9951;-9.1607
+1113;Torres Vedras;Lisboa;39.1049;-9.2604
+1114;Vila Franca de Xira;Lisboa;38.9221;-8.9845
+1115;Amadora;Lisboa;38.7598;-9.2295
+1116;Odivelas;Lisboa;38.7979;-9.1993
+1201;Alter do Chão;Portalegre;39.2130;-7.7249
+1202;Arronches;Portalegre;39.1169;-7.2433
+1203;Avis;Portalegre;39.0697;-7.9129
+1204;Campo Maior;Portalegre;39.0262;-7.0505
+1205;Castelo de Vide;Portalegre;39.4646;-7.4933
+1206;Crato;Portalegre;39.3133;-7.6450
+1207;Elvas;Portalegre;38.9105;-7.2289
+1208;Fronteira;Portalegre;39.0760;-7.6266
+1209;Gavião;Portalegre;39.4388;-7.8950
+1210;Marvão;Portalegre;39.4053;-7.3628
+1211;Monforte;Portalegre;39.0479;-7.4354
+1212;Nisa;Portalegre;39.5229;-7.6676
+1213;Ponte de Sor;Portalegre;39.1879;-8.0824
+1214;Portalegre;Portalegre;39.2693;-7.3996
+1215;Sousel;Portalegre;38.9615;-7.7395
+1301;Amarante;Porto;41.2725;-8.0421
+1302;Baião;Porto;41.1576;-7.9893
+1303;Felgueiras;Porto;41.3506;-8.2016
+1304;Gondomar;Porto;41.1096;-8.4830
+1305;Lousada;Porto;41.2855;-8.2751
+1306;Maia;Porto;41.2449;-8.6013
+1307;Marco de Canaveses;Porto;41.1556;-8.1583
+1308;Matosinhos;Porto;41.2130;-8.6714
+1309;Paços de Ferreira;Porto;41.2885;-8.3800
+1310;Paredes;Porto;41.1815;-8.3961
+1311;Penafiel;Porto;41.1506;-8.2938
+1312;Porto;Porto;41.1617;-8.6209
+1313;Póvoa de Varzim;Porto;41.4191;-8.7179
+1314;Santo Tirso;Porto;41.3209;-8.4440
+1315;Valongo;Porto;41.2067;-8.4942
+1316;Vila do Conde;Porto;41.3380;-8.6829
+1317;Vila Nova de Gaia;Porto;41.0744;-8.5805
+1318;Trofa;Porto;41.3114;-8.5673
+1401;Abrantes;Santarém;39.4263;-8.1579
+1402;Alcanena;Santarém;39.4724;-8.6893
+1403;Almeirim;Santarém;39.1589;-8.5800
+1404;Alpiarça;Santarém;39.2411;-8.5706
+1405;Benavente;Santarém;38.8678;-8.8111
+1406;Cartaxo;Santarém;39.1458;-8.7896
+1407;Chamusca;Santarém;39.2717;-8.3804
+1408;Constância;Santarém;39.4257;-8.2915
+1409;Coruche;Santarém;38.9402;-8.4475
+1410;Entroncamento;Santarém;39.4644;-8.4787
+1411;Ferreira do Zêzere;Santarém;39.7214;-8.3169
+1412;Golegã;Santarém;39.3821;-8.5110
+1413;Mação;Santarém;39.6052;-7.9749
+1414;Rio Maior;Santarém;39.3289;-8.9014
+1415;Salvaterra de Magos;Santarém;39.0467;-8.6878
+1416;Santarém;Santarém;39.3370;-8.7292
+1417;Sardoal;Santarém;39.5630;-8.1385
+1418;Tomar;Santarém;39.6029;-8.3868
+1419;Torres Novas;Santarém;39.5056;-8.5508
+1420;Vila Nova da Barquinha;Santarém;39.4817;-8.4004
+1421;Ourém;Santarém;39.6924;-8.5742
+1501;Alcácer do Sal;Setúbal;38.3695;-8.4809
+1502;Alcochete;Setúbal;38.7356;-8.9159
+1503;Almada;Setúbal;38.6356;-9.1931
+1504;Barreiro;Setúbal;38.6284;-9.0450
+1505;Grândola;Setúbal;38.1855;-8.5814
+1506;Moita;Setúbal;38.6535;-9.0014
+1507;Montijo;Setúbal;38.7368;-8.6397
+1508;Palmela;Setúbal;38.6178;-8.8066
+1509;Santiago do Cacém;Setúbal;37.9531;-8.5681
+1510;Seixal;Setúbal;38.6046;-9.1088
+1511;Sesimbra;Setúbal;38.4949;-9.1201
+1512;Setúbal;Setúbal;38.5161;-8.8875
+1513;Sines;Setúbal;37.9249;-8.7778
+1601;Arcos de Valdevez;Viana do Castelo;41.9029;-8.3645
+1602;Caminha;Viana do Castelo;41.8476;-8.7908
+1603;Melgaço;Viana do Castelo;42.0496;-8.2133
+1604;Monção;Viana do Castelo;42.0272;-8.4264
+1605;Paredes de Coura;Viana do Castelo;41.9102;-8.5721
+1606;Ponte da Barca;Viana do Castelo;41.8067;-8.3098
+1607;Ponte de Lima;Viana do Castelo;41.7574;-8.5875
+1608;Valença;Viana do Castelo;41.9983;-8.6064
+1609;Viana do Castelo;Viana do Castelo;41.7170;-8.7594
+1610;Vila Nova de Cerveira;Viana do Castelo;41.9173;-8.7066
+1701;Alijó;Vila Real;41.3038;-7.4860
+1702;Boticas;Vila Real;41.6759;-7.7340
+1703;Chaves;Vila Real;41.7502;-7.4371
+1704;Mesão Frio;Vila Real;41.1639;-7.8710
+1705;Mondim de Basto;Vila Real;41.3887;-7.8951
+1706;Montalegre;Vila Real;41.7756;-7.8514
+1707;Murça;Vila Real;41.4224;-7.4407
+1708;Peso da Régua;Vila Real;41.1833;-7.7688
+1709;Ribeira de Pena;Vila Real;41.5089;-7.7970
+1710;Sabrosa;Vila Real;41.2524;-7.5986
+1711;Santa Marta de Penaguião;Vila Real;41.2281;-7.8023
+1712;Valpaços;Vila Real;41.6118;-7.3413
+1713;Vila Pouca de Aguiar;Vila Real;41.5110;-7.6233
+1714;Vila Real;Vila Real;41.3117;-7.7386
+1801;Armamar;Viseu;41.0949;-7.6776
+1802;Carregal do Sal;Viseu;40.4498;-7.9880
+1803;Castro Daire;Viseu;40.9129;-7.9329
+1804;Cinfães;Viseu;41.0352;-8.1026
+1805;Lamego;Viseu;41.0807;-7.8225
+1806;Mangualde;Viseu;40.5949;-7.7201
+1807;Moimenta da Beira;Viseu;40.9643;-7.6386
+1808;Mortágua;Viseu;40.4195;-8.2532
+1809;Nelas;Viseu;40.5269;-7.8652
+1810;Oliveira de Frades;Viseu;40.7211;-8.2440
+1811;Penalva do Castelo;Viseu;40.6713;-7.6559
+1812;Penedono;Viseu;40.9912;-7.3951
+1813;Resende;Viseu;41.0762;-7.9398
+1814;Santa Comba Dão;Viseu;40.4006;-8.1156
+1815;São João da Pesqueira;Viseu;41.1185;-7.4380
+1816;São Pedro do Sul;Viseu;40.8164;-8.0946
+1817;Sátão;Viseu;40.7703;-7.6740
+1818;Sernancelhe;Viseu;40.9100;-7.5071
+1819;Tabuaço;Viseu;41.0943;-7.5656
+1820;Tarouca;Viseu;41.0139;-7.7621
+1821;Tondela;Viseu;40.5434;-8.1227
+1822;Vila Nova de Paiva;Viseu;40.8723;-7.7634
+1823;Viseu;Viseu;40.6880;-7.9056
+1824;Vouzela;Viseu;40.6750;-8.1392
+3101;Calheta;Ilha da Madeira;32.7703;-17.1823
+3102;Câmara de Lobos;Ilha da Madeira;32.7023;-16.9767
+3103;Funchal;Ilha da Madeira;32.6788;-16.9196
+3104;Machico;Ilha da Madeira;32.7409;-16.8035
+3105;Ponta do Sol;Ilha da Madeira;32.7228;-17.0939
+3106;Porto Moniz;Ilha da Madeira;32.8170;-17.1467
+3107;Ribeira Brava;Ilha da Madeira;32.7090;-17.0325
+3108;Santa Cruz;Ilha da Madeira;32.6898;-16.8354
+3109;Santana;Ilha da Madeira;32.7813;-16.9051
+3110;São Vicente;Ilha da Madeira;32.7871;-17.0109
+3201;Porto Santo;Ilha de Porto Santo;33.0687;-16.3426
+4101;Vila do Porto;Ilha de Santa Maria;36.9723;-25.0994
+4201;Lagoa;Ilha de São Miguel;37.7459;-25.5358
+4202;Nordeste;Ilha de São Miguel;37.8236;-25.2169
+4203;Ponta Delgada;Ilha de São Miguel;37.8194;-25.7287
+4204;Povoação;Ilha de São Miguel;37.7660;-25.2602
+4205;Ribeira Grande;Ilha de São Miguel;37.8043;-25.4550
+4206;Vila Franca do Campo;Ilha de São Miguel;37.7446;-25.4177
+4301;Angra do Heroísmo;Ilha Terceira;38.7082;-27.2488
+4302;Praia da Vitória;Ilha Terceira;38.7469;-27.1553
+4401;Santa Cruz da Graciosa;Ilha da Graciosa;39.0522;-28.0102
+4501;Calheta de São Jorge;Ilha de São Jorge;38.5942;-27.9142
+4502;Velas;Ilha de São Jorge;38.6833;-28.1505
+4601;Lajes do Pico;Ilha do Pico;38.4300;-28.2239
+4602;Madalena;Ilha do Pico;38.4858;-28.4626
+4603;São Roque do Pico;Ilha do Pico;38.4954;-28.3163
+4701;Horta;Ilha do Faial;38.5781;-28.7002
+4801;Lajes das Flores;Ilha das Flores;39.4136;-31.2142
+4802;Santa Cruz das Flores;Ilha das Flores;39.4715;-31.1922
+4901;Corvo;Ilha do Corvo;39.6999;-31.1059

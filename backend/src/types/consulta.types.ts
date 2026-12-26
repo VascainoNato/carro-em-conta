@@ -1,0 +1,42 @@
+import type { Avaliacao, CodigoPreco, EntradaAvaliacao } from './avaliacao.types.ts';
+import type { Evolucao, FiltroMercado, MetaMercado, ModeloComparado, PaginaVeiculos, ResumoMercado } from './mercado.types.ts';
+import type { CodigoVeredicto, EntradaSimulacao, Simulacao } from './simulacao.types.ts';
+
+type Entrada = Omit<EntradaAvaliacao, 'concelho'>;
+type ContasLojista = Pick<EntradaSimulacao, 'operacao' | 'objetivo' | 'reparacao' | 'preco' | 'iva'>;
+/** Todos os campos da calculadora. "mediana" a null usa o preço do mercado; com valor, é o que a pessoa pôs no lugar dele. */
+export type ContasCalculadora = Omit<EntradaSimulacao, 'mediana'> & { mediana: number | null };
+
+/** O que a pessoa escreveu, para se poder repetir. */
+export type PedidoConsulta =
+  /** Comprar ou vender. "contas" só existe para o lojista. */
+  | { tipo: 'avaliacao'; entrada: Entrada; contas: ContasLojista | null }
+  /** "contas" a null: só se viu o preço do mercado. */
+  | { tipo: 'calculadora'; entrada: Entrada; contas: ContasCalculadora | null }
+  | { tipo: 'comparacao'; modelos: FiltroMercado[] };
+
+/** O que o site respondeu nesse dia. */
+export interface ResultadoCarro {
+  /** null quando não havia carros suficientes. */
+  mercado: number | null;
+  /** Só com contas: o máximo a pagar ou o preço a anunciar. */
+  valor: number | null;
+  veredicto: { codigo: CodigoPreco | CodigoVeredicto; mensagem: string } | null;
+}
+/** Um por modelo, pela ordem do pedido. "mediana" é null sem anúncios. */
+export interface ResultadoComparacao { resultados: { anuncios: number; mediana: number | null }[] }
+export type ResultadoConsulta = ResultadoCarro | ResultadoComparacao;
+
+/** O resultado inteiro, como a pessoa o viu. Fica guardado para se poder abrir mais tarde com os preços e os carros desse dia. */
+export type VistoConsulta =
+  | { avaliacao: Avaliacao; simulacao: Simulacao | null }
+  /** A calculadora mostra também o mercado do modelo nesse ano, com a primeira página de carros. */
+  | { avaliacao: Avaliacao; simulacao: Simulacao | null; mercado: { resumo: ResumoMercado; meta: MetaMercado; evolucao: Evolucao; veiculos: PaginaVeiculos } }
+  | { modelos: ModeloComparado[] };
+
+export type Consulta = { id: string; feitaEm: string } & (
+  | Extract<PedidoConsulta, { tipo: 'avaliacao' }> & ResultadoCarro
+  | Extract<PedidoConsulta, { tipo: 'calculadora' }> & ResultadoCarro
+  | Extract<PedidoConsulta, { tipo: 'comparacao' }> & ResultadoComparacao);
+/** "visto" a null: guardada antes de se guardar o resultado inteiro. */
+export type ConsultaVista = Consulta & { visto: VistoConsulta | null };

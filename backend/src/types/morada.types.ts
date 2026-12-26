@@ -1,0 +1,13 @@
+import type { Concelho } from './conta.types.ts';
+
+/** Como a fonte externa responde, já sem o que não interessa. */
+export interface MoradaExterna { distrito: string; concelho: string; localidade: string; ruas: string[] }
+export interface Moradas {
+  /** null quando o código postal não existe. Lança erro se o serviço falhar. */
+  procurar(codigo: string): Promise<MoradaExterna | null>;
+}
+export interface MoradaPostal {
+  codigoPostal: string; localidade: string; concelho: Concelho;
+  /** Sem número de porta. Um código postal pode ter várias ruas, ou nenhuma. */
+  ruas: string[];
+}

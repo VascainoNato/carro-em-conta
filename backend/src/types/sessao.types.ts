@@ -1,0 +1,17 @@
+import type { Db } from './db.types.ts';
+import type { Correio } from './email.types.ts';
+import type { Moradas } from './morada.types.ts';
+
+/** O que as rotas de conta precisam. Vem de fora, para os testes usarem um correio falso. */
+export interface Contas {
+  correio: Correio;
+  moradas: Moradas;
+  segredo: string;
+  /** Quem recebe os pedidos de recuperação de conta. */
+  recuperacaoPara: string;
+  /** Só com https: o Safari recusa cookies Secure em http://localhost. */
+  cookieSeguro: boolean;
+  /** Só ligar com um proxy à frente que escreva sempre o X-Forwarded-For. Sem ele, o cliente pode inventar o IP. */
+  proxyIndicaIp: boolean;
+}
+export type ContextoContas = Contas & { db: Db };

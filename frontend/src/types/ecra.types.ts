@@ -1,0 +1,46 @@
+import type { Mascara } from "@/lib/mascara";
+
+/** Formas que os componentes recebem: textos prontos e posições já calculadas, em percentagem. */
+export interface Indicador { id: string; rotulo: string; valor: string; detalhe?: string }
+
+/** Barras prontas e uma frase que explica o que está destacado. */
+export interface VistaGrafico { titulo: string; legenda: string; barras: Barra[] }
+
+/** O mercado de um modelo, no painel. */
+export interface VistaModelo { nome: string; dados: Indicador[]; anos: VistaGrafico | null; km: VistaGrafico | null; aviso: string | null }
+
+export interface PontoLinha { id: string; rotulo: string; valor: string; detalhe: string; x: number; y: number }
+export interface VistaLinha {
+  pontos: PontoLinha[]; caminho: string; eixo: { rotulo: string; y: number }[]; inicio: string; fim: string; ultimo: PontoLinha;
+}
+export interface Barra { id: string; rotulo: string; valor: string; detalhe: string; largura: number; destaque: boolean }
+
+export interface LinhaVeiculo {
+  id: string; versao: string; ano: string; km: string; combustivel: string; caixa: string;
+  preco: string; baixou: string | null; dias: string; fonte: string; url: string | null;
+}
+export interface VistaTabela { linhas: LinhaVeiculo[]; resumo: string; pagina: number; paginas: number }
+
+export type Tom = "bom" | "atencao" | "mau";
+export interface VistaResposta {
+  rotulo: string; valor: string;
+  veredicto: { tom: Tom; mensagem: string } | null;
+  ganho: { rotulo: string; valor: string } | null;
+  stand: string | null;
+  contas: { rotulo: string; valor: string; resultado: boolean }[];
+  avisos: string[];
+}
+export interface Opcao<T extends string = string> { valor: T; rotulo: string }
+export interface CampoFormulario { id: string; rotulo: string; valor: string; mascara: Mascara; ajuda?: string; erro?: string; autoComplete?: string }
+export interface CampoTexto { id: string; rotulo: string; valor: string; tipo?: "email"; /** Várias linhas, para um texto mais comprido. */ area?: boolean; ajuda?: string; erro?: string; autoComplete?: string; /** As opções que batem certo com o que já se escreveu, pela ordem em que aparecem. */ sugestoes?: string[] }
+export interface CampoEscolha { id: string; rotulo: string; valor: string; opcoes: Opcao[]; desativado?: boolean; erro?: string }
+
+export interface ColunaComparacao { id: string; nome: string; detalhe: string; preco: string; anuncios: string; /** Em que é que este ganha aos outros. */ selos: string[] }
+export interface VistaComparacao {
+  /** A diferença de preço numa frase. Só com pelo menos dois preços. */
+  frase: string | null;
+  colunas: ColunaComparacao[];
+  linhas: { rotulo: string; valores: { texto: string; selo?: string }[] }[];
+  graficos: { id: string; titulo: string; barras: Barra[] }[];
+  avisos: string[];
+}

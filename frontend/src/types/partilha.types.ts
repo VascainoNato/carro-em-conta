@@ -1,0 +1,21 @@
+import type { Avaliacao, EntradaAvaliacao, VistaAvaliacao } from "./avaliacao.types";
+import type { VistaComparacao } from "./ecra.types";
+import type { Filtro, ModeloComparado } from "./mercado.types";
+import type { EntradaSimulacao, Simulacao } from "./simulacao.types";
+
+/** As contas do negócio. Sem mediana, usam o preço do mercado. */
+export type ContasPartilha = Omit<EntradaSimulacao, "mediana"> & { mediana: number | null };
+
+/** O que a pessoa escreveu. O servidor refaz as contas: nunca se aceita um resultado vindo do navegador. */
+export type PedidoPartilha = { /** Uma consulta já feita: usam-se os preços desse dia. */ consulta?: string } & (
+  | { tipo: "avaliacao"; entrada: EntradaAvaliacao; contas: ContasPartilha | null }
+  | { tipo: "comparacao"; modelos: Filtro[] });
+export type ResultadoPartilha =
+  | { tipo: "avaliacao"; avaliacao: Avaliacao; simulacao: Simulacao | null }
+  | { tipo: "comparacao"; modelos: ModeloComparado[] };
+
+/** Um resultado guardado, tal como estava no dia em que foi partilhado. */
+export interface Partilha { codigo: string; criadaEm: string; /** O dia dos preços, quando não é o da partilha. */ precosDe?: string; expiraEm: string; /** O stand de quem partilhou. */ autor: string | null; pedido: PedidoPartilha; resultado: ResultadoPartilha }
+
+export type VistaPartilha = { titulo: string; carro: string } & ({ tipo: "avaliacao"; vista: VistaAvaliacao } | { tipo: "comparacao"; vista: VistaComparacao });
+export type ModoPartilha = "tudo" | "mercado";
