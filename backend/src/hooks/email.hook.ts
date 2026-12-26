@@ -1,5 +1,6 @@
 import { CODIGO_MINUTOS } from '../config/conta.ts';
 import type { Email } from '../types/email.types.ts';
+import type { Relatorio } from '../types/relatorio.types.ts';
 import type { Comparacao, PedidoRecuperacao } from '../types/recuperacao.types.ts';
 import { MOTIVOS } from './recuperacao.hook.ts';
 
@@ -130,4 +131,14 @@ export const emailAvisoRecuperacao = (): Email => montarEmail({
   intro: 'Recebemos um pedido para passar a sua conta do QuantoCusta para outro email.',
   notas: ['Nada mudou na sua conta. O pedido vai ser visto por uma pessoa antes de qualquer decisão.', 'Se foi você, não precisa de fazer nada. A resposta vai para o email novo que indicou.', 'Nunca partilhe os códigos que recebe neste email.'],
   motivo: 'Recebeu este email porque este endereço tem uma conta no QuantoCusta.',
+});
+
+/** Segue com o PDF da consulta em anexo. Os valores ficam só no PDF. */
+export const emailRelatorio = ({ titulo, carro }: Pick<Relatorio, 'titulo' | 'carro'>): Email => montarEmail({
+  assunto: `${titulo}: ${carro}`,
+  previa: 'O resultado da sua consulta segue em PDF.',
+  titulo: 'O resultado da sua consulta',
+  intro: `${titulo}: ${carro}. Segue em anexo, em PDF.`,
+  notas: ['Os preços são os do momento da consulta. É uma comparação com carros à venda, não uma recomendação.', 'A consulta também fica guardada no painel da sua conta.'],
+  motivo: 'Recebeu este email porque fez uma consulta com a sua conta do QuantoCusta.',
 });

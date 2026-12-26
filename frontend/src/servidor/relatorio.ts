@@ -73,19 +73,26 @@ export async function lerPartilha(codigo: string): Promise<Partilha | null> {
   return null;
 }
 
-export type PedidoRelatorio = { pedido: PedidoPartilha } | { codigo: string };
+export type PedidoRelatorio = { pedido: PedidoPartilha } | { codigo: string } | { consulta: string };
+
+/** O que a pessoa pediu numa consulta já feita, tal como ficou guardado. */
+async function pedidoDe(consulta: string, cookie: string | null): Promise<PedidoPartilha> {
+  const c = await pedir<Consulta>(`/conta/consultas/${encodeURIComponent(consulta)}`, undefined, cookie ?? undefined);
+  if (c.tipo === "comparacao") return { tipo: c.tipo, consulta, modelos: c.modelos };
+  return { tipo: "avaliacao", consulta, entrada: c.entrada, contas: c.contas && (c.tipo === "calculadora" ? c.contas : { perfil: "lojista", ...c.contas, mediana: null }) };
+}
 
 /** Desenha o relatório, guarda-o e devolve-o. O mesmo resultado, no mesmo dia, usa o ficheiro que já existe. */
-export async function criarRelatorio(r: PedidoRelatorio, cookie: string | null): Promise<{ nome: string; dados: Buffer }> {
+export async function criarRelatorio(r: PedidoRelatorio, cookie: string | null): Promise<{ nome: string; titulo: string; carro: string; dados: Buffer }> {
   const partilha = "codigo" in r ? await lerPartilha(r.codigo) : null;
   if ("codigo" in r && !partilha) throw new ErroHttp("NAO_ENCONTRADO", "Este link já não existe.");
-  const [{ pedido, resultado, precosDe }, autor] = partilha ? [partilha, partilha.autor] : await Promise.all([calcular((r as { pedido: PedidoPartilha }).pedido, cookie), nomeDe(cookie)]);
+  const [{ pedido, resultado, precosDe }, autor] = partilha ? [partilha, partilha.autor] : await Promise.all([calcular("consulta" in r ? await pedidoDe(r.consulta, cookie) : (r as { pedido: PedidoPartilha }).pedido, cookie), nomeDe(cookie)]);
   const vista = montarPartilha(pedido, resultado), data = precosDe ?? partilha?.criadaEm ?? new Date().toISOString();
   const marca = createHash("sha256").update(JSON.stringify([VERSAO, pedido, resultado, autor, data.slice(0, 10)])).digest("hex").slice(0, 32);
-  const nome = nomeFicheiro(vista), ficheiro = `${nome}-${marca}.pdf`;
+  const { titulo, carro } = vista, nome = nomeFicheiro(vista), ficheiro = `${nome}-${marca}.pdf`;
   const existente = await ler(ficheiro);
-  if (existente) return { nome: `${nome}.pdf`, dados: existente };
+  if (existente) return { nome: `${nome}.pdf`, titulo, carro, dados: existente };
   const dados = await desenharPdf(vista, autor, data);
   await guardar(ficheiro, dados);
-  return { nome: `${nome}.pdf`, dados };
+  return { nome: `${nome}.pdf`, titulo, carro, dados };
 }

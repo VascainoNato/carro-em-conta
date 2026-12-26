@@ -10,9 +10,12 @@ export const PAUSA_ERROS = 10;
 export const PAUSA_JANELA_MINUTOS = 60;
 export const PAUSA_MINUTOS = 15;
 export const SESSAO_DIAS = 30;
-/** O histórico guarda as mais recentes, e nenhuma com mais do que estes meses. O site e a política de privacidade dizem os mesmos números. */
-export const CONSULTAS_POR_CONTA = 50;
-export const CONSULTAS_MESES = 12;
+/** Segundos sem mexer na calculadora até se enviar o PDF das contas por email. */
+export const CALCULADORA_PAUSA = 30;
+/** Se o envio do PDF falhar, quantos segundos esperar antes de cada nova tentativa. */
+export const RELATORIO_REPETIR = [30, 120, 600];
+/** PDF enviados por conta e por hora, para um programa com sessão não gastar o serviço de email. */
+export const RELATORIOS_POR_HORA = 60;
 /** Data da versão dos termos que a pessoa aceita. Mudar quando os termos do site mudarem. */
 export const TERMOS_VERSAO = '2026-12-25';
 /** Pedidos por hora de cada IP, quando o proxy o indica. */

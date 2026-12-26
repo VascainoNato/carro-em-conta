@@ -100,7 +100,6 @@ export function HistoricoConsultas({ resumido }: { resumido?: boolean }) {
             <ul key={filtro} className="painel-lista divide-y">{linhas.map((c, i) => <Linha key={c.id} consulta={c} n={i} sai={aSair === c.id} apagar={() => apagar(c.id)} />)}</ul>
           </div>
           {!resumido && porVer > 0 && <Button variant="outline" className="mt-4 h-12 w-full text-base" onClick={verTodas}><History aria-hidden />{porVer === 1 ? "Ver mais 1" : `Ver mais ${porVer}`}</Button>}
-          {!resumido && <p className="mt-4 text-sm text-muted-foreground">Guardamos as últimas 50 consultas, até 12 meses. Só você as vê.</p>}
         </>
       )}
 

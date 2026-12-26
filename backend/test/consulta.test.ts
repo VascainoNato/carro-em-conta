@@ -6,6 +6,9 @@ import { criarApp } from '../src/app.ts';
 import { carregarConcelhos } from '../src/coletor/concelhos.ts';
 import { hashToken } from '../src/hooks/conta.hook.ts';
 import { limparExpirados } from '../src/services/sessao.service.ts';
+import { criarEnvios } from '../src/services/envio.service.ts';
+import type { Correio } from '../src/types/email.types.ts';
+import type { Relatorios } from '../src/types/relatorio.types.ts';
 import { bd } from './apoio/bd.ts';
 
 const servidores: Server[] = [];
@@ -22,13 +25,14 @@ async function montar() {
     select f.id, 'a' || i, 'https://x.pt/' || i, 'Renault Clio', 'Renault', 'clio', 2018, 80000 + i * 100, 10000 + i * 100, 10000 + i * 100, 'ativo', now(), now(), now() from fonte f, generate_series(0, 9) i`);
   for (const n of ['ana', 'rui']) await db.query(`with c as (insert into conta (email, nome, rua, codigo_postal, localidade, concelho_codigo, termos_versao, termos_aceites_em)
     values ($1, 'Nome', 'Rua', '4050-262', 'Porto', '1312', '1', now()) returning id) insert into sessao (token_hash, conta_id, expira_em) select $2, id, now() + interval '1 day' from c`, [`${n}@exemplo.pt`, hashToken(n)]);
-  const s = criarApp(db, 'real', { correio: { enviar: async () => {} }, moradas: { procurar: async () => null }, segredo: 's'.repeat(32), recuperacaoPara: 'e@exemplo.pt', cookieSeguro: false, proxyIndicaIp: false }).listen(0);
+  const emails: Parameters<Correio['enviar']>[0][] = [], relatorios: Relatorios = { criar: async (id, token) => ({ nome: 'carro.pdf', titulo: 'O preço deste carro', carro: `Clio ${token}`, dados: Buffer.from(id) }) };
+  const s = criarApp(db, 'real', { correio: { enviar: async m => { emails.push(m); } }, moradas: { procurar: async () => null }, relatorios, segredo: 's'.repeat(32), recuperacaoPara: 'e@exemplo.pt', cookieSeguro: false, proxyIndicaIp: false }).listen(0);
   servidores.push(s); await new Promise(r => s.once('listening', r));
   const pedir = async (quem: string, metodo: string, corpo?: unknown, id = '') => {
     const r = await fetch(`http://127.0.0.1:${(s.address() as AddressInfo).port}/api/conta/consultas${id && `/${id}`}`, { method: metodo, headers: { cookie: `sessao=${quem}`, 'content-type': 'application/json' }, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
     return { estado: r.status, cache: r.headers.get('cache-control'), ...await r.json() as any };
   };
-  return { db, pedir };
+  return { db, pedir, emails };
 }
 
 test('consultas: só com sessão, e nunca em cache', async () => {
@@ -55,7 +59,7 @@ test('sem carros parecidos não inventa preço', async () => {
   const { dados } = await pedir('ana', 'POST', { entrada: { ...entrada, modelo: 'outro' }, contas });
   assert.deepEqual([dados.mercado, dados.valor, dados.veredicto], [null, null, null]);
 });
-test('repetir atualiza a mesma linha e passa-a para cima', async () => {
+test('repetir no mesmo dia atualiza a mesma linha e passa-a para cima', async () => {
   const { db, pedir } = await montar();
   const a = await pedir('ana', 'POST', { entrada }), b = await pedir('ana', 'POST', { entrada: { ...entrada, km: 90000 } });
   await db.query('update anuncio set preco_atual = preco_atual - 2000');
@@ -72,12 +76,19 @@ test('cada um só vê e apaga as suas', async () => {
   await pedir('ana', 'POST', { entrada }); await pedir('ana', 'DELETE');
   assert.equal((await pedir('ana', 'GET')).dados.length, 0); assert.equal((await pedir('rui', 'GET')).dados.length, 1);
 });
-test('ficam as 50 mais recentes, até 12 meses, e saem com a conta', async () => {
+test('ficam todas, sem limite de número nem de tempo, e saem com a conta', async () => {
   const { db, pedir } = await montar(), quantas = async () => (await db.query('select count(*)::int n from consulta')).rows[0].n;
-  await db.query(`insert into consulta (conta_id, pedido, resultado, chave, feita_em) select id, jsonb_build_object('n', i), '{}', i::text, now() - make_interval(days => i) from conta, generate_series(1, 55) i where email = 'ana@exemplo.pt'`);
-  await pedir('ana', 'POST', { entrada }); assert.equal(await quantas(), 50);
-  await db.query(`update consulta set feita_em = now() - interval '13 months' where pedido ? 'n'`); await limparExpirados(db); assert.equal(await quantas(), 1);
+  await db.query(`insert into consulta (conta_id, pedido, resultado, chave, feita_em) select id, jsonb_build_object('n', i), '{}', i::text, now() - make_interval(months => i) from conta, generate_series(1, 80) i where email = 'ana@exemplo.pt'`);
+  await pedir('ana', 'POST', { entrada }); await limparExpirados(db);
+  assert.equal(await quantas(), 81); assert.equal((await pedir('ana', 'GET')).dados.length, 81);
   await db.query('delete from conta'); assert.equal(await quantas(), 0);
+});
+test('repetir noutro dia cria outra, e a de antes fica com o que se viu', async () => {
+  const { db, pedir } = await montar(), a = (await pedir('ana', 'POST', { entrada })).dados;
+  await db.query(`update consulta set feita_em = feita_em - interval '1 day', chave = split_part(chave, ':', 1) || ':2020-01-01'`);
+  await db.query('update anuncio set preco_atual = preco_atual - 2000');
+  const b = (await pedir('ana', 'POST', { entrada })).dados;
+  assert.notEqual(b.id, a.id); assert.deepEqual((await pedir('ana', 'GET')).dados.map((c: any) => c.mercado), [8450, 10450]);
 });
 test('a calculadora guarda uma linha por carro, com as últimas contas', async () => {
   const { pedir } = await montar(), calculo = { perfil: 'particular', operacao: 'comprar', objetivo: 500, reparacao: 0, preco: null, iva: true, desconto: 0.05, mediana: null };
@@ -106,12 +117,10 @@ test('a comparação guarda o preço de cada modelo, pela ordem pedida', async (
   assert.equal((await pedir('ana', 'POST', { tipo: 'comparacao', modelos: [clio, clio, clio, clio] })).estado, 400);
   assert.equal((await pedir('ana', 'POST', { tipo: 'outra' })).erro.codigo, 'PEDIDO_INVALIDO');
 });
-test('uma consulta guardada antes de haver tipos continua a ser a mesma', async () => {
+test('uma consulta guardada antes de haver tipos continua na lista', async () => {
   const { db, pedir } = await montar();
-  const { dados } = await pedir('ana', 'POST', { entrada });
-  await db.query(`update consulta set pedido = pedido - 'tipo', chave = md5((pedido - 'tipo')::text)`);
+  await pedir('ana', 'POST', { entrada }); await db.query(`update consulta set pedido = pedido - 'tipo'`);
   assert.equal((await pedir('ana', 'GET')).dados[0].tipo, 'avaliacao');
-  await pedir('ana', 'POST', { tipo: 'avaliacao', entrada }); assert.deepEqual((await pedir('ana', 'GET')).dados.map((c: any) => c.id), [dados.id]);
 });
 test('abrir uma consulta dá o resultado inteiro, como estava nesse dia', async () => {
   const { db, pedir } = await montar();
@@ -132,4 +141,39 @@ test('ninguém abre a consulta de outra pessoa, e uma antiga diz que não tem o 
   assert.equal((await pedir('rui', 'GET', undefined, id)).erro.codigo, 'NAO_ENCONTRADO'); assert.equal((await pedir('ninguem', 'GET', undefined, id)).erro.codigo, 'SEM_SESSAO');
   assert.equal((await pedir('ana', 'GET', undefined, 'abc')).estado, 400);
   await db.query('update consulta set visto = null'); assert.equal((await pedir('ana', 'GET', undefined, id)).dados.visto, null);
+});
+
+const ms = (n: number) => new Promise(r => setTimeout(r, n));
+test('cada consulta envia o PDF para o email da conta, e abri-la outra vez não', async () => {
+  const { pedir, emails } = await montar();
+  const a = (await pedir('ana', 'POST', { entrada, email: 'outra@exemplo.pt' })).dados;
+  const b = (await pedir('rui', 'POST', { tipo: 'comparacao', modelos: [{ marca: 'Renault', modelo: 'clio' }, { marca: 'Fiat', modelo: '500' }] })).dados;
+  await pedir('ana', 'GET', undefined, a.id); await ms(50);
+  assert.deepEqual(emails.map(m => [m.para, m.assunto, m.anexos?.[0]?.nome, m.anexos?.[0]?.dados.toString()]), [['ana@exemplo.pt', 'O preço deste carro: Clio ana', 'carro.pdf', a.id], ['rui@exemplo.pt', 'O preço deste carro: Clio rui', 'carro.pdf', b.id]]);
+  assert.equal((await pedir('ana', 'POST', { entrada: { ...entrada, ano: 'x' } })).estado, 400); await pedir('ninguem', 'POST', { entrada }); await ms(50);
+  assert.equal(emails.length, 2);
+  await pedir('ana', 'POST', { entrada }); await ms(50); assert.equal(emails.length, 3);
+});
+function envios(falhas: object[] = [], existe = true) {
+  const enviados: string[] = [];
+  const e = criarEnvios({ pausa: 0.05, repetir: [0.02, 0.02], correio: { enviar: async m => { const f = falhas.shift(); if (f) throw f; enviados.push(m.para); } }, relatorios: { criar: async () => existe ? { nome: 'x.pdf', titulo: 't', carro: 'c', dados: Buffer.from('') } : null } });
+  return { enviados, pedir: (id: string, tipo: 'avaliacao' | 'calculadora') => e.pedir({ id, tipo }, { id: 'conta', email: 'ana@exemplo.pt' } as Parameters<typeof e.pedir>[1], 't') };
+}
+test('a calculadora espera que a pessoa pare e envia um só PDF', async () => {
+  const { enviados, pedir } = envios();
+  for (let i = 0; i < 4; i++) { pedir('a', 'calculadora'); await ms(10); }
+  assert.equal(enviados.length, 0); await ms(120); assert.equal(enviados.length, 1);
+});
+test('uma falha passageira repete-se; um endereço recusado ou uma consulta apagada não', async t => {
+  t.mock.method(console, 'error', () => {});
+  const passa = envios([{ code: 'ETIMEDOUT' }, { code: 'ETIMEDOUT' }]); passa.pedir('a', 'avaliacao');
+  const sempre = envios([1, 2, 3, 4].map(() => ({ code: 'ETIMEDOUT' }))); sempre.pedir('a', 'avaliacao');
+  const recusa = envios([{ code: 'EENVELOPE', responseCode: 550 }]); recusa.pedir('a', 'avaliacao');
+  const apagada = envios([], false); apagada.pedir('a', 'avaliacao');
+  await ms(200); assert.deepEqual([passa, sempre, recusa, apagada].map(x => x.enviados.length), [1, 0, 0, 0]);
+});
+test('há um limite de PDF por hora para cada conta', async t => {
+  t.mock.method(console, 'error', () => {});
+  const { enviados, pedir } = envios(); for (let i = 0; i < 65; i++) pedir(`c${i}`, 'avaliacao');
+  await ms(100); assert.equal(enviados.length, 60);
 });

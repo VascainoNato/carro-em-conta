@@ -1,4 +1,4 @@
-import { CONSULTAS_POR_CONTA } from '../config/conta.ts';
+import { hoje } from '../config/datas.ts';
 import { DESCONTO_PADRAO } from '../config/regras.ts';
 import { ErroApi } from '../middlewares/erroApi.ts';
 import { apagarConsultas, guardarConsulta, listarConsultas, obterConsulta } from '../models/consulta.model.ts';
@@ -41,7 +41,7 @@ async function calcular(db: Db, p: PedidoConsulta): Promise<{ resultado: Resulta
 
 export async function guardar(db: Db, contaId: string, p: PedidoConsulta): Promise<Consulta> {
   const { resultado, visto } = await calcular(db, p);
-  return guardarConsulta(db, contaId, p, resultado, visto, CONSULTAS_POR_CONTA);
+  return guardarConsulta(db, contaId, p, resultado, visto, hoje());
 }
 export async function abrir(db: Db, contaId: string, id: string): Promise<ConsultaVista> {
   const c = await obterConsulta(db, contaId, id);

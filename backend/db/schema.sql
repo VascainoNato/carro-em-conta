@@ -134,7 +134,7 @@ create table if not exists consulta (        -- histórico de quem tem conta; ap
   resultado jsonb not null,                  -- o que o site respondeu nesse dia
   feita_em timestamptz not null default now()
 );
--- O que torna uma consulta igual a outra: repetir atualiza a linha. Na calculadora é só o carro (ver consulta.model.ts).
+-- O que torna uma consulta igual a outra: repetir no mesmo dia atualiza a linha. Na calculadora é só o carro (ver consulta.model.ts).
 -- O resultado inteiro, como se viu nesse dia: preços, gráficos e carros. A null nas consultas de antes de existir.
 alter table consulta add column if not exists visto jsonb;
 alter table consulta add column if not exists chave text;

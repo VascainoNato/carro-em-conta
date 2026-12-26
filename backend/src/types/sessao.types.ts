@@ -1,11 +1,13 @@
 import type { Db } from './db.types.ts';
 import type { Correio } from './email.types.ts';
 import type { Moradas } from './morada.types.ts';
+import type { Relatorios } from './relatorio.types.ts';
 
 /** O que as rotas de conta precisam. Vem de fora, para os testes usarem um correio falso. */
 export interface Contas {
   correio: Correio;
   moradas: Moradas;
+  relatorios: Relatorios;
   segredo: string;
   /** Quem recebe os pedidos de recuperação de conta. */
   recuperacaoPara: string;

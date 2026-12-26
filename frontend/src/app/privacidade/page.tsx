@@ -9,14 +9,15 @@ const SECCOES: Seccao[] = [
   { id: "resumo", titulo: "Em resumo", paragrafos: [], pontos: [
     "Pode usar o site sem criar conta. Se criar, guardamos o nome, o email e a morada; nas contas de profissional, também o nome e o NIF do stand.",
     "Não pedimos o telefone nem a matrícula, e não usamos publicidade nem ferramentas que sigam a sua navegação.",
-    "Sem conta aberta, os dados do carro servem só para calcular o resultado e não ficam guardados. Com ela, ficam no seu histórico, que pode apagar. Se descarregar o PDF ou partilhar o resultado, guardamos uma cópia.",
+    "Sem conta aberta, os dados do carro servem só para calcular o resultado e não ficam guardados. Com ela, ficam no seu histórico, que pode apagar. Enviamos também o resultado, em PDF, para o email da conta. Do PDF e dos links partilhados guardamos uma cópia.",
   ] },
   { id: "carro", titulo: "Dados do carro que escreve", paragrafos: [
     "A marca, o modelo, o ano, os quilómetros e os valores que escrever são enviados para o nosso servidor, que faz as contas e devolve o resultado. Sem conta aberta, não os guardamos na base de dados.",
-    "Com a conta aberta, guardamos cada consulta (compra, venda, comparação ou contas da calculadora) e o resultado, para os ver no seu painel. Ficam as últimas 50, até 12 meses. Pode apagar uma ou todas no painel, e apagam-se também com a conta.",
+    "Com a conta aberta, guardamos cada consulta (compra, venda, comparação ou contas da calculadora) e o resultado, para os ver no seu painel. Ficam guardadas até as apagar. Pode apagar uma ou todas no painel, e apagam-se também com a conta.",
+    "Enviamos também cada resultado, em PDF, para o email da sua conta. Esse email fica na sua caixa de correio, mesmo que apague a consulta no painel.",
   ] },
   { id: "partilha", titulo: "PDF e links partilhados", paragrafos: [
-    "Quando descarrega um resultado em PDF, guardamos uma cópia do ficheiro. Leva os dados do carro, os valores que escreveu e, com a conta aberta, o seu primeiro nome ou o nome do stand.",
+    "Quando descarrega um resultado em PDF, ou quando o enviamos para o email da sua conta, guardamos uma cópia do ficheiro. Leva os dados do carro, os valores que escreveu e, com a conta aberta, o seu primeiro nome ou o nome do stand.",
     "Quando partilha um resultado, guardamos esses mesmos dados para a página do link, que funciona durante 90 dias. Quem tiver o link pode ver a página. Pode escolher partilhar só o preço do mercado, sem os seus valores.",
   ] },
   { id: "conta", titulo: "Conta e entrada no site", paragrafos: [

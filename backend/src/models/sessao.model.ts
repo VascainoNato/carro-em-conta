@@ -37,8 +37,7 @@ export async function apagarSessao(db: Db, tokenHash: string) {
 }
 
 /** As entradas ficam um dia, sem os dados do registo, porque o limite diário as conta. */
-export async function apagarExpirados(db: Db, mesesDeConsultas: number) {
-  await db.query('delete from consulta where feita_em < now() - make_interval(months => $1::int)', [mesesDeConsultas]);
+export async function apagarExpirados(db: Db) {
   await db.query('update entrada set dados = null where dados is not null and expira_em <= now()');
   await db.query(`delete from entrada where criada_em < now() - interval '1 day'`);
   await db.query(`delete from pausa where cardinality(falhas) = 0 or coalesce(ate, falhas[cardinality(falhas)]) < now() - interval '1 day'`);

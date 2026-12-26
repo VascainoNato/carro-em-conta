@@ -32,7 +32,7 @@ As respostas têm o formato habitual: `{ sucesso, dados }` ou `{ sucesso, erro }
 | `PUT /api/conta/tipo` | `{ tipo: "particular" }` ou `{ tipo: "lojista", nomeStand, nif }` | `Conta` |
 | `GET /api/conta/consultas` | | `Consulta[]`, da mais recente para a mais antiga |
 | `GET /api/conta/consultas/:id` | | `Consulta & { visto }`: o resultado inteiro, como se viu nesse dia. `NAO_ENCONTRADO` se não existir ou for de outra conta |
-| `POST /api/conta/consultas` | `PedidoConsulta`, conforme o `tipo` (ver abaixo) | `Consulta` |
+| `POST /api/conta/consultas` | `PedidoConsulta`, conforme o `tipo` (ver abaixo) | `Consulta`. Envia também o PDF para o email da conta |
 | `DELETE /api/conta/consultas/:id` | | `null`. Sem `id`, apaga o histórico todo |
 | `DELETE /api/conta` | | `null`. Apaga a conta e não tem volta: pedir confirmação |
 
@@ -47,7 +47,7 @@ interface Conta {
 }
 ```
 
-**Histórico de consultas.** Uma só lista para tudo, com `tipo` a dizer o que é. Guarda as 50 mais recentes, até 12 meses. O servidor calcula o resultado; os preços enviados pelo navegador não contam.
+**Histórico de consultas.** Uma só lista para tudo, com `tipo` a dizer o que é. Ficam todas, até a pessoa as apagar. O servidor calcula o resultado; os preços enviados pelo navegador não contam.
 
 ```ts
 type PedidoConsulta = // corpo do POST. Sem "tipo", conta como "avaliacao"
@@ -76,13 +76,19 @@ type Consulta = { id: string; feitaEm: string } & (
 - `comparacao`: `{ modelos }`, a resposta de `/comparacoes`.
 - `null` nas consultas guardadas antes de isto existir.
 
-1 resultado = 1 consulta. Repetir atualiza a linha (o `id` mantém-se) e passa-a para cima. São a mesma consulta:
+1 resultado = 1 consulta. Repetir no mesmo dia atualiza a linha (o `id` mantém-se) e passa-a para cima. Noutro dia cria outra, para não se perder o que se viu antes. São a mesma consulta:
 
 - `avaliacao`: o mesmo pedido, com tudo igual.
 - `calculadora`: o mesmo carro (marca, modelo, ano, km, combustível, caixa). Mudar valores, ou passar de comprar a vender, atualiza as contas. O site pode enviar quando a pessoa para de escrever, sem encher a lista.
 - `comparacao`: os mesmos modelos, por qualquer ordem.
 
 Na `calculadora`, a resposta traz `entrada.preco` a null e `entrada.reparacao` a 0, porque os valores do negócio estão em `contas`, e `entrada.operacao` igual a `contas.operacao`. Na `comparacao` não há `entrada`: o painel tem de olhar para `tipo` antes de a ler, e isso deve ficar feito antes de se começar a enviar este tipo.
+
+**PDF por email.** Cada `POST` envia o PDF do resultado para o email da conta, sem o site pedir nada. O endereço vem sempre da sessão. Abrir uma consulta já feita não envia.
+
+- O PDF é desenhado pelo site: a API pede-o em `SITE_URL/pdf`, com o `id` da consulta e a sessão da pessoa. O site tem de estar ligado.
+- Na `calculadora` segue um só email, 30 segundos depois da última mudança.
+- Se falhar, tenta mais três vezes em cerca de 12 minutos. Até 60 por hora e por conta. Os que estão à espera perdem-se se a API reiniciar, ou se a pessoa sair da conta antes.
 
 `Lagoa` existe duas vezes (Faro e Ilha de São Miguel): mostrar sempre o distrito ao lado do concelho.
 

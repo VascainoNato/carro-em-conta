@@ -21,6 +21,7 @@ async function escutar(app: express.Express) {
   return `http://127.0.0.1:${(s.address() as AddressInfo).port}`;
 }
 
+const relatorios = { criar: async () => null };
 const EMAIL = 'ana@exemplo.pt', EQUIPA = 'equipa@exemplo.pt';
 const morada = { rua: 'Rua das Flores, 10', codigoPostal: '4050-262', localidade: 'Porto', concelho: '1312' };
 const registo = { email: ' Ana@Exemplo.pt ', nome: 'Ana', morada, aceitaTermos: true };
@@ -30,7 +31,7 @@ async function montar({ falha, ...opcoes }: { proxyIndicaIp?: boolean; cookieSeg
   const db = await bd();
   await carregarConcelhos(db);
   const emails: { para: string; responderPara?: string; assunto: string; texto: string; html: string }[] = [];
-  const base = await escutar(criarApp(db, 'real', { correio: { enviar: async m => { if (falha?.(m.para)) throw Object.assign(new Error(`recusado: ${m.para}`), { code: 'EENVELOPE' }); emails.push(m); } }, moradas: { procurar: async () => null }, segredo: 's'.repeat(32), recuperacaoPara: EQUIPA, cookieSeguro: false, proxyIndicaIp: false, ...opcoes }));
+  const base = await escutar(criarApp(db, 'real', { correio: { enviar: async m => { if (falha?.(m.para)) throw Object.assign(new Error(`recusado: ${m.para}`), { code: 'EENVELOPE' }); emails.push(m); } }, moradas: { procurar: async () => null }, relatorios, segredo: 's'.repeat(32), recuperacaoPara: EQUIPA, cookieSeguro: false, proxyIndicaIp: false, ...opcoes }));
   const pedir = async (metodo: string, caminho: string, corpo?: unknown, cookie = '', extra: Record<string, string> = {}) => {
     const r = await fetch(`${base}/api${caminho}`, { method: metodo, headers: { ...(corpo !== undefined && { 'content-type': 'application/json' }), cookie, ...extra }, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
     return { estado: r.status, json: await r.json() as any, cookie: r.headers.get('set-cookie') ?? '', cache: r.headers.get('cache-control') };

@@ -15,9 +15,10 @@ const PEDIDO = z.discriminatedUnion("tipo", [
   z.object({ tipo: z.literal("comparacao"), consulta, modelos: z.array(campos("marca", "modelo", "ano", "combustivel", "caixa")).min(2).max(3) }),
 ]);
 const PARTILHA = z.object({ pedido: PEDIDO });
-const RELATORIO = z.union([z.object({ codigo: z.string().regex(/^[0-9a-f]{32}$/) }), PARTILHA]);
+/** "consulta": é a API que pede, para enviar o PDF por email, com a sessão de quem a fez. */
+const RELATORIO = z.union([z.object({ consulta: z.uuid() }), z.object({ codigo: z.string().regex(/^[0-9a-f]{32}$/) }), PARTILHA]);
 const TAMANHO = 10_000;
-const ESTADOS: Partial<Record<string, number>> = { PEDIDO_INVALIDO: 400, NAO_ENCONTRADO: 404, DEMASIADOS_PEDIDOS: 429, API_INDISPONIVEL: 503, BANCO_INDISPONIVEL: 503 };
+const ESTADOS: Partial<Record<string, number>> = { PEDIDO_INVALIDO: 400, SEM_SESSAO: 401, NAO_ENCONTRADO: 404, DEMASIADOS_PEDIDOS: 429, API_INDISPONIVEL: 503, BANCO_INDISPONIVEL: 503 };
 
 const falha = (estado: number, erro: RespostaErro["erro"]) => Response.json({ sucesso: false, erro }, { status: estado });
 
@@ -43,8 +44,9 @@ const responder = <T>(esquema: z.ZodType, falhou: string, fazer: (pedido: T, coo
 };
 
 export const responderPdf = responder<PedidoRelatorio>(RELATORIO, "Não foi possível criar o PDF.", async (pedido, cookie) => {
-  const { nome, dados } = await criarRelatorio(pedido, cookie);
-  return new Response(new Uint8Array(dados), { headers: { "content-type": "application/pdf", "content-disposition": `attachment; filename="${nome}"`, "cache-control": "private, no-store" } });
+  const { nome, titulo, carro, dados } = await criarRelatorio(pedido, cookie);
+  return new Response(new Uint8Array(dados), { headers: { "content-type": "application/pdf", "content-disposition": `attachment; filename="${nome}"`, "cache-control": "private, no-store",
+    "x-relatorio-nome": nome, "x-relatorio-titulo": encodeURIComponent(titulo), "x-relatorio-carro": encodeURIComponent(carro) } });
 });
 
 export const responderPartilha = responder<{ pedido: PedidoPartilha }>(PARTILHA, "Não foi possível criar o link.", async ({ pedido }, cookie) =>

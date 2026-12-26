@@ -12,8 +12,8 @@ export function criarCorreio(url: string, de: string): Correio {
   // Há quem espere pela resposta no site: sem estes limites, um servidor parado prendia o pedido dois minutos.
   const transporte = createTransport({ url, connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 15_000 });
   return {
-    enviar: async ({ para, responderPara, assunto, texto, html }) => {
-      await transporte.sendMail({ from: de, to: para, replyTo: responderPara, subject: assunto, text: texto, html, attachments: IMAGENS.filter(i => html.includes(`cid:${i.cid}"`)) });
+    enviar: async ({ para, responderPara, assunto, texto, html, anexos = [] }) => {
+      await transporte.sendMail({ from: de, to: para, replyTo: responderPara, subject: assunto, text: texto, html, attachments: [...IMAGENS.filter(i => html.includes(`cid:${i.cid}"`)), ...anexos.map(a => ({ filename: a.nome, contentType: a.tipo, content: a.dados }))] });
     },
   };
 }

@@ -101,6 +101,7 @@ Os sites reais estão bloqueados no banco `carros` até este trabalho estar feit
 - [ ] Dicionário de versões feito com títulos reais
 - [ ] Senha do PostgreSQL, HTTPS, limite de pedidos na API, cópias de segurança e registos
 - [ ] Contas: fornecedor de email em `SMTP_URL`, com domínio próprio, SPF, DKIM e DMARC
+- [ ] Contas: confirmar que o servidor da API chega a `SITE_URL/pdf`, de onde vêm os PDF enviados por email
 - [ ] Contas: `SITE_URL` com https, para o cookie ser `Secure`, e um `CODIGO_SEGREDO` só de produção
 - [ ] Contas: proxy à frente do Next que escreva sempre o `X-Forwarded-For`, e só então `PROXY_INDICA_IP=sim`. Sem isso não há limite de emails por IP
 - [ ] Contas: confirmar com a GEO API PT os limites e o uso comercial, que o site deles não indica, e referi-la na política de privacidade

@@ -13,22 +13,20 @@ export async function obterConsulta(db: Db, contaId: string, id: string): Promis
   return l ? { ...tratar(l), visto: l.visto } : null;
 }
 
-/** O que faz de duas consultas a mesma: 1 resultado, 1 linha. */
+/** O que faz de duas consultas do mesmo dia a mesma: 1 resultado, 1 linha. */
 function identidade(p: PedidoConsulta): unknown {
   // Na calculadora cada valor que muda refaz as contas: conta o carro, e ficam as últimas contas.
   if (p.tipo === 'calculadora') { const { marca, modelo, ano, km, combustivel, caixa } = p.entrada; return { tipo: p.tipo, carro: { marca, modelo, ano, km, combustivel, caixa } }; }
   // Comparar A com B é o mesmo que comparar B com A.
   if (p.tipo === 'comparacao') return { tipo: p.tipo, modelos: p.modelos.map(m => JSON.stringify(m)).sort() };
-  // Sem "tipo", para bater certo com as consultas guardadas antes de ele existir.
   return { entrada: p.entrada, contas: p.contas };
 }
 
-/** Repetir a mesma consulta atualiza a que já existe, em vez de encher a lista. */
-export async function guardarConsulta(db: Db, contaId: string, p: PedidoConsulta, r: ResultadoConsulta, visto: VistoConsulta, maximo: number): Promise<Consulta> {
-  const linha = (await db.query(`insert into consulta (conta_id, pedido, resultado, chave, visto) values ($1, $2::jsonb, $3::jsonb, md5($4::jsonb::text), $5::jsonb)
+/** Ficam todas, até a pessoa as apagar. Repetir a mesma consulta no mesmo dia atualiza a que já existe; noutro dia é outra, para não se perder o que se viu antes. */
+export async function guardarConsulta(db: Db, contaId: string, p: PedidoConsulta, r: ResultadoConsulta, visto: VistoConsulta, dia: string): Promise<Consulta> {
+  const linha = (await db.query(`insert into consulta (conta_id, pedido, resultado, chave, visto) values ($1, $2::jsonb, $3::jsonb, md5($4::jsonb::text) || ':' || $6::text, $5::jsonb)
     on conflict (conta_id, chave) do update set pedido = excluded.pedido, resultado = excluded.resultado, visto = excluded.visto, feita_em = now()
-    returning id, pedido, resultado, feita_em`, [contaId, JSON.stringify(p), JSON.stringify(r), JSON.stringify(identidade(p)), JSON.stringify(visto)])).rows[0];
-  await db.query('delete from consulta where id in (select id from consulta where conta_id = $1 order by feita_em desc offset $2::int)', [contaId, maximo]);
+    returning id, pedido, resultado, feita_em`, [contaId, JSON.stringify(p), JSON.stringify(r), JSON.stringify(identidade(p)), JSON.stringify(visto), dia])).rows[0];
   return tratar(linha);
 }
 

@@ -1,4 +1,4 @@
-import { CODIGO_ESPERA, CODIGO_MINUTOS, CODIGO_TENTATIVAS, CODIGOS_POR_DIA, CODIGOS_POR_HORA, CONSULTAS_MESES, PAUSA_ERROS, PAUSA_JANELA_MINUTOS, PAUSA_MINUTOS, SESSAO_DIAS } from '../config/conta.ts';
+import { CODIGO_ESPERA, CODIGO_MINUTOS, CODIGO_TENTATIVAS, CODIGOS_POR_DIA, CODIGOS_POR_HORA, PAUSA_ERROS, PAUSA_JANELA_MINUTOS, PAUSA_MINUTOS, SESSAO_DIAS } from '../config/conta.ts';
 import { hashCodigo, hashToken, iguais, novoCodigo, novoToken, tratarConta } from '../hooks/conta.hook.ts';
 import { emailCodigo } from '../hooks/email.hook.ts';
 import { demasiadosPedidos, ErroApi } from '../middlewares/erroApi.ts';
@@ -70,4 +70,4 @@ export async function lerSessao(db: Db, token: string): Promise<Conta | null> {
 }
 
 export const sair = (db: Db, token: string) => apagarSessao(db, hashToken(token));
-export const limparExpirados = (db: Db) => apagarExpirados(db, CONSULTAS_MESES);
+export const limparExpirados = (db: Db) => apagarExpirados(db);
