@@ -11,7 +11,7 @@ jest.mock("@/services/conta.service");
 const api = jest.mocked(servico);
 
 const PORTO: Concelho = { codigo: "1312", nome: "Porto", distrito: "Porto" }, LISBOA: Concelho = { codigo: "1106", nome: "Lisboa", distrito: "Lisboa" };
-const ANA: Conta = { id: "ana", email: "ana@exemplo.pt", nome: "Ana Silva", tipo: "particular", stand: null, loja: null, permissoes: ["consultas:proprias", "conta:editar", "conta:tipo"], temSenha: true, criadaEm: "2026-12-26T10:00:00Z", morada: { rua: "Rua das Flores, 10", codigoPostal: "4050-262", localidade: "Porto", concelho: PORTO } };
+const ANA: Conta = { id: "ana", email: "ana@exemplo.pt", nome: "Ana Silva", tipo: "particular", stand: null, loja: null, permissoes: ["consultas:proprias", "conta:editar", "conta:tipo"], criadaEm: "2026-12-26T10:00:00Z", morada: { rua: "Rua das Flores, 10", codigoPostal: "4050-262", localidade: "Porto", concelho: PORTO } };
 const STAND = { nome: "Auto Silva", nif: "501964843", verificado: false };
 const VALORES = { tipo: "particular" as const, nome: "Ana Silva", nomeStand: "", nif: "", rua: "Rua das Flores, 10", codigoPostal: "4050-262", localidade: "Porto", concelho: "Porto (Porto)" };
 

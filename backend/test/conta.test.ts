@@ -4,7 +4,7 @@ import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import express from 'express';
 import { tmpdir } from 'node:os';
-import { criarApp } from '../src/app.ts';
+import { criarApp } from '../src/api.ts';
 import { criarFicheiros } from '../src/ficheiros/disco.ts';
 import { criarCentral } from '../src/tempoReal/central.ts';
 import { carregarConcelhos } from '../src/coletor/concelhos.ts';
@@ -27,7 +27,7 @@ async function escutar(app: express.Express) {
 const relatorios = { criar: async () => null };
 const EMAIL = 'ana@exemplo.pt', EQUIPA = 'equipa@exemplo.pt';
 const morada = { rua: 'Rua das Flores, 10', codigoPostal: '4050-262', localidade: 'Porto', concelho: '1312' };
-const registo = { email: ' Ana@Exemplo.pt ', nome: 'Ana', senha: 'Volante#2026', morada, aceitaTermos: true };
+const registo = { email: ' Ana@Exemplo.pt ', nome: 'Ana', morada, aceitaTermos: true };
 const stand = { tipo: 'lojista', nomeStand: 'Auto Ana', nif: '501 964 843' };
 
 async function montar({ falha, ...opcoes }: { proxyIndicaIp?: boolean; cookieSeguro?: boolean; falha?: (para: string) => boolean } = {}) {
@@ -71,7 +71,7 @@ test('criar conta: só existe depois de confirmar o código', async () => {
   assert.match(r.cookie, /^sessao=[\w-]{43};/); assert.match(r.cookie, /HttpOnly/); assert.match(r.cookie, /SameSite=Lax/); assert.doesNotMatch(r.cookie, /Secure/);
   const { id, criadaEm, ...conta } = r.json.dados;
   assert.ok(id && criadaEm);
-  assert.deepEqual(conta, { email: EMAIL, nome: 'Ana', tipo: 'particular', stand: null, loja: null, permissoes: ['consultas:proprias', 'conta:editar', 'conta:tipo'], temSenha: true, morada: { ...morada, concelho: { codigo: '1312', nome: 'Porto', distrito: 'Porto' } } });
+  assert.deepEqual(conta, { email: EMAIL, nome: 'Ana', tipo: 'particular', stand: null, loja: null, permissoes: ['consultas:proprias', 'conta:editar', 'conta:tipo'], morada: { ...morada, concelho: { codigo: '1312', nome: 'Porto', distrito: 'Porto' } } });
   assert.deepEqual((await m.pedir('GET', '/conta', undefined, r.cookie.split(';')[0])).json.dados, r.json.dados);
   // Nem o código nem o token ficam no banco, e os dados do registo saem do pedido.
   const guardado = JSON.stringify([(await m.db.query('select * from entrada')).rows, (await m.db.query('select * from sessao')).rows]);

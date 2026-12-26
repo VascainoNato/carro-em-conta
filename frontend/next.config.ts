@@ -23,7 +23,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   // O navegador fala só com o Next, que encaminha para a API. Assim não é preciso CORS.
-  rewrites: async () => [{ source: "/api/:caminho*", destination: `${API_URL}/api/:caminho*` }],
+  // Na Vercel é o vercel.json que o faz: isto fica decidido no build, quando o API_URL ainda não existe.
+  rewrites: async () => process.env.VERCEL ? [] : [{ source: "/api/:caminho*", destination: `${API_URL}/api/:caminho*` }],
   turbopack: {
     rules: {
       "*.css": {

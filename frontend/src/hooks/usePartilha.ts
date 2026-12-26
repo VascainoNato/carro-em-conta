@@ -2,24 +2,18 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { descarregar } from "@/lib/descarregar";
 import { formatarData } from "@/lib/formatar";
 import { semContas, textoPartilha } from "@/lib/vistaPartilha";
 import { marcarPartilhada } from "@/services/consulta.service";
 import { criarPartilha, criarPdf } from "@/services/partilha.service";
 import type { Consulta } from "@/types/consulta.types";
 import type { Opcao } from "@/types/ecra.types";
-import type { ModoPartilha, PedidoPartilha } from "@/types/partilha.types";
+import type { CorpoPdf, ModoPartilha, PedidoPartilha } from "@/types/partilha.types";
 
 export const MODOS: Opcao<ModoPartilha>[] = [{ valor: "tudo", rotulo: "Tudo" }, { valor: "mercado", rotulo: "Só o preço do mercado" }];
 
-/** Entrega o ficheiro ao navegador, que o guarda na pasta das transferências. */
-function descarregar({ nome, ficheiro }: { nome: string; ficheiro: Blob }) {
-  const url = URL.createObjectURL(ficheiro), a = document.createElement("a");
-  a.href = url; a.download = nome; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
-
-export function usePdf(corpo: { pedido: PedidoPartilha } | { codigo: string }) {
+export function usePdf(corpo: CorpoPdf) {
   const { mutate, isPending, error, reset } = useMutation({ mutationFn: criarPdf, onSuccess: descarregar, meta: { discreto: true } });
   useEffect(() => () => reset(), [reset]);
   return { descarregar: () => mutate(corpo), aPreparar: isPending, erro: error?.message ?? null };
@@ -55,11 +49,11 @@ export function usePartilha(completo: PedidoPartilha, consulta: string | null = 
     link: url && data ? {
       url, validade: `O link funciona até ${formatarData(data.expiraEm.slice(0, 10))}.`,
       whatsapp: `https://wa.me/?text=${mensagem}`,
-      email: `mailto:?subject=${encodeURIComponent(`${texto} | CarroEmConta`)}&body=${mensagem}`,
+      email: `mailto:?subject=${encodeURIComponent(`${texto} | TabelAuto`)}&body=${mensagem}`,
       copiado: copiado === url,
       copiar: () => navigator.clipboard?.writeText(url).then(() => setCopiado(url), () => {}),
       // Só existe em telemóveis e em alguns navegadores. Fechar esse menu não é um erro.
-      outras: "share" in navigator ? () => { navigator.share({ title: "CarroEmConta", text: texto, url }).catch(() => {}); } : null,
+      outras: "share" in navigator ? () => { navigator.share({ title: "TabelAuto", text: texto, url }).catch(() => {}); } : null,
     } : null,
   };
 }

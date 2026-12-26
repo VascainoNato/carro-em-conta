@@ -16,7 +16,7 @@ export function Rodape() {
       <div className="contentor pt-12 pb-8 lg:pt-16">
         <div className="grid gap-10 lg:grid-cols-[1fr_2.2fr] lg:gap-16">
           <div>
-            <Link href="/" aria-label="CarroEmConta, página inicial" className="foco block w-fit rounded-md text-xl"><Placa /></Link>
+            <Link href="/" aria-label="TabelAuto, página inicial" className="foco block w-fit rounded-md text-xl"><Placa /></Link>
             <p className="mt-4 max-w-xs">Saiba quanto custa um carro usado em Portugal antes de comprar ou vender.</p>
           </div>
           <nav aria-label="Rodapé" className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4">
@@ -30,13 +30,13 @@ export function Rodape() {
         </div>
         <div className="mt-10 border-t border-white/15 pt-6 lg:mt-12">
         <p className="max-w-[95ch]">
-          O CarroEmConta é uma ferramenta de comparação e não faz recomendações. Os preços vêm de anúncios e não são preços de venda. O site não vende carros, não é intermediário e não verifica o histórico do carro. Os resultados são
+          O TabelAuto é uma ferramenta de comparação e não faz recomendações. Os preços vêm de anúncios e não são preços de venda. O site não vende carros, não é intermediário e não verifica o histórico do carro. Os resultados são
           estimativas e não substituem uma inspeção nem aconselhamento fiscal.
         </p>
         </div>
         <div className="mt-4 flex flex-col gap-x-8 md:flex-row md:items-center md:justify-between">
           <ul className="flex flex-wrap gap-x-6">{LEGAL.map((l) => <li key={l.href}><Link href={l.href} className={LIGACAO}>{l.nome}</Link></li>)}</ul>
-          <p className="mt-3 md:mt-0">© 2026 CarroEmConta</p>
+          <p className="mt-3 md:mt-0">© 2026 TabelAuto</p>
         </div>
       </div>
     </footer>

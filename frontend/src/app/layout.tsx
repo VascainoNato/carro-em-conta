@@ -7,8 +7,15 @@ import "./globals.css";
 import { Moldura } from "./moldura";
 import { Providers } from "./providers";
 
+/** O WhatsApp e as redes sociais precisam do endereço completo da imagem (opengraph-image.png). A Vercel diz qual é, mesmo antes de o domínio estar ligado. */
+const SITE = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL ?? "tabelauto.pt"}`;
+
 export const metadata: Metadata = {
-  title: "CarroEmConta | Compare antes de comprar ou vender carro",
+  metadataBase: new URL(SITE),
+  // O título e a descrição são os de cada página.
+  openGraph: { siteName: "TabelAuto", type: "website", locale: "pt_PT" },
+  twitter: { card: "summary_large_image" },
+  title: "TabelAuto | Compare antes de comprar ou vender carro",
   description: "A ferramenta que o ajuda a comprar e a vender carros usados em Portugal: compare com o mercado e veja se o preço é bom, normal ou caro.",
 };
 

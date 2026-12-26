@@ -12,12 +12,12 @@ test("os pacotes do particular dizem o total e quanto fica cada consulta", () =>
 
 test("os planos do profissional mostram o valor por mês e o que se paga de cada vez", () => {
   expect(precos("lojista", "mensal")).toEqual(["29 €/mês | + IVA", "69 €/mês | + IVA", "129 €/mês | + IVA"]);
-  expect(precos("lojista", "semestral")).toEqual(["26 €/mês | 156 € + IVA, de 6 em 6 meses", "62 €/mês | 372 € + IVA, de 6 em 6 meses", "116 €/mês | 696 € + IVA, de 6 em 6 meses"]);
-  expect(precos("lojista", "anual")).toEqual(["24,17 €/mês | 290 € + IVA, por ano", "57,50 €/mês | 690 € + IVA, por ano", "107,50 €/mês | 1.290 € + IVA, por ano"]);
+  expect(precos("lojista", "semestral")).toEqual(["26 €/mês | 156 € + IVA por semestre", "62 €/mês | 372 € + IVA por semestre", "116 €/mês | 696 € + IVA por semestre"]);
+  expect(precos("lojista", "anual")).toEqual(["24,17 €/mês | 290 € + IVA por ano", "57,50 €/mês | 690 € + IVA por ano", "107,50 €/mês | 1.290 € + IVA por ano"]);
 });
 
-test("só o mais caro fica em destaque, e o vendedor extra é só do anual", () => {
+test("só o mais caro fica em destaque, e o vendedor adicional é só do anual", () => {
   for (const perfil of ["particular", "lojista"] as const) expect(montarPlanos(perfil, "mensal").planos.map((p) => Boolean(p.destaque))).toEqual([false, false, true]);
-  expect(montarPlanos("lojista", "anual").planos[1].pontos[0].texto).toBe("5 vendedores + 1 extra");
+  expect(montarPlanos("lojista", "anual").planos[1].pontos[0].texto).toBe("5 vendedores + 1 adicional");
   expect(montarPlanos("lojista", "semestral").planos[1].pontos[0].texto).toBe("5 vendedores");
 });

@@ -1,7 +1,6 @@
 import { CONVITE_DIAS, CONVITE_ESPERA, CONVITES_POR_DIA, PESSOAS_POR_LOJA, TERMOS_VERSAO } from '../config/conta.ts';
 import { hashToken, novoToken } from '../hooks/conta.hook.ts';
 import { emailConvite } from '../hooks/email.hook.ts';
-import { hashSenha } from '../hooks/senha.hook.ts';
 import { demasiadosPedidos, ErroApi } from '../middlewares/erroApi.ts';
 import { listarConsultasLoja } from '../models/consulta.model.ts';
 import { contaPorEmail, inserirVendedor } from '../models/conta.model.ts';
@@ -26,7 +25,7 @@ export async function equipa(db: Db, lojaId: string): Promise<Equipa> {
 /** Convida ou reenvia. O email segue antes da resposta, para o lojista saber se falhou. */
 export async function convidar({ db, correio, siteUrl }: ContextoContas, quem: Conta, email: string): Promise<Convite> {
   const loja = quem.loja!;
-  if (await contaPorEmail(db, email)) throw noEmail('Este email já tem conta no CarroEmConta. Peça à pessoa outro email.');
+  if (await contaPorEmail(db, email)) throw noEmail('Este email já tem conta no TabelAuto. Peça à pessoa outro email.');
   const [{ pessoas, hoje }, espera] = await Promise.all([contarEquipa(db, loja.id), esperaDoConvite(db, loja.id, email, CONVITE_ESPERA)]);
   if (espera) throw demasiadosPedidos('Já enviou um convite para este email.', espera);
   if (hoje >= CONVITES_POR_DIA) throw demasiadosPedidos('Já enviou demasiados convites hoje.', 86_400);
@@ -67,12 +66,12 @@ export async function verConvite(db: Db, token: string): Promise<ConviteAberto> 
   return { loja: c.loja, convidadoPor: c.convidadoPor, email: c.email, expiraEm: c.expiraEm };
 }
 
-/** O link só foi para o email convidado: quem o abre já provou que é dele. Cria a conta com a palavra-passe escolhida e entra logo. */
-export async function aceitar({ db }: ContextoContas, { token, nome, senha, morada }: { token: string; nome: string; senha: string; morada: MoradaEntrada }) {
+/** O link só foi para o email convidado: quem o abre já provou que é dele. Cria a conta de vendedor e entra logo, sem código. */
+export async function aceitar({ db }: ContextoContas, { token, nome, morada }: { token: string; nome: string; morada: MoradaEntrada }) {
   const c = await lerConvite(db, hashToken(token));
   if (!c) throw semConvite();
   await confirmarConcelho(db, morada);
-  const id = await inserirVendedor(db, c.email, { nome, senhaHash: await hashSenha(senha), morada, termosVersao: TERMOS_VERSAO, termosAceitesEm: new Date().toISOString(), conviteId: c.id });
+  const id = await inserirVendedor(db, c.email, { nome, morada, termosVersao: TERMOS_VERSAO, termosAceitesEm: new Date().toISOString(), conviteId: c.id });
   // Entretanto foi cancelado, já foi usado, ou o email ganhou conta.
   if (!id) throw semConvite();
   return abrirSessao(db, id);

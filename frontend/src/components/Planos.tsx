@@ -29,7 +29,7 @@ export function Planos() {
             <div className="mt-6 max-w-md text-foreground"><Seletor nome="perfil-planos" legenda="Tipo de conta" opcoes={PERFIS} valor={perfil} mudar={(p) => { setPerfil(p); setAtual(MAIOR); setMudou(true); }} /></div>
             {perfil === "lojista" && (
               <div className="plano-preco mt-3 max-w-md">
-                <div className="text-foreground"><Seletor nome="ciclo-planos" legenda="De quanto em quanto tempo paga" opcoes={CICLOS} valor={ciclo} mudar={setCiclo} /></div>
+                <div className="text-foreground"><Seletor nome="ciclo-planos" legenda="Periodicidade do pagamento" opcoes={CICLOS} valor={ciclo} mudar={setCiclo} /></div>
                 <p role="status" className="mt-3 min-h-12 font-medium text-balance text-sol">{VANTAGEM[ciclo]}</p>
               </div>
             )}
@@ -47,8 +47,8 @@ export function Planos() {
         <div className={`cartao mt-5 grid gap-6 ${extras ? "lg:grid-cols-[2fr_1fr] lg:gap-10" : ""}`}>
           <div>
             <h3 className="text-xl font-bold tracking-tight">{titulo}</h3>
-            <ul className={`mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2 ${extras ? "" : "lg:grid-cols-3"}`}>
-              {incluem.map((t) => <li key={t} className="flex gap-2.5"><CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-bom" />{t}</li>)}
+            <ul className={`mt-4 -mb-3 gap-x-8 sm:columns-2 ${extras ? "" : "lg:columns-3"}`}>
+              {incluem.map((t) => <li key={t} className="flex break-inside-avoid gap-2.5 pb-3"><CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-bom" />{t}</li>)}
             </ul>
           </div>
           {extras && (

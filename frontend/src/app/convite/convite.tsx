@@ -26,7 +26,7 @@ function Dados({ convite }: { convite: ConviteRegisto & { convidadoPor: string }
     </EcraConta>
   );
   return (
-    <EcraConta cena={cena} fixo titulo={`Entre na loja ${convite.loja}`} voltar="/" texto={<><strong className="font-semibold text-foreground">{convite.convidadoPor}</strong> convidou <strong className="font-semibold wrap-anywhere text-foreground">{email}</strong> como vendedor. Escolha a palavra-passe com que vai entrar.</>}>
+    <EcraConta cena={cena} fixo titulo={`Entre na loja ${convite.loja}`} voltar="/" texto={<><strong className="font-semibold text-foreground">{convite.convidadoPor}</strong> convidou <strong className="font-semibold wrap-anywhere text-foreground">{email}</strong> como vendedor. Preencha os seus dados para abrir a conta. Depois, entra sempre com um código enviado para este email.</>}>
       <p className="mt-5 flex items-start gap-3 rounded-xl border bg-secondary p-4"><Eye aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" /><span>O responsável da loja vê as consultas que fizer com esta conta. Não vê as suas conversas a dois com outros colegas.</span></p>
       <FormularioRegisto key={passo} {...formulario} botao="Continuar" />
     </EcraConta>

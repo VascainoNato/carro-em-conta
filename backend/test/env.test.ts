@@ -9,9 +9,9 @@ import { limitarIp } from '../src/middlewares/limitarIp.ts';
 
 const base = {
   AMBIENTE: 'real', DATABASE_URL: 'postgres://app:app@localhost:5433/carros', SITE_URL: 'http://localhost:3100', SMTP_URL: 'smtp://localhost:1025',
-  CORREIO_DE: 'CarroEmConta <a@exemplo.pt>', RECUPERACAO_PARA: 'a@exemplo.pt', CODIGO_SEGREDO: 's'.repeat(32),
+  CORREIO_DE: 'TabelAuto <a@exemplo.pt>', RECUPERACAO_PARA: 'a@exemplo.pt', CODIGO_SEGREDO: 's'.repeat(32),
 };
-const publico = { ...base, SITE_URL: 'https://carroemconta.pt', DATABASE_URL: 'postgres://app:forte@bd.interno:5432/carros', PROXY_INDICA_IP: 'sim' };
+const publico = { ...base, SITE_URL: 'https://tabelauto.pt', DATABASE_URL: 'postgres://app:forte@bd.interno:5432/carros', PROXY_INDICA_IP: 'sim' };
 
 test('neste computador e em público, a configuração certa arranca', () => {
   assert.equal(lerEnv(base).PROXY_INDICA_IP, 'nao'); assert.equal(lerEnv(publico).SITE_URL, publico.SITE_URL);
@@ -19,7 +19,7 @@ test('neste computador e em público, a configuração certa arranca', () => {
 });
 test('uma configuração insegura não arranca, e o erro nunca mostra o valor', () => {
   const casos: [string, NodeJS.ProcessEnv][] = [
-    ['SITE_URL', { ...publico, SITE_URL: 'http://carroemconta.pt' }],
+    ['SITE_URL', { ...publico, SITE_URL: 'http://tabelauto.pt' }],
     ['SITE_URL', { ...publico, SITE_URL: 'http://localhost.exemplo.pt' }],
     ['PROXY_INDICA_IP', { ...publico, PROXY_INDICA_IP: 'nao' }],
     ['DATABASE_URL', { ...publico, DATABASE_URL: 'postgres://app:app@bd.interno/carros' }],

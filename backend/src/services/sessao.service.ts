@@ -10,10 +10,10 @@ import type { Db } from '../types/db.types.ts';
 import type { ContextoContas } from '../types/sessao.types.ts';
 
 const LIMITES = [{ quantos: 1, segundos: CODIGO_ESPERA }, { quantos: CODIGOS_POR_HORA, segundos: 3600 }, { quantos: CODIGOS_POR_DIA, segundos: 86_400 }];
-export const PAUSA = { maximo: PAUSA_ERROS, janelaMinutos: PAUSA_JANELA_MINUTOS, pausaMinutos: PAUSA_MINUTOS };
+const PAUSA = { maximo: PAUSA_ERROS, janelaMinutos: PAUSA_JANELA_MINUTOS, pausaMinutos: PAUSA_MINUTOS };
 
 const jaPediu = (segundos: number) => demasiadosPedidos('Já pediu um código.', segundos);
-export const emPausa = (segundos: number) => demasiadosPedidos('Houve demasiadas tentativas erradas para este email.', segundos);
+const emPausa = (segundos: number) => demasiadosPedidos('Houve demasiadas tentativas erradas para este email.', segundos);
 const expirado = () => new ErroApi(400, 'CODIGO_EXPIRADO', 'Este código já expirou ou já foi usado. Peça um novo.');
 const esgotado = () => new ErroApi(400, 'CODIGO_ESGOTADO', 'Errou o código demasiadas vezes. Peça um novo.');
 const errado = (restantes: number) => new ErroApi(400, 'CODIGO_INVALIDO', `O código não está certo. ${restantes === 1 ? 'Resta 1 tentativa' : `Restam ${restantes} tentativas`}.`, undefined, { tentativasRestantes: restantes });
@@ -59,16 +59,16 @@ export async function entrar({ db, segredo }: ContextoContas, entradaId: string,
   // O email pode ter ganho conta depois de este código ser pedido.
   const id = !e.dados ? existente : await inserirConta(db, e.email, e.dados);
   if (!id) throw emailUsado();
-  return abrirSessao(db, id, true);
+  return abrirSessao(db, id);
 }
 
-/** Usar só depois de confirmar quem é: com o código, com a palavra-passe ou com o link do convite. */
-export async function abrirSessao(db: Db, id: string, porCodigo = false): Promise<{ token: string; conta: Conta }> {
+/** Usar só depois de confirmar quem é: com o código ou com o link do convite. */
+export async function abrirSessao(db: Db, id: string): Promise<{ token: string; conta: Conta }> {
   const linha = await contaPorId(db, id);
   // Só aqui, com a pessoa já confirmada: antes disso, dizia a qualquer um quem está suspenso.
   if (linha.suspensa_em) throw suspensa(linha.loja_nome);
   const token = novoToken();
-  await inserirSessao(db, hashToken(token), id, SESSAO_DIAS, porCodigo);
+  await inserirSessao(db, hashToken(token), id, SESSAO_DIAS);
   return { token, conta: tratarConta(linha) };
 }
 

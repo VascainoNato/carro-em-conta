@@ -6,7 +6,7 @@ import type { VistaPlano } from "@/lib/planos";
 interface Props { plano: VistaPlano; /** A posição na lista: o carro chega mais longe na estrada em cada plano. */ lugar: number; href: string; botao: string; /** Quando se passa por cima ou se chega com o teclado. */ olhar: () => void }
 const CARROS = ["text-[#e3e9f2]", "text-[#3f7be8]", "text-sol"];
 
-/** Um plano, com o carro a chegar à estrada do topo. O destaque é escuro e segue viagem (ver "plano" em globals.css). */
+/** Um plano, com o carro a chegar à estrada do topo. Cada plano anda mais depressa do que o anterior e o destaque é escuro (ver "plano" em globals.css). */
 export function CartaoPlano({ plano: p, lugar, href, botao, olhar }: Props) {
   const forte = Boolean(p.destaque), suave = forte ? "text-marinho-texto" : "text-muted-foreground";
   return (

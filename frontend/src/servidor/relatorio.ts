@@ -13,14 +13,15 @@ import { criarFila } from "./limites";
 import { limpar } from "./limpeza";
 import { desenharPdf } from "./pdf";
 
-const API = `${process.env.API_URL ?? "http://127.0.0.1:3333"}/api`;
+/** Na Vercel é um binding, declarado em vercel.json. */
+const API = process.env.API_URL ?? "http://127.0.0.1:3333";
 /** Mudar quando o desenho mudar, para não se servirem ficheiros antigos. */
-const VERSAO = 3;
+const VERSAO = 10;
 
 async function pedir<T>(caminho: string, corpo?: unknown, cookie?: string): Promise<T> {
   let r: Resposta<T>;
   try {
-    r = await (await fetch(`${API}${caminho}`, {
+    r = await (await fetch(new URL(`api${caminho}`, API).href, {
       method: corpo ? "POST" : "GET", cache: "no-store", signal: AbortSignal.timeout(15_000),
       headers: { ...(corpo ? { "content-type": "application/json" } : {}), ...(cookie && { cookie }) }, body: corpo ? JSON.stringify(corpo) : undefined,
     })).json();

@@ -14,30 +14,30 @@ import { useRotacao } from "@/hooks/useRotacao";
 import { aparecer } from "@/lib/aparecer";
 import { PERCURSOS } from "@/lib/percurso";
 
-const FRASES = ["Quanto custa, mesmo, um carro usado?", "Quanto vale o carro que quer vender?", "Esse preço é bom ou está caro?", "Até quanto deve pagar por ele?"];
+const FRASES = ["Quanto custa, afinal, um carro usado?", "Quanto vale o carro que quer vender?", "Esse preço é bom ou demasiado alto?", "Até quanto deve pagar por ele?"];
 const METODO = [
-  { titulo: "Diga-nos que carro é", texto: "Marca, modelo, versão, ano e quilómetros.", pontos: ["O combustível e a caixa são opcionais.", "Não precisa de criar conta."] },
-  { titulo: "Procuramos os parecidos", texto: "Só contam carros à venda em Portugal, com ano e quilómetros próximos.", pontos: ["Tiramos os repetidos que reconhecemos.", "Se houver poucos, alargamos a procura."] },
-  { titulo: "Mostramos o preço", texto: "Dizemos se é bom, normal ou caro, e em que anúncios nos baseámos.", pontos: ["Pode ver os carros que usámos.", "Com menos de 3 parecidos, não damos preço."] },
+  { titulo: "Indique o carro", texto: "Marca, modelo, versão, ano e quilómetros.", pontos: ["O combustível e a caixa são opcionais.", "Não precisa de criar conta."] },
+  { titulo: "Procuramos carros semelhantes", texto: "Consideramos apenas carros à venda em Portugal, com ano e quilómetros próximos.", pontos: ["Retiramos os anúncios repetidos que identificamos.", "Se houver poucos, alargamos a pesquisa."] },
+  { titulo: "Apresentamos o preço", texto: "Indicamos se é bom, normal ou caro e em que anúncios nos baseámos.", pontos: ["Pode consultar os carros utilizados.", "Com menos de 3 carros semelhantes, não indicamos preço."] },
 ];
 const DADOS = ["Marca", "Modelo", "Versão", "Ano", "Quilómetros", "Combustível", "Caixa"];
 const ESCALA = {
   baixo: { titulo: "Muito barato", texto: "Pode ser uma boa compra ou esconder um problema. Confirme o estado e os documentos." },
   meio: { titulo: "Preço do mercado", texto: "Metade custa menos, metade custa mais." },
-  alto: { titulo: "Caro", texto: "Há carros parecidos por menos. Negoceie ou procure outro." },
+  alto: { titulo: "Caro", texto: "Há carros semelhantes por menos. Negoceie ou procure outro." },
 };
 const RECEBE = [
-  { titulo: "O preço do mercado", texto: "E a partir de que valor é barato ou caro." },
-  { titulo: "Se o preço é bom", texto: "Bom, normal ou caro, se vai comprar." },
-  { titulo: "Por quanto anunciar", texto: "E quanto pode receber, se vai vender." },
-  { titulo: "As contas do negócio", texto: "Com lucro e IVA, para profissionais." },
-  { titulo: "Um relatório de comparação", texto: "Em breve, para guardar ou mostrar." },
+  { titulo: "O preço do mercado", texto: "E a partir de que valor um carro é barato ou caro." },
+  { titulo: "Se o preço é bom", texto: "Se vai comprar: bom, normal ou caro." },
+  { titulo: "Por quanto anunciar", texto: "E quanto poderá receber pela venda." },
+  { titulo: "As contas do negócio", texto: "Para profissionais, com lucro e IVA." },
+  { titulo: "Um relatório de comparação", texto: "Em PDF, para guardar ou partilhar." },
 ];
 const NAO_FAZEMOS = [
-  { titulo: "Recomendações", texto: "Comparamos. Confirmar e decidir é consigo." },
+  { titulo: "Recomendações", texto: "Comparamos preços. A decisão é sua." },
   { titulo: "Verificar o histórico do carro", texto: "Peça os documentos e uma inspeção." },
   { titulo: "Garantir o valor da venda", texto: "O preço final depende da negociação." },
-  { titulo: "Vender ou intermediar", texto: "O negócio é entre si e a outra pessoa." },
+  { titulo: "Vender carros ou intermediar negócios", texto: "O negócio é entre si e a outra parte." },
   { titulo: "Aconselhamento fiscal", texto: "Confirme o IVA com o seu contabilista." },
 ];
 
@@ -51,7 +51,7 @@ export default function Inicio() {
         <div className="contentor grid items-center gap-10 py-10 md:py-16 lg:grid-cols-2 lg:gap-16 lg:py-24">
           <div>
             <TituloRotativo frases={FRASES} atual={r.atual} anterior={r.anterior} terminar={r.terminar} />
-            <p className="mt-4 max-w-prose text-lg text-marinho-texto md:text-xl">Comparamos com os carros parecidos à venda em Portugal, para comprar sem pagar a mais ou vender pelo preço certo.</p>
+            <p className="mt-4 max-w-prose text-lg text-marinho-texto md:text-xl">Comparamos com carros semelhantes à venda, para que compre sem pagar a mais ou venda pelo preço certo.</p>
             <p className="mt-6 min-h-7 text-marinho-texto">{catalogo && <><strong className="font-heading text-xl font-semibold text-sol">{catalogo.total}</strong> anúncios recolhidos para comparar</>}</p>
           </div>
           <div className="relative z-10 rounded-2xl bg-card p-5 text-foreground md:p-7">
@@ -85,7 +85,7 @@ export default function Inicio() {
 
       <section id="o-que-recebe" ref={aparecer} className="overflow-x-clip pt-14 lg:pt-20">
         <div className="contentor">
-          <h2 className="mb-6 text-2xl font-bold tracking-tight md:mb-8">O que recebe e o que fica do seu lado</h2>
+          <h2 className="mb-6 text-2xl font-bold tracking-tight md:mb-8">O que fazemos e o que fica a seu cargo</h2>
           <div className="grid gap-6 lg:grid-cols-2">
             <QuadroCarro placa="Fazemos"><ListaPontos titulo="Fica a saber" icone={<CircleCheck className="text-bom" />} pontos={RECEBE} /></QuadroCarro>
             <QuadroCarro placa="Não fazemos" avariado><ListaPontos titulo="O que não fazemos" icone={<CircleX className="text-mau" />} pontos={NAO_FAZEMOS} /></QuadroCarro>
@@ -98,7 +98,7 @@ export default function Inicio() {
       {catalogo && (
         <section id="marcas" ref={aparecer} className="contentor scroll-mt-4 overflow-x-clip pt-14 lg:pt-20">
           <h2 className="text-2xl font-bold tracking-tight">Carros que já pode consultar</h2>
-          <p className="mt-1 mb-5 text-muted-foreground">Procure ou escolha a marca, e a garagem abre-se. A lista cresce à medida que recolhemos mais modelos.</p>
+          <p className="mt-1 mb-5 text-muted-foreground">Pesquise ou escolha uma marca para ver os modelos disponíveis. A lista é alargada à medida que recolhemos mais anúncios.</p>
           <ListaMarcas marcas={catalogo.marcas} />
         </section>
       )}

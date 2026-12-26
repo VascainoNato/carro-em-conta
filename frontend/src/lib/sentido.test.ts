@@ -18,5 +18,5 @@ test("o rodapé só aparece na página inicial e nas consultas", () => {
 });
 test("com sessão, as consultas abrem dentro do painel", () => {
   expect(["/painel", "/painel/consultas", "/comprar/particular", "/vender", "/comparar", "/avancado"].every(noPainel)).toBe(true);
-  expect(["/", "/entrar", "/painel/conta", "/painel/conta/senha", "/termos", "/partilha/abc"].some(noPainel)).toBe(false);
+  expect(["/", "/entrar", "/painel/conta", "/termos", "/partilha/abc"].some(noPainel)).toBe(false);
 });

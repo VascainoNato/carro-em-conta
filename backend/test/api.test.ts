@@ -2,7 +2,7 @@ import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { criarApp } from '../src/app.ts';
+import { criarApp } from '../src/api.ts';
 import type { Db } from '../src/types/db.types.ts';
 import { bd } from './apoio/bd.ts';
 

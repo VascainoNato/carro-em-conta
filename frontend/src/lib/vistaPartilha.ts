@@ -30,6 +30,6 @@ export function textoPartilha(p: PedidoPartilha): string {
   return `${p.contas ? "As contas do negócio" : "O preço de mercado"}: ${nomeModelo(p.entrada)} de ${p.entrada.ano}`;
 }
 
-/** "carroemconta-bmw-serie-3-de-2020". Só letras sem acentos, algarismos e hífenes. */
+/** "tabelauto-bmw-serie-3-de-2020". Só letras sem acentos, algarismos e hífenes. */
 export const nomeFicheiro = (v: Pick<VistaPartilha, "carro">) =>
-  `carroemconta-${v.carro.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 60).replace(/^-+|-+$/g, "")}`;
+  `tabelauto-${v.carro.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 60).replace(/^-+|-+$/g, "")}`;

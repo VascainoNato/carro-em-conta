@@ -1,5 +1,5 @@
 # O nome fixo isola contentores e volumes dos outros projetos desta máquina.
-name: carroemconta
+name: tabelauto
 services:
   bd:
     image: postgres:17

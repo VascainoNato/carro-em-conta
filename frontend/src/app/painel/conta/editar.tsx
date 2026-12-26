@@ -1,8 +1,6 @@
 "use client";
 
-import { CircleCheck, Info, KeyRound, Store } from "lucide-react";
-import { cn } from "cn";
-import Link from "next/link";
+import { CircleCheck, Info, Store } from "lucide-react";
 import { CenaRegisto } from "@/components/CenaRegisto";
 import { EcraConta } from "@/components/EcraConta";
 import { EcraErro } from "@/components/EcraErro";
@@ -10,7 +8,7 @@ import { FormularioRegisto } from "@/components/FormularioRegisto";
 import { SemSessao } from "@/components/SemSessao";
 import { Seletor } from "@/components/Seletor";
 import { Janela } from "@/components/Janela";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { useEditarConta } from "@/hooks/useEditarConta";
 import { referenciaDe } from "@/hooks/useErro";
 
@@ -29,10 +27,6 @@ export function EditarConta() {
       {tipos.length > 0 && <div className="mt-7 -mb-2"><Seletor nome="tipo-conta" legenda="Tipo de conta" opcoes={tipos} valor={tipo} mudar={mudarTipo} /></div>}
       {loja && <p className="mt-5 flex items-start gap-3 rounded-xl border bg-card p-4"><Store aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" /><span>É vendedor na loja <strong className="font-semibold">{loja}</strong>. Os dados da loja são do responsável.</span></p>}
       <FormularioRegisto {...formulario} termos={null} nota={nota} botao="Guardar alterações" aEspera="A guardar…" />
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t pt-6">
-        <div><h2 className="font-sans text-lg font-semibold">Palavra-passe</h2><p className="text-muted-foreground">{conta.temSenha ? "Já tem uma definida." : "Ainda entra só com código."}</p></div>
-        <Link href="/painel/conta/senha" className={cn(buttonVariants({ variant: "outline" }), "h-11 gap-2 px-4 text-base")}><KeyRound aria-hidden className="size-5" />{conta.temSenha ? "Mudar" : "Criar"}</Link>
-      </div>
       <Janela aberta={fecho.aberta} fechar={fecho.cancelar} titulo="Fechar a loja?" texto="Os seus vendedores ficam sem loja. As conversas, os ficheiros e os convites são apagados, e não é possível voltar atrás.">
         <p className="mb-5">Cada vendedor fica com a conta dele, como particular, e com as consultas que fez.</p>
         <div className="flex flex-wrap gap-3">

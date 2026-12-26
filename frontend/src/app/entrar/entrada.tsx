@@ -35,7 +35,7 @@ function Ecra() {
     </EcraConta>
   );
   return (
-    <EcraConta titulo="Entre na sua garagem" texto="Use o seu email e a palavra-passe." voltar="/" cena={<GaragemEntrada nome={nome} estado={garagem} />}>
+    <EcraConta titulo="Entre na sua garagem" texto="A chave é o seu email. Não precisa de palavra-passe." voltar="/" cena={<GaragemEntrada nome={nome} estado={garagem} />}>
       <FormularioEntrada {...formulario} email={email} />
     </EcraConta>
   );

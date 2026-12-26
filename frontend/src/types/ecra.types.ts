@@ -35,7 +35,7 @@ export interface VistaResposta {
 }
 export interface Opcao<T extends string = string> { valor: T; rotulo: string }
 export interface CampoFormulario { id: string; rotulo: string; valor: string; mascara: Mascara; ajuda?: string; erro?: string; autoComplete?: string }
-export interface CampoTexto { id: string; rotulo: string; valor: string; tipo?: "email" | "password"; /** O que falta a uma palavra-passe nova. */ requisitos?: { texto: string; certo: boolean }[]; /** Várias linhas, para um texto mais comprido. */ area?: boolean; ajuda?: string; erro?: string; autoComplete?: string; /** As opções que batem certo com o que já se escreveu, pela ordem em que aparecem. */ sugestoes?: string[] }
+export interface CampoTexto { id: string; rotulo: string; valor: string; tipo?: "email"; /** Várias linhas, para um texto mais comprido. */ area?: boolean; ajuda?: string; erro?: string; autoComplete?: string; /** As opções que batem certo com o que já se escreveu, pela ordem em que aparecem. */ sugestoes?: string[] }
 export interface CampoEscolha { id: string; rotulo: string; valor: string; opcoes: Opcao[]; desativado?: boolean; erro?: string }
 
 export interface ColunaComparacao { id: string; nome: string; detalhe: string; preco: string; anuncios: string; /** Em que é que este ganha aos outros. */ selos: string[] }

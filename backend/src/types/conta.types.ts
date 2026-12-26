@@ -8,7 +8,7 @@ export interface Concelho { codigo: string; nome: string; distrito: string }
 export interface MoradaEntrada { rua: string; codigoPostal: string; localidade: string; concelho: string }
 
 /** Dados do registo, guardados com o pedido de código até ele ser confirmado. */
-export interface NovaConta { nome: string; /** Nunca a palavra-passe escrita. */ senhaHash: string; morada: MoradaEntrada; termosVersao: string; termosAceitesEm: string; /** Entra numa loja, como vendedor. */ conviteId?: string }
+export interface NovaConta { nome: string; morada: MoradaEntrada; termosVersao: string; termosAceitesEm: string; /** Entra numa loja, como vendedor. */ conviteId?: string }
 
 export interface Conta {
   id: string; email: string; nome: string; tipo: TipoConta;
@@ -19,8 +19,6 @@ export interface Conta {
   loja: { id: string; nome: string } | null;
   /** O que esta conta pode fazer (ver config/permissoes.ts). */
   permissoes: readonly Permissao[];
-  /** As contas criadas antes de haver palavra-passe só entram com código, até definirem uma. */
-  temSenha: boolean;
   criadaEm: string;
 }
 

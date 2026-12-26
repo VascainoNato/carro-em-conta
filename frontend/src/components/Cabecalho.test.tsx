@@ -12,7 +12,7 @@ jest.mock("next/navigation", () => ({ usePathname: () => caminho, useRouter: () 
 jest.mock("@/services/conta.service");
 const api = jest.mocked(contas);
 
-const ANA = { id: "ana", nome: "Ana Silva", email: "ana@exemplo.pt", tipo: "lojista", stand: { nome: "Auto Silva", nif: "501964843", verificado: false }, loja: { id: "l1", nome: "Auto Silva" }, permissoes: ["consultas:proprias", "conta:editar", "conta:tipo", "loja:editar", "colaboradores:gerir", "consultas:loja", "chat:usar", "chat:grupos"], temSenha: true, criadaEm: "", morada: { rua: "Rua A, 1", codigoPostal: "1000-001", localidade: "Lisboa", concelho: { codigo: "1106", nome: "Lisboa", distrito: "Lisboa" } } } satisfies Conta;
+const ANA = { id: "ana", nome: "Ana Silva", email: "ana@exemplo.pt", tipo: "lojista", stand: { nome: "Auto Silva", nif: "501964843", verificado: false }, loja: { id: "l1", nome: "Auto Silva" }, permissoes: ["consultas:proprias", "conta:editar", "conta:tipo", "loja:editar", "colaboradores:gerir", "consultas:loja", "chat:usar", "chat:grupos"], criadaEm: "", morada: { rua: "Rua A, 1", codigoPostal: "1000-001", localidade: "Lisboa", concelho: { codigo: "1106", nome: "Lisboa", distrito: "Lisboa" } } } satisfies Conta;
 const CLIO: Consulta = { tipo: "avaliacao", id: "um", feitaEm: "2026-12-26T09:05:00.000Z", partilhadaEm: null, mercado: 13200, valor: null, veredicto: { codigo: "caro", mensagem: "Caro" }, contas: null, entrada: { operacao: "comprar", marca: "Renault", modelo: "clio", ano: 2018, km: 85000, combustivel: null, caixa: null, preco: null, reparacao: 0 } };
 
 /** O cabeçalho lê tudo das stores e do React Query: basta dizer onde se está e quem tem sessão. */

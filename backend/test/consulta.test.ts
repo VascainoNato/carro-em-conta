@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
-import { criarApp } from '../src/app.ts';
+import { criarApp } from '../src/api.ts';
 import { criarFicheiros } from '../src/ficheiros/disco.ts';
 import { criarCentral } from '../src/tempoReal/central.ts';
 import { carregarConcelhos } from '../src/coletor/concelhos.ts';

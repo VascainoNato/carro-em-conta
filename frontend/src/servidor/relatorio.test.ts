@@ -32,7 +32,7 @@ const enviar = async (qual: "responderPdf" | "responderPartilha", corpo: unknown
 
 test("faz o PDF, guarda-o na pasta e reutiliza-o no mesmo dia", async () => {
   const r = await enviar("responderPdf", { pedido: { tipo: "avaliacao", entrada, contas: null } });
-  expect([r.status, r.headers.get("content-type"), r.headers.get("content-disposition")]).toEqual([200, "application/pdf", 'attachment; filename="carroemconta-citroen-c3-de-2018-85-000-km.pdf"']);
+  expect([r.status, r.headers.get("content-type"), r.headers.get("content-disposition")]).toEqual([200, "application/pdf", 'attachment; filename="tabelauto-citroen-c3-de-2018-85-000-km.pdf"']);
   await enviar("responderPdf", { pedido: { tipo: "avaliacao", entrada, contas: null } });
   expect(desenharPdf).toHaveBeenCalledTimes(1);
   expect(readdirSync(pasta).filter((f) => f.endsWith(".pdf"))).toHaveLength(1);
@@ -80,7 +80,7 @@ test("recusa pedidos sem forma e passa o erro da API tal como veio", async () =>
 });
 test("a API pede o PDF só com o número da consulta, e sem sessão não o recebe", async () => {
   const consulta = "7f1f9a52-6a1c-4c0e-9a59-0d4a3ce0b111", r = await enviar("responderPdf", { consulta }, { cookie: "sessao=1" });
-  expect([r.status, r.headers.get("x-relatorio-nome"), decodeURIComponent(r.headers.get("x-relatorio-titulo")!), decodeURIComponent(r.headers.get("x-relatorio-carro")!)]).toEqual([200, "carroemconta-citroen-c3-de-2018-85-000-km.pdf", "Quanto vale este carro", expect.stringContaining("Citroën C3")]);
+  expect([r.status, r.headers.get("x-relatorio-nome"), decodeURIComponent(r.headers.get("x-relatorio-titulo")!), decodeURIComponent(r.headers.get("x-relatorio-carro")!)]).toEqual([200, "tabelauto-citroen-c3-de-2018-85-000-km.pdf", "Quanto vale este carro", expect.stringContaining("Citroën C3")]);
   expect(pedidos.some((p) => p.url.endsWith("/avaliacoes"))).toBe(false);
   expect(pedidos.every((p) => p.cookie === "sessao=1")).toBe(true);
   global.fetch = jest.fn(async () => Response.json({ sucesso: false, erro: { codigo: "SEM_SESSAO", mensagem: "Entre na sua conta.", pedidoId: "x" } })) as unknown as typeof fetch;

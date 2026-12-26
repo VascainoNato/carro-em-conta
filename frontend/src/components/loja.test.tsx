@@ -22,7 +22,7 @@ jest.mock("next/navigation", () => ({ usePathname: () => "/painel/chat", useRout
 jest.mock("@/services/chat.service"); jest.mock("@/services/consulta.service"); jest.mock("@/services/conta.service"); jest.mock("@/services/loja.service");
 const aChat = jest.mocked(chat), aLoja = jest.mocked(loja), aContas = jest.mocked(contas);
 
-const BASE = { id: "eu", nome: "Rui Costa", email: "rui@exemplo.pt", criadaEm: "2026-01-01T00:00:00Z", temSenha: true, morada: { rua: "Rua A, 1", codigoPostal: "1000-001", localidade: "Lisboa", concelho: { codigo: "1106", nome: "Lisboa", distrito: "Lisboa" } } };
+const BASE = { id: "eu", nome: "Rui Costa", email: "rui@exemplo.pt", criadaEm: "2026-01-01T00:00:00Z", morada: { rua: "Rua A, 1", codigoPostal: "1000-001", localidade: "Lisboa", concelho: { codigo: "1106", nome: "Lisboa", distrito: "Lisboa" } } };
 const L = { id: "l1", nome: "Auto Silva" };
 const PARTICULAR: Conta = { ...BASE, tipo: "particular", stand: null, loja: null, permissoes: ["consultas:proprias", "conta:editar", "conta:tipo"] };
 const VENDEDOR: Conta = { ...BASE, tipo: "vendedor", stand: null, loja: L, permissoes: ["consultas:proprias", "conta:editar", "chat:usar"] };
@@ -105,22 +105,6 @@ describe("convite", () => {
     expect(window.location.hash).toBe("");
     expect(screen.getByText("novo@exemplo.pt")).toBeInTheDocument();
     expect(screen.getAllByRole("textbox")).toHaveLength(1);
-  });
-  test("pede a palavra-passe duas vezes e só avança com ela forte e igual", async () => {
-    window.history.replaceState(null, "", "/convite#segredo");
-    aContas.obterConta.mockResolvedValue(null); aContas.obterConcelhos.mockResolvedValue([]);
-    aLoja.verConvite.mockResolvedValue({ loja: "Auto Silva", convidadoPor: "Rui Costa", email: "novo@exemplo.pt", expiraEm: "" });
-    montar(<AceitarConvite />);
-    const escrever = (rotulo: string, value: string) => fireEvent.change(screen.getByLabelText(rotulo), { target: { value } });
-    fireEvent.change(await screen.findByLabelText("O seu nome"), { target: { value: "Nuno Lopes" } });
-    escrever("Palavra-passe", "Nuno#2026"); escrever("Repita a palavra-passe", "Outra#2026");
-    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
-    expect(await screen.findByText("Não use o seu nome na palavra-passe.")).toBeInTheDocument();
-    expect(screen.getByText("As duas palavras-passe não são iguais.")).toBeInTheDocument();
-    escrever("Palavra-passe", "Volante#2026"); escrever("Repita a palavra-passe", "Volante#2026");
-    expect(screen.getAllByText("(cumprido)")).toHaveLength(5);
-    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
-    expect(window.location.search).toBe("?passo=morada");
   });
 });
 

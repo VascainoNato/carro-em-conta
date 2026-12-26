@@ -5,14 +5,10 @@ export const CODIGO_TENTATIVAS = 5;
 export const CODIGO_ESPERA = 60;
 export const CODIGOS_POR_HORA = 5;
 export const CODIGOS_POR_DIA = 10;
-/** Tantos códigos ou palavras-passe errados neste tempo, somando todos os do mesmo email, param o login dele. */
+/** Tantos códigos errados neste tempo, somando todos os do mesmo email, param o login dele. */
 export const PAUSA_ERROS = 10;
 export const PAUSA_JANELA_MINUTOS = 60;
 export const PAUSA_MINUTOS = 15;
-/** O tamanho mínimo da palavra-passe. As outras regras estão em hooks/senha.hook.ts. */
-export const SENHA_MINIMO = 8;
-/** Depois de entrar com um código, minutos em que se pode definir outra palavra-passe sem escrever a antiga. */
-export const SENHA_SEM_ANTIGA_MINUTOS = 15;
 export const SESSAO_DIAS = 30;
 /** Quantos dias funciona um link partilhado. */
 export const PARTILHA_DIAS = 90;

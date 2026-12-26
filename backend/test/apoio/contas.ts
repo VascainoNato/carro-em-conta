@@ -4,7 +4,7 @@ import path from 'node:path';
 import { after } from 'node:test';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { criarApp } from '../../src/app.ts';
+import { criarApp } from '../../src/api.ts';
 import { carregarConcelhos } from '../../src/coletor/concelhos.ts';
 import { criarFicheiros } from '../../src/ficheiros/disco.ts';
 import { hashToken } from '../../src/hooks/conta.hook.ts';
@@ -59,11 +59,11 @@ export async function comContas({ sinal, ...opcoes }: Partial<Contas> & { /** Se
   /** O token do último convite enviado para este email. */
   const tokenDe = (email: string) => emails.filter(m => m.para === email).map(m => m.texto.match(/\/convite#([\w-]{43})/)?.[1]).filter(Boolean).at(-1)!;
   const codigoDe = (email: string) => emails.filter(m => m.para === email).map(m => m.texto.match(/\b\d{6}\b/)?.[0]).filter(Boolean).at(-1)!;
-  /** Um vendedor que entrou pelo caminho todo: convite, dados e palavra-passe. */
+  /** Um vendedor que entrou pelo caminho todo: convite e dados. */
   const vendedor = async (nome: string, dono: { cookie: string }) => {
     const email = `${nome}@exemplo.pt`;
     await pedir('POST', '/loja/convites', { email }, dono.cookie);
-    const r = await pedir('POST', '/convites/aceitar', { token: tokenDe(email), nome, senha: 'Volante#2026', morada, aceitaTermos: true });
+    const r = await pedir('POST', '/convites/aceitar', { token: tokenDe(email), nome, morada, aceitaTermos: true });
     return { id: r.json.dados.id as string, nome, email, cookie: r.cookie, conta: r.json.dados };
   };
   return { pasta, siteUrl, lojista, vendedor, tokenDe, codigoDe, db, emails, base, servidor: s, pedir, conta, abrirSessao };

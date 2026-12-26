@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { ErroHttp } from "@/lib/http";
 import * as servico from "@/services/conta.service";
+import * as servicoLoja from "@/services/loja.service";
 import type { Conta } from "@/types/conta.types";
 import { guardarEmail } from "@/stores/acesso.store";
 import { usePartida } from "@/stores/partida.store";
@@ -12,28 +13,29 @@ const push = jest.fn();
 let passo: string | null = null;
 jest.mock("next/navigation", () => ({ usePathname: () => "/criar-conta/profissional", useRouter: () => ({ push }), useSearchParams: () => new URLSearchParams(passo ? { passo } : {}) }));
 jest.mock("@/services/conta.service");
-const api = jest.mocked(servico);
+jest.mock("@/services/loja.service");
+const api = jest.mocked(servico), apiLoja = jest.mocked(servicoLoja);
 
 const LISBOA = { codigo: "1106", nome: "Lisboa", distrito: "Lisboa" };
-const COMPLETO = { nome: "Ana Silva", email: "ANA@exemplo.pt", senha: "Volante#2026", confirmar: "Volante#2026", nomeStand: "Auto Silva", nif: "501 964 843", rua: "Rua A, 1", codigoPostal: "1000-001", localidade: "Lisboa", concelho: "lisboa", termos: "sim" };
-const CONTA = { id: "1", nome: "Ana Silva", email: "ana@exemplo.pt", tipo: "particular", stand: null, loja: null, permissoes: ["consultas:proprias", "conta:editar", "conta:tipo"], temSenha: true, criadaEm: "", morada: { rua: "Rua A, 1", codigoPostal: "1000-001", localidade: "Lisboa", concelho: LISBOA } } satisfies Conta;
+const COMPLETO = { nome: "Ana Silva", email: "ANA@exemplo.pt", nomeStand: "Auto Silva", nif: "501 964 843", rua: "Rua A, 1", codigoPostal: "1000-001", localidade: "Lisboa", concelho: "lisboa", termos: "sim" };
+const CONTA = { id: "1", nome: "Ana Silva", email: "ana@exemplo.pt", tipo: "particular", stand: null, loja: null, permissoes: ["consultas:proprias", "conta:editar", "conta:tipo"], criadaEm: "", morada: { rua: "Rua A, 1", codigoPostal: "1000-001", localidade: "Lisboa", concelho: LISBOA } } satisfies Conta;
 const STAND: Conta = { ...CONTA, tipo: "lojista", stand: { nome: "Auto Silva", nif: "501964843", verificado: false } };
 
 test("o registo do particular não pede nem envia dados de stand", () => {
   expect(lerRegisto("particular", { ...COMPLETO, nomeStand: "", nif: "" }, [LISBOA])).toEqual({ erros: {}, pedido: {
-    conta: { nome: "Ana Silva", email: "ana@exemplo.pt", senha: "Volante#2026", aceitaTermos: true, morada: { rua: "Rua A, 1", codigoPostal: "1000-001", localidade: "Lisboa", concelho: "1106" } }, stand: null,
+    conta: { nome: "Ana Silva", email: "ana@exemplo.pt", aceitaTermos: true, morada: { rua: "Rua A, 1", codigoPostal: "1000-001", localidade: "Lisboa", concelho: "1106" } }, stand: null,
   } });
   expect(Object.keys(lerRegisto("lojista", { ...COMPLETO, nif: "501964842", concelho: "Atlântida", termos: "" }, [LISBOA]).erros).sort()).toEqual(["concelho", "nif", "termos"]);
 });
 
-function montar() {
+function montar(...pedido: Parameters<typeof useRegisto>) {
   const cliente = new QueryClient();
-  const v = renderHook(() => useRegisto("lojista"), { wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={cliente}>{children}</QueryClientProvider> });
+  const v = renderHook(() => useRegisto(...pedido), { wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={cliente}>{children}</QueryClientProvider> });
   const mudar = async (f: () => void) => { await act(async () => f()); passo = new URLSearchParams(location.search).get("passo"); v.rerender(); };
   return { ...v, cliente, mudar };
 }
 async function preencher() {
-  const { mudar, cliente, ...v } = montar();
+  const { mudar, cliente, ...v } = montar("lojista");
   await waitFor(() => expect(api.obterConcelhos).toHaveBeenCalled());
   await mudar(() => Object.entries(COMPLETO).forEach(([id, valor]) => v.result.current.loja.getState().alterar(id, valor)));
   await mudar(() => v.result.current.loja.getState().avancar());
@@ -133,7 +135,7 @@ test("ao sair de um campo mal preenchido avisa logo; vazio, só ao avançar", as
 
 test("um email ou um NIF que já tenha conta não passa dos dados", async () => {
   api.verificarConta.mockResolvedValue({ emailLivre: false, nifLivre: false });
-  const { result, mudar } = montar();
+  const { result, mudar } = montar("lojista");
   await mudar(() => Object.entries(COMPLETO).forEach(([id, valor]) => result.current.loja.getState().alterar(id, valor)));
   await mudar(() => result.current.loja.getState().avancar());
   const erro = (id: string) => result.current.linhas.flat().find((c) => c.id === id)!.erro;
@@ -144,4 +146,21 @@ test("um email ou um NIF que já tenha conta não passa dos dados", async () => 
   expect(erro("nif")).toBe("Já existe uma conta com este NIF.");
   expect(api.verificarConta.mock.calls[0][0]).toEqual({ email: "ana@exemplo.pt", nif: "501964843" });
   expect(api.criarConta).not.toHaveBeenCalled();
+});
+
+test("o convite pede só o nome, a morada e os termos, e abre a conta sem código", async () => {
+  const vendedor: Conta = { ...CONTA, tipo: "vendedor", loja: { id: "l1", nome: "Auto Silva" } };
+  apiLoja.aceitarConvite.mockResolvedValue(vendedor);
+  const { result, cliente, mudar } = montar("particular", { token: "segredo", email: "ana@exemplo.pt", loja: "Auto Silva" });
+  await waitFor(() => expect(api.obterConcelhos).toHaveBeenCalled());
+  const campos = () => result.current.linhas.flat().map((l) => l.id);
+  expect(campos()).toEqual(["nome"]);
+  await mudar(() => result.current.loja.getState().alterar("nome", "Ana Silva"));
+  await mudar(() => result.current.loja.getState().avancar());
+  expect(campos()).toEqual(["codigoPostal", "localidade", "rua", "concelho"]);
+  await mudar(() => (["codigoPostal", "localidade", "rua", "concelho", "termos"] as const).forEach((id) => result.current.loja.getState().alterar(id, COMPLETO[id])));
+  await mudar(() => result.current.loja.getState().avancar());
+  await waitFor(() => expect(cliente.getQueryData(["conta"])).toEqual(vendedor));
+  expect(apiLoja.aceitarConvite.mock.calls[0][0]).toEqual({ token: "segredo", nome: "Ana Silva", aceitaTermos: true, morada: { rua: "Rua A, 1", codigoPostal: "1000-001", localidade: "Lisboa", concelho: "1106" } });
+  expect([api.criarConta.mock.calls.length, api.abrirSessao.mock.calls.length]).toEqual([0, 0]);
 });

@@ -1,7 +1,6 @@
 import { TERMOS_VERSAO } from '../config/conta.ts';
 import { pode } from '../config/permissoes.ts';
 import { tratarConta } from '../hooks/conta.hook.ts';
-import { hashSenha } from '../hooks/senha.hook.ts';
 import { ErroApi } from '../middlewares/erroApi.ts';
 import { existeConcelho, listarConcelhos } from '../models/concelho.model.ts';
 import { apagarConta, atualizarConta, atualizarStand, contaPorEmail, contaPorId, nifEmUso, passarAParticular } from '../models/conta.model.ts';
@@ -22,9 +21,9 @@ export async function disponibilidade(db: Db, { email, nif }: { email: string; n
 }
 
 /** A conta só é criada quando o código for confirmado. */
-export async function registar(ctx: ContextoContas, r: { email: string; nome: string; senha: string; morada: MoradaEntrada }) {
+export async function registar(ctx: ContextoContas, r: { email: string; nome: string; morada: MoradaEntrada }) {
   await confirmarConcelho(ctx.db, r.morada);
-  return pedirCodigo(ctx, r.email, { nome: r.nome, senhaHash: await hashSenha(r.senha), morada: r.morada, termosVersao: TERMOS_VERSAO, termosAceitesEm: new Date().toISOString() });
+  return pedirCodigo(ctx, r.email, { nome: r.nome, morada: r.morada, termosVersao: TERMOS_VERSAO, termosAceitesEm: new Date().toISOString() });
 }
 
 const ler = async (db: Db, id: string): Promise<Conta> => tratarConta(await contaPorId(db, id));

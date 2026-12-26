@@ -3,47 +3,31 @@ import { cn } from "cn";
 import Link from "next/link";
 import { useEffect, useId, useRef } from "react";
 import { Campo } from "@/components/Campo";
-import { CaixaSenha } from "@/components/CampoSenha";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-interface Props {
-  email: string; senha: string; erro?: string; erroSenha?: string; /** O que a API respondeu ao tentar entrar. */ erroEntrar: string | null; falhas: number;
-  aPedir: boolean; aEntrar: boolean;
-  alterar: (valor: string) => void; escreverSenha: (valor: string) => void; conferir: () => void; entrar: () => void;
-  comCodigo: () => void; esqueci: () => void;
-}
-const CONTORNO = "border-primary/50 bg-card text-primary hover:border-primary hover:bg-secondary hover:text-primary text-base";
+interface Props { email: string; erro?: string; falhas: number; aPedir: boolean; alterar: (valor: string) => void; conferir: () => void; entrar: () => void }
 
-export function FormularioEntrada({ email, senha, erro, erroSenha, erroEntrar, falhas, aPedir, aEntrar, alterar, escreverSenha, conferir, entrar, comCodigo, esqueci }: Props) {
+export function FormularioEntrada({ email, erro, falhas, aPedir, alterar, conferir, entrar }: Props) {
   const id = useId();
-  const form = useRef<HTMLFormElement>(null);
-  useEffect(() => { if (falhas) form.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus(); }, [falhas]);
-  const ocupado = aPedir || aEntrar;
+  const campo = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (falhas) campo.current?.focus(); }, [falhas]);
   return (
     <>
-      <form ref={form} noValidate className="mt-7 flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); entrar(); }}>
+      <form noValidate className="mt-8 flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); entrar(); }}>
         <Campo id={id} rotulo="Email" erro={erro}>
           <div className="relative">
             <Mail aria-hidden className="pointer-events-none absolute inset-y-0 left-3.5 my-auto size-5 text-muted-foreground" />
-            <Input id={id} type="email" autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="nome@exemplo.pt" className="h-12 pr-3 pl-11 text-base" value={email} onChange={(e) => alterar(e.target.value)} onBlur={conferir}
+            <Input ref={campo} id={id} type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="nome@exemplo.pt" className="h-13 pr-3 pl-11 text-lg" value={email} onChange={(e) => alterar(e.target.value)} onBlur={conferir}
               aria-invalid={Boolean(erro)} aria-describedby={erro ? `${id}-nota` : undefined} />
           </div>
         </Campo>
-        <div>
-          <Campo id={`${id}-senha`} rotulo="Palavra-passe" erro={erroSenha}>
-            <CaixaSenha id={`${id}-senha`} valor={senha} erro={Boolean(erroSenha ?? erroEntrar)} descricao={erroSenha ? `${id}-senha-nota` : erroEntrar ? `${id}-entrar` : undefined} autoComplete="current-password" className="h-12 text-base" escrever={escreverSenha} />
-          </Campo>
-          <button type="button" onClick={esqueci} disabled={ocupado} className="foco mt-1 -mb-2 min-h-11 cursor-pointer rounded-sm font-medium text-primary underline underline-offset-4 disabled:opacity-60">Esqueci-me da palavra-passe</button>
-        </div>
-        {erroEntrar && <p id={`${id}-entrar`} role="alert" className="font-medium text-destructive">{erroEntrar}</p>}
-        <Button type="submit" className="h-13 gap-2.5 text-lg" disabled={ocupado}><KeyRound aria-hidden className="size-5" />{aEntrar ? "A entrar…" : "Entrar"}</Button>
-        <Button type="button" variant="outline" className={`h-12 gap-2.5 ${CONTORNO}`} disabled={ocupado} onClick={comCodigo}><Mail aria-hidden className="size-5" />{aPedir ? "A enviar…" : "Entrar com um código por email"}</Button>
+        <Button type="submit" className="h-13 gap-2.5 text-lg" disabled={aPedir}><KeyRound aria-hidden className="size-5" />{aPedir ? "A enviar…" : "Receber código"}</Button>
       </form>
       <Link href="/recuperar" className={cn(buttonVariants({ variant: "ghost" }), "mt-2 -ml-3 h-12 px-3 text-base text-primary")}>Não consigo entrar</Link>
-      <div className="mt-3 border-t pt-5">
+      <div className="mt-4 border-t pt-6">
         <p className="mb-3 font-heading text-lg font-semibold">Ainda não tem conta?</p>
-        <Link href="/criar-conta" className={cn(buttonVariants({ variant: "outline" }), "h-12 w-full", CONTORNO)}>Criar conta</Link>
+        <Link href="/criar-conta" className={cn(buttonVariants({ variant: "outline" }), "h-13 w-full border-primary/50 bg-card text-primary hover:border-primary hover:bg-secondary hover:text-primary text-lg")}>Criar conta</Link>
       </div>
     </>
   );

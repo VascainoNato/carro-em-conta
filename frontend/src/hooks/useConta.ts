@@ -9,7 +9,7 @@ import { cortar } from "@/lib/registo";
 import { fecharSessao, obterConta } from "@/services/conta.service";
 import { limparPesquisa } from "@/stores/cabecalho.store";
 import type { Conta } from "@/types/conta.types";
-import { guardarEmail, guardarSemAntiga } from "@/stores/acesso.store";
+import { guardarEmail } from "@/stores/acesso.store";
 import { limparChat } from "@/stores/chat.store";
 import { partir } from "@/stores/partida.store";
 
@@ -49,9 +49,9 @@ export function useConta() {
   /** Muda de página com a animação do carro, a partir do código e não de um clique. */
   const seguir = (destino: string, sentido: Sentido, aoMudar: () => void) => viajar(sentido, destino, () => { aoMudar(); router.push(destino); });
   // Quem sai da conta volta ao início.
-  const saida = useMutation({ mutationFn: fecharSessao, onSuccess: () => seguir("/", "tras", () => { guardarEmail(""); guardarSemAntiga(false); guardar(null); for (const chave of DA_CONTA) cliente.removeQueries({ queryKey: [chave] }); limparPesquisa(); limparChat(); }) });
-  /** Com a sessão aberta, o carro parte e o ecrã abre no painel, ou noutra página da conta. */
-  const abrirPainel = (nova: Conta, aviso: string | null = null, destino = PAINEL) => partir(placaDe(nova), aviso, () => { guardar(nova); router.push(destino); });
+  const saida = useMutation({ mutationFn: fecharSessao, onSuccess: () => seguir("/", "tras", () => { guardarEmail(""); guardar(null); for (const chave of DA_CONTA) cliente.removeQueries({ queryKey: [chave] }); limparPesquisa(); limparChat(); }) });
+  /** Com a sessão aberta, o carro parte e o ecrã abre no painel. */
+  const abrirPainel = (nova: Conta, aviso: string | null = null) => partir(placaDe(nova), aviso, () => { guardar(nova); router.push(PAINEL); });
   // O HTML vem do servidor sem conta. Se a API responder antes de a página estar pronta, espera: o primeiro desenho tem de ser igual.
   const pronta = useSyncExternalStore(semAvisos, () => true, () => false);
   const conta = (pronta && data) || null;

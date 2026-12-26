@@ -2,7 +2,7 @@ import type { Relatorios } from '../types/relatorio.types.ts';
 
 /** Pede ao site o mesmo PDF que a pessoa pode descarregar. Vai com a sessão dela, por isso nunca abre a consulta de outra conta. */
 export function criarRelatorios(siteUrl: string): Relatorios {
-  const url = new URL('/pdf', siteUrl);
+  const url = new URL('pdf', siteUrl);
   return {
     criar: async (consulta, token) => {
       const r = await fetch(url, {

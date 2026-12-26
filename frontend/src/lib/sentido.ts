@@ -8,7 +8,7 @@ const zonaDe = (caminho: string) => caminho.split("/")[1];
 export const eDaConta = (caminho: string) => ["entrar", "recuperar", "criar-conta", "convite"].includes(zonaDe(caminho));
 
 /** Estas páginas têm uma cena ao lado do formulário e ocupam o ecrã todo por baixo do cabeçalho. */
-export const ocupaEcra = (caminho: string) => eDaConta(caminho) || caminho === "/painel/conta" || caminho.startsWith("/painel/conta/");
+export const ocupaEcra = (caminho: string) => eDaConta(caminho) || caminho === "/painel/conta";
 
 /** Com sessão, estas páginas abrem dentro do painel: o cabeçalho e o menu lateral ficam no sítio e só muda o conteúdo. Editar a conta ocupa o ecrã todo, sem menu, e tem o seu Voltar. */
 export const noPainel = (caminho: string) => !ocupaEcra(caminho) && ["painel", "comprar", "vender", "comparar", "avancado"].includes(zonaDe(caminho));

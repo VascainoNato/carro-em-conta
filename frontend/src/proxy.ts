@@ -8,7 +8,7 @@ const DEV = process.env.NODE_ENV === "development";
  */
 const politica = (nonce: string) => [
   "default-src 'self'", `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${DEV ? " 'unsafe-eval'" : ""}`, "script-src-attr 'none'", "style-src 'self' 'unsafe-inline'", "img-src 'self' blob: data:", "media-src 'self' blob:",
-  "font-src 'self'", `connect-src 'self'${DEV ? " ws:" : ""}`, "object-src 'none'", "frame-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
+  "font-src 'self'", `connect-src 'self'${DEV ? " ws:" : ""}`, "worker-src 'self'", "object-src 'none'", "frame-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
 ].join("; ");
 
 /** Cria um nonce em cada pedido. O Next lê-o do cabeçalho e põe-no nos seus scripts. */

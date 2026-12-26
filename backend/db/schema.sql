@@ -181,8 +181,9 @@ create table if not exists loja (
   dono_id uuid unique not null references conta on delete cascade,
   criada_em timestamptz not null default now()
 );
-alter table conta add column if not exists senha_hash text;   -- scrypt; vazio nas contas que só entram com código
-alter table sessao add column if not exists por_codigo boolean not null default false;   -- aberta com um código do email
+-- Só se entra com um código do email: estas colunas eram da palavra-passe, que saiu.
+alter table conta drop column if exists senha_hash;
+alter table sessao drop column if exists por_codigo;
 alter table conta add column if not exists loja_id uuid references loja on delete set null;
 alter table conta add column if not exists suspensa_em timestamptz;   -- o lojista tirou o acesso; os dados ficam
 alter table conta drop constraint if exists conta_tipo_check;

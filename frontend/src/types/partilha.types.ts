@@ -20,4 +20,8 @@ export interface Partilha { codigo: string; criadaEm: string; /** O dia dos pre�
 export type VistaPartilha = { titulo: string; carro: string } & ({ tipo: "avaliacao"; vista: VistaAvaliacao } | { tipo: "comparacao"; vista: VistaComparacao });
 /** Um link que a pessoa criou, na lista dela. O código não vem: só quem recebeu o link o tem. */
 export interface LinkCriado { id: string; titulo: string; criadaEm: string; expiraEm: string }
+/** O que se manda ao site para receber o PDF: um resultado, ou o código de um link. */
+export type CorpoPdf = { pedido: PedidoPartilha } | { codigo: string };
+/** Uma página do PDF já desenhada, com o texto e os links que tem. As medidas dos links são percentagens da página. */
+export interface PaginaPdf { tela: HTMLCanvasElement; texto: string; ligacoes: { url: string; x: number; y: number; largura: number; altura: number }[] }
 export type ModoPartilha = "tudo" | "mercado";

@@ -39,7 +39,7 @@ test('convite: do email à conta de vendedor, dentro da loja certa', async () =>
   const v = await m.pedir('POST', '/convites/ver', { token });
   assert.deepEqual([v.json.dados.loja, v.json.dados.convidadoPor, v.json.dados.email], ['Auto dono', 'dono', 'rita@exemplo.pt']);
   // O email é o do convite, mesmo que se escreva outro.
-  const r = await m.pedir('POST', '/convites/aceitar', { token, email: 'outro@exemplo.pt', nome: 'Rita', senha: 'Volante#2026', morada, aceitaTermos: true });
+  const r = await m.pedir('POST', '/convites/aceitar', { token, email: 'outro@exemplo.pt', nome: 'Rita', morada, aceitaTermos: true });
   assert.equal(r.json.dados.email, 'rita@exemplo.pt');
   assert.equal((await m.pedir('GET', '/conta', undefined, r.cookie)).json.dados.nome, 'Rita');
   assert.deepEqual([r.json.dados.tipo, r.json.dados.loja, r.json.dados.stand], ['vendedor', { id: dono.loja, nome: 'Auto dono' }, null]);
@@ -58,7 +58,7 @@ test('convite: cancelado, expirado, trocado ou para quem já tem conta não serv
   await convidar('rita@exemplo.pt'); const segundo = m.tokenDe('rita@exemplo.pt');
   assert.notEqual(primeiro, segundo); assert.equal(await ver(primeiro), 404); assert.equal(await ver(segundo), 200);
   await m.pedir('DELETE', `/loja/convites/${json.dados.id}`, undefined, dono.cookie);
-  assert.equal((await m.pedir('POST', '/convites/aceitar', { token: segundo, nome: 'Rita', senha: 'Volante#2026', morada, aceitaTermos: true })).json.erro.codigo, 'NAO_ENCONTRADO');
+  assert.equal((await m.pedir('POST', '/convites/aceitar', { token: segundo, nome: 'Rita', morada, aceitaTermos: true })).json.erro.codigo, 'NAO_ENCONTRADO');
   assert.equal((await m.db.query("select 1 from conta where email = 'rita@exemplo.pt'")).rows.length, 0);
   await convidar('ze@exemplo.pt'); await m.db.query("update convite set expira_em = now() - interval '1 minute' where email = 'ze@exemplo.pt'");
   assert.equal(await ver(m.tokenDe('ze@exemplo.pt')), 404);
@@ -66,18 +66,22 @@ test('convite: cancelado, expirado, trocado ou para quem já tem conta não serv
 test('convite: o mesmo, confirmado duas vezes ao mesmo tempo, cria uma só conta', async () => {
   const m = await comContas(), dono = await m.lojista('dono');
   await m.pedir('POST', '/loja/convites', { email: 'rita@exemplo.pt' }, dono.cookie);
-  const corpo = { token: m.tokenDe('rita@exemplo.pt'), nome: 'Rita', senha: 'Volante#2026', morada, aceitaTermos: true };
+  const corpo = { token: m.tokenDe('rita@exemplo.pt'), nome: 'Rita', morada, aceitaTermos: true };
   const r = await Promise.all([1, 2].map(() => m.pedir('POST', '/convites/aceitar', corpo)));
   assert.deepEqual(r.map(x => x.estado).sort(), [200, 404]);
   assert.equal((await m.db.query("select 1 from conta where tipo = 'vendedor'")).rows.length, 1);
 });
-test('convite: a palavra-passe segue as regras, e uma fraca não gasta o convite', async () => {
-  const m = await comContas(), dono = await m.lojista('dono');
-  await m.pedir('POST', '/loja/convites', { email: 'rita@exemplo.pt' }, dono.cookie);
-  const aceitar = (senha: string) => m.pedir('POST', '/convites/aceitar', { token: m.tokenDe('rita@exemplo.pt'), nome: 'Rita', senha, morada, aceitaTermos: true });
-  const fraca = await aceitar('Rita#2026'); assert.deepEqual(fraca.json.erro.campos, [{ campo: 'senha', mensagem: 'Não use o seu nome na palavra-passe.' }]); assert.equal(fraca.cookie, '');
-  assert.equal((await aceitar('Volante#2026')).estado, 200);
-  assert.equal((await m.pedir('POST', '/sessoes/senha', { email: 'rita@exemplo.pt', senha: 'Volante#2026' })).json.dados.tipo, 'vendedor');
+test('convite: pede só os dados da pessoa, e quem entrou por ele volta a entrar com um código', async () => {
+  const m = await comContas(), dono = await m.lojista('dono'), email = 'rita@exemplo.pt';
+  await m.pedir('POST', '/loja/convites', { email }, dono.cookie);
+  const aceitar = (extra: object) => m.pedir('POST', '/convites/aceitar', { token: m.tokenDe(email), nome: 'Rita', morada, aceitaTermos: true, ...extra });
+  // Um pedido incompleto não gasta o convite, e o que é da loja não se aceita da pessoa.
+  assert.deepEqual((await aceitar({ aceitaTermos: false })).json.erro.campos.map((c: any) => c.campo), ['aceitaTermos']);
+  const { json } = await aceitar({ nomeStand: 'Outro', nif: '500000000' });
+  assert.deepEqual([json.dados.tipo, json.dados.stand, json.dados.loja.id], ['vendedor', null, dono.loja]);
+  assert.equal(m.emails.filter(e => e.para === email).length, 1, 'não envia um código');
+  const p = await m.pedir('POST', '/sessoes/codigos', { email });
+  assert.equal((await m.pedir('POST', '/sessoes', { entradaId: p.json.dados.entradaId, codigo: m.codigoDe(email) })).json.dados.tipo, 'vendedor');
 });
 test('convite: a mensagem não culpa o email quando é o serviço que recusa', async () => {
   for (const [responseCode, texto] of [[550, /recusou enviar/], [421, /Tente outra vez/]] as const) {
@@ -141,4 +145,11 @@ test('fechar a loja pede confirmação e deixa os vendedores com a conta e as co
     assert.equal((await m.db.query('select 1 from conta where suspensa_em is not null')).rows.length, 0);
     for (const t of ['loja', 'convite']) assert.equal((await m.db.query(`select 1 from ${t}`)).rows.length, 0, t);
   }
+});
+test('não há palavra-passe: as rotas dela não existem, e nada dela sai da API nem fica no banco', async () => {
+  const m = await comContas(), ana = await m.conta('ana');
+  assert.equal((await m.pedir('POST', '/sessoes/senha', { email: ana.email, senha: 'x' })).estado, 404);
+  assert.equal((await m.pedir('PUT', '/conta/senha', { senha: 'x' }, ana.cookie)).estado, 404);
+  assert.ok(!('temSenha' in (await m.pedir('GET', '/conta', undefined, ana.cookie)).json.dados));
+  assert.equal((await m.db.query("select 1 from information_schema.columns where column_name in ('senha_hash', 'por_codigo')")).rows.length, 0);
 });

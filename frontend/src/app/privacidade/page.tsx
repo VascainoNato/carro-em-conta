@@ -3,7 +3,7 @@ import { Documento } from "@/components/Documento";
 import { TituloPagina } from "@/components/TituloPagina";
 import type { Seccao } from "@/types/documento.types";
 
-export const metadata: Metadata = { title: "Política de privacidade | CarroEmConta", description: "Que dados o CarroEmConta usa, quais guarda e quais não recolhe." };
+export const metadata: Metadata = { title: "Política de privacidade | TabelAuto", description: "Que dados o TabelAuto usa, quais guarda e quais não recolhe." };
 
 const SECCOES: Seccao[] = [
   { id: "resumo", titulo: "Em resumo", paragrafos: [], pontos: [
@@ -18,14 +18,14 @@ const SECCOES: Seccao[] = [
     "Enviamos também cada resultado, em PDF, para o email da sua conta. Esse email fica na sua caixa de correio, mesmo que apague a consulta no painel.",
   ] },
   { id: "partilha", titulo: "PDF e links partilhados", paragrafos: [
-    "Quando descarrega um resultado em PDF, ou quando o enviamos para o email da sua conta, guardamos uma cópia do ficheiro, que é apagada ao fim de 24 horas. Leva os dados do carro, os valores que escreveu e, com a conta aberta, o seu primeiro nome ou o nome do stand.",
+    "Quando abre ou descarrega um resultado em PDF, ou quando o enviamos para o email da sua conta, guardamos uma cópia do ficheiro, que é apagada ao fim de 24 horas. Leva os dados do carro, os valores que escreveu e, com a conta aberta, o seu primeiro nome ou o nome do stand.",
     "Quando partilha um resultado, guardamos esses mesmos dados para a página do link, que funciona durante 90 dias. Quem tiver o link pode ver a página. Pode escolher partilhar só o preço do mercado, sem os seus valores.",
     "Com a conta aberta, pode desativar em “Consultas” os links que criou. Se apagar a conta, todos deixam de funcionar.",
   ] },
   { id: "conta", titulo: "Conta e entrada no site", paragrafos: [
     "Criar conta é opcional. Pedimos o nome, o email, a morada e o concelho. Aos profissionais, pedimos também o nome e o NIF do stand. Guardamos ainda a data de criação e a versão dos termos que aceitou.",
     "Para preencher a morada, o nosso servidor envia só o código postal à GEO API PT, um serviço externo. Não enviamos o seu nome, email nem endereço IP.",
-    "Da sua palavra-passe guardamos só um resumo cifrado, a partir do qual não se consegue voltar a lê-la. Também pode entrar com um código enviado para o seu email, que vale 10 minutos e só serve uma vez. Não guardamos o código tal como o recebe.",
+    "Não há palavra-passe. Para entrar, enviamos para o seu email um código que vale 10 minutos e só serve uma vez. Não guardamos o código tal como o recebe.",
     "Para impedir abusos, registamos quando foi pedido cada código para o mesmo email, mesmo que não chegue a criar conta.",
   ] },
   { id: "loja", titulo: "Lojas e colaboradores", paragrafos: [
@@ -58,7 +58,7 @@ const SECCOES: Seccao[] = [
     "Dos anúncios de carros guardamos dados do veículo, como o título, o preço, o ano, os quilómetros e a ligação para o original. Não recolhemos nomes, telefones, descrições nem fotografias.",
   ] },
   { id: "terceiros", titulo: "Ligações para outros sites", paragrafos: [
-    "Quando abre um anúncio, sai do CarroEmConta. A partir daí aplica-se a política de privacidade do site que visitar.",
+    "Quando abre um anúncio, sai do TabelAuto. A partir daí aplica-se a política de privacidade do site que visitar.",
   ] },
   { id: "direitos", titulo: "Os seus direitos", paragrafos: [
     "O Regulamento Geral sobre a Proteção de Dados dá-lhe o direito de pedir acesso, correção ou eliminação dos seus dados pessoais, entre outros. Os dados da sua conta e as suas consultas estão à vista no seu painel, depois de entrar, e pode corrigir o nome e a morada em “Editar conta”. Se não tiver conta, em regra não conseguimos associar nenhum registo a si.",

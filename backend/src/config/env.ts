@@ -11,6 +11,8 @@ const esquema = z.object({
   AMBIENTE: z.enum(['real', 'qa']).default('real'),
   PORTA: z.coerce.number().int().positive().default(3333),
   SITE_URL: z.url(),
+  /** Por onde a API pede os PDF ao site. Na Vercel é um binding (vercel.json). Sem ele, usa-se o SITE_URL. */
+  SITE_INTERNO_URL: z.url().optional(),
   SMTP_URL: z.string().regex(/^smtps?:\/\//, 'tem de começar por smtp:// ou smtps://'),
   CORREIO_DE: z.string().min(3),
   RECUPERACAO_PARA: z.email('tem de ser um email'),

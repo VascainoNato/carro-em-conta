@@ -1,4 +1,4 @@
-# CarroEmConta
+# TabelAuto
 
 Diz se compensa comprar ou vender um carro usado em Portugal, a partir dos preços anunciados.
 
@@ -66,7 +66,7 @@ Em `/catalogo`, as versões trazem `parte: true`: já estão contadas na linha "
 
 ## Contas
 
-Criar conta com palavra-passe e um código enviado por email. Entra-se com a palavra-passe ou com um código. O contrato da API está em [backend/CONTA.md](backend/CONTA.md).
+Cria-se conta e entra-se com um código enviado por email. Não há palavra-passe. O contrato da API está em [backend/CONTA.md](backend/CONTA.md).
 
 Um profissional pode convidar vendedores para a sua loja e falar com eles num chat interno. As permissões de cada função estão em [backend/CONTA.md](backend/CONTA.md#loja-e-permissões) e o chat em [backend/CHAT.md](backend/CHAT.md).
 

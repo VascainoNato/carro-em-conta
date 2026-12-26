@@ -9,5 +9,5 @@ export default ts.config(
   { rules: { '@typescript-eslint/no-explicit-any': 'off' } },
   { files: ['src/routes/**'], rules: proibir(['**/models/**', 'Uma route chama um service, nunca um model.'], ['**/coletor/**', 'A API nunca faz scraping.']) },
   { files: ['src/models/**', 'src/hooks/**'], rules: proibir(['**/services/**', 'As dependências vão de service para model e hook, não ao contrário.'], ['**/routes/**', 'Não importar routes aqui.']) },
-  { files: ['src/services/**', 'src/app.ts', 'src/server.ts'], rules: proibir(['**/coletor/**', 'A API nunca faz scraping.']) },
+  { files: ['src/services/**', 'src/api.ts', 'src/server.ts'], rules: proibir(['**/coletor/**', 'A API nunca faz scraping.']) },
 );

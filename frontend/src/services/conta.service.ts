@@ -21,9 +21,6 @@ export const pedirCodigo = (email: string) => enviar<PedidoCodigo>("/sessoes/cod
 /** Segue para uma pessoa decidir. A resposta é igual, exista ou não a conta. */
 export const pedirRecuperacao = (pedido: PedidoRecuperacao) => enviar<null>("/contas/recuperacoes", pedido);
 export const abrirSessao = (entradaId: string, codigo: string) => enviar<Conta>("/sessoes", { entradaId, codigo });
-export const entrarComSenha = (dados: { email: string; senha: string }) => enviar<Conta>("/sessoes/senha", dados);
-/** Fecha as outras sessões. A atual só não é precisa em contas sem palavra-passe, ou logo depois de entrar com um código. */
-export const definirSenha = (dados: { senha: string; atual?: string }) => enviar<Conta>("/conta/senha", dados, undefined, "PUT");
 export const passarALojista = (stand: NovoStand) => enviar<Conta>("/conta/tipo", { tipo: "lojista", ...stand }, undefined, "PUT");
 /** Apaga o nome do stand e o NIF, e fecha a loja. Com vendedores, a API só o faz com "fecharLoja". */
 export const passarAParticular = (fecharLoja = false) => enviar<Conta>("/conta/tipo", { tipo: "particular", ...(fecharLoja && { fecharLoja }) }, undefined, "PUT");

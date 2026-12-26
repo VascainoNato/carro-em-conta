@@ -1,12 +1,12 @@
 # Contas: contrato para o frontend
 
-Criar conta com palavra-passe → receber um código de 6 algarismos por email → escrever o código → sessão iniciada. Depois entra-se com o email e a palavra-passe, ou com um código.
+Criar conta → receber um código de 6 algarismos por email → escrever o código → sessão iniciada. Entra-se da mesma forma, com o email e um código novo. Não há palavra-passe. Quem é convidado para uma loja cria a conta a partir do link do convite.
 
 Em desenvolvimento, os emails aparecem em <http://localhost:8025>. Nada é enviado para fora da máquina.
 
 ## Fluxo
 
-1. **Criar conta:** `POST /api/contas`. **Entrar com código:** `POST /api/sessoes/codigos`. Ambos devolvem `entradaId`. **Entrar com palavra-passe:** `POST /api/sessoes/senha`, que abre logo a sessão.
+1. **Criar conta:** `POST /api/contas`. **Entrar:** `POST /api/sessoes/codigos`. Ambos devolvem `entradaId`.
 2. Guardar o `entradaId` em memória e mostrar o campo do código.
 3. `POST /api/sessoes` com `entradaId` e `codigo`. A resposta traz a conta e o cookie da sessão.
 4. O registo é igual para todos e cria uma conta `particular`. Para ser lojista: `PUT /api/conta/tipo`, já com sessão.
@@ -22,12 +22,10 @@ As respostas têm o formato habitual: `{ sucesso, dados }` ou `{ sucesso, erro }
 | `GET /api/concelhos` | | `{ codigo, nome, distrito }[]`, 308, por ordem alfabética |
 | `GET /api/codigos-postais?codigo=4050-262` | | `{ codigoPostal, localidade, concelho, ruas }`. `ruas` não traz o número da porta e pode ter várias ou nenhuma. Se falhar (`NAO_ENCONTRADO` ou `SERVICO_INDISPONIVEL`), a pessoa escreve a morada à mão |
 | `POST /api/contas/disponibilidade` | `{ email, nif? }` | `{ emailLivre, nifLivre }`. Sem `nif`, `nifLivre` é `true`. Até 30 pedidos por hora e por IP |
-| `POST /api/contas` | `{ email, nome, senha, morada, aceitaTermos: true }` | `PedidoCodigo` |
+| `POST /api/contas` | `{ email, nome, morada, aceitaTermos: true }` | `PedidoCodigo` |
 | `POST /api/contas/recuperacoes` | `PedidoRecuperacao` | `null`, exista ou não a conta |
 | `POST /api/sessoes/codigos` | `{ email }` | `PedidoCodigo` |
 | `POST /api/sessoes` | `{ entradaId, codigo }` | `Conta` |
-| `POST /api/sessoes/senha` | `{ email, senha }` | `Conta`, com o cookie da sessão |
-| `PUT /api/conta/senha` | `{ senha, atual? }` | `Conta`. Fecha as outras sessões. `atual` só não é preciso se a conta não tiver palavra-passe, ou nos 15 minutos depois de entrar com um código |
 | `DELETE /api/sessoes/atual` | | `null` |
 | `GET /api/conta` | | `Conta` |
 | `PATCH /api/conta` | `{ nome?, morada? }`, com a morada sempre completa | `Conta` |
@@ -50,12 +48,9 @@ interface Conta {
   permissoes: string[]; // o que pode fazer: ver "Loja e permissões"
   morada: { rua: string; codigoPostal: string; localidade: string; concelho: { codigo: string; nome: string; distrito: string } };
   stand: { nome: string; nif: string; verificado: boolean } | null; // null no particular e no vendedor
-  temSenha: boolean; // false nas contas antigas, que só entram com código até definirem uma
   criadaEm: string;
 }
 ```
-
-**Palavra-passe.** Pelo menos 8 caracteres, uma maiúscula, um número e um caracter especial, sem nenhuma parte do nome da pessoa. As regras estão em `src/hooks/senha.hook.ts` e repetem-se no site, em `frontend/src/lib/senha.ts`. Quem decide é a API. A confirmação (escrever duas vezes) é só do site. No banco fica apenas o hash `scrypt`. Quem se esquece entra com um código e define outra.
 
 **Histórico de consultas.** Uma só lista para tudo, com `tipo` a dizer o que é. Ficam todas, até a pessoa as apagar. O servidor calcula o resultado; os preços enviados pelo navegador não contam.
 
@@ -107,13 +102,12 @@ Na `calculadora`, a resposta traz `entrada.preco` a null e `entrada.reparacao` a
 | Código | HTTP | O que fazer |
 |---|---|---|
 | `PEDIDO_INVALIDO` | 400 | Mostrar `campos`. Na morada vêm como `morada.codigoPostal`; email ou NIF repetido vem em `email` ou `nif` |
-| `CREDENCIAIS_INVALIDAS` | 400 | O email ou a palavra-passe não estão certos. É igual sem conta, ou se a conta não tiver palavra-passe |
 | `CODIGO_INVALIDO` | 400 | Código errado. `tentativasRestantes` diz quantas faltam (4 a 1). Deixar corrigir |
 | `CODIGO_EXPIRADO` | 400 | Passou do prazo ou já foi usado. Só serve pedir outro |
 | `CODIGO_ESGOTADO` | 400 | Gastou as 5 tentativas (a 5.ª errada já responde isto). Só serve pedir outro |
 | `SEM_SESSAO` | 401 | Levar para `/entrar` |
 | `SEM_PERMISSAO` | 403 | A função da pessoa não permite isto |
-| `ACESSO_SUSPENSO` | 403 | O lojista tirou o acesso. Só aparece depois do código ou da palavra-passe certos |
+| `ACESSO_SUSPENSO` | 403 | O lojista tirou o acesso. Só aparece depois do código certo |
 | `LOJA_COM_EQUIPA` | 409 | A loja tem vendedores: avisar o que se perde e repetir com `fecharLoja` |
 | `SERVICO_INDISPONIVEL` | 503 | Falhou a procura do código postal (deixar escrever à mão) ou o envio do pedido de recuperação (deixar repetir). Mostrar a `mensagem` |
 | `DEMASIADOS_PEDIDOS` | 429 | Mostrar a `mensagem`. `tentarEmSegundos` traz o tempo real que falta, para uma contagem |
@@ -122,7 +116,7 @@ O código vale 10 minutos. Por email: 1 pedido por minuto, 5 por hora e 10 por d
 
 `tentarEmSegundos` e `tentativasRestantes` vêm dentro de `erro`, ao lado de `codigo` e `mensagem`.
 
-**Pausa por email.** 10 códigos ou palavras-passe errados numa hora, somando todos os desse email, param o login durante 15 minutos: `/sessoes/codigos`, `/sessoes/senha`, `/contas` e `/sessoes` respondem `DEMASIADOS_PEDIDOS`. O 10.º erro já responde assim. As sessões abertas continuam, e a resposta é igual com ou sem conta. Um código pedido antes da pausa volta a servir depois dela, se ainda estiver no prazo. Os valores estão em `src/config/conta.ts`.
+**Pausa por email.** 10 códigos errados numa hora, somando todos os desse email, param o login durante 15 minutos: `/sessoes/codigos`, `/contas` e `/sessoes` respondem `DEMASIADOS_PEDIDOS`. O 10.º erro já responde assim. As sessões abertas continuam, e a resposta é igual com ou sem conta. Um código pedido antes da pausa volta a servir depois dela, se ainda estiver no prazo. Os valores estão em `src/config/conta.ts`.
 
 ## Email e NIF únicos
 
@@ -216,7 +210,7 @@ A tabela está em `src/config/permissoes.ts`. Para reservar uma rota, juntar `ex
 | `PUT /api/loja/colaboradores/:id/acesso` | `{ ativo }` | `null`. `false` suspende |
 | `GET /api/loja/consultas?colaborador=&pagina=` | | `(Consulta & { autor: { id, nome } })[]`, 20 por página, com `meta: { total, pagina, paginas }` |
 | `POST /api/convites/ver` | `{ token }` | `{ loja, convidadoPor, email, expiraEm }`. Sem sessão |
-| `POST /api/convites/aceitar` | `{ token, nome, senha, morada, aceitaTermos: true }` | `Conta`, com o cookie da sessão. Não pede código: o link só foi para o email convidado |
+| `POST /api/convites/aceitar` | `{ token, nome, morada, aceitaTermos: true }` | `Conta`, com o cookie da sessão. Não pede código: o link só foi para o email convidado |
 
 - **Convite:** só para emails sem conta. Vale 7 dias e serve uma vez. O link é `SITE_URL/convite#token`: o que vem depois do `#` não chega aos registos do servidor. Reenviar só ao fim de um minuto; até 30 por dia e 50 pessoas por loja.
 - **Suspender** fecha logo as sessões e o chat. Os dados ficam, e reativar devolve o acesso. Uma pessoa suspensa que queira apagar a conta tem de o pedir pelo contacto do site.

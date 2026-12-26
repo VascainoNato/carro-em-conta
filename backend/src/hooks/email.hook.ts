@@ -70,7 +70,7 @@ export function montarEmail(m: Modelo): Email {
 <tr><td align="center" style="padding:24px 12px">
 <!--[if mso]><table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;margin:0 auto">
-<tr><td bgcolor="${COR.marinho}" style="background:${COR.marinho};border-radius:16px 16px 0 0;overflow:hidden;font:700 26px/1.4 ${TITULO};color:${COR.sol};text-align:center"><img src="cid:stand" width="560" alt="CarroEmConta" style="display:block;width:100%;height:auto;border:0;border-radius:16px 16px 0 0"></td></tr>
+<tr><td bgcolor="${COR.marinho}" style="background:${COR.marinho};border-radius:16px 16px 0 0;overflow:hidden;font:700 26px/1.4 ${TITULO};color:${COR.sol};text-align:center"><img src="cid:stand" width="560" alt="TabelAuto" style="display:block;width:100%;height:auto;border:0;border-radius:16px 16px 0 0"></td></tr>
 <tr><td bgcolor="${COR.cartao}" style="background:${COR.cartao};border:1px solid ${COR.linha};border-top:0;border-radius:0 0 16px 16px;padding:32px 24px 28px">
 <h1 style="margin:0 0 10px;font:700 28px/1.2 ${TITULO};letter-spacing:-0.5px;color:${COR.texto};text-align:center">${escapar(m.titulo)}</h1>
 ${p(m.intro, `font-size:18px;line-height:1.5;color:${COR.suave};text-align:center`)}
@@ -82,7 +82,7 @@ ${m.notas.map((n, i) => p(n, `${i ? 'padding-top:6px;' : ''}font-size:16px;line-
 </td></tr>
 <tr><td align="center" style="padding:20px 24px 4px">
 ${p(m.motivo, `font-size:14px;line-height:1.5;color:${COR.suave};text-align:center`)}
-${p('CarroEmConta: quanto custa um carro usado em Portugal.', `padding-top:8px;font-size:14px;line-height:1.5;font-weight:700;color:${COR.marinho};text-align:center`)}
+${p('TabelAuto: quanto custa um carro usado em Portugal.', `padding-top:8px;font-size:14px;line-height:1.5;font-weight:700;color:${COR.marinho};text-align:center`)}
 </td></tr>
 </table>
 <!--[if mso]></td></tr></table><![endif]-->
@@ -92,13 +92,13 @@ ${p('CarroEmConta: quanto custa um carro usado em Portugal.', `padding-top:8px;f
 </html>`;
   const comparacoes = m.comparacoes?.map(l => `${l.campo}: ${estado(l).texto}\n  Respondeu: ${l.resposta}\n  Na conta: ${l.conta}`).join('\n');
   const citacao = m.citacao && `${m.citacao.titulo}\n${m.citacao.texto.replace(/^/gm, '> ')}`;
-  const texto = [m.titulo, m.intro, m.codigo, m.botao && `${m.botao.texto}: ${m.botao.url}`, comparacoes, citacao, m.notas.join('\n'), m.motivo, 'CarroEmConta'].filter(Boolean).join('\n\n') + '\n';
+  const texto = [m.titulo, m.intro, m.codigo, m.botao && `${m.botao.texto}: ${m.botao.url}`, comparacoes, citacao, m.notas.join('\n'), m.motivo, 'TabelAuto'].filter(Boolean).join('\n\n') + '\n';
   return { assunto: m.assunto, texto, html };
 }
 
 /** Sem nada escrito por quem pediu: o email pode ser de outra pessoa. */
 export const emailCodigo = (codigo: string, registo: boolean): Email => montarEmail({
-  assunto: `${codigo} é o seu código do CarroEmConta`,
+  assunto: `${codigo} é o seu código do TabelAuto`,
   previa: `Escreva-o no site para ${registo ? 'criar a conta' : 'entrar'}. Vale ${CODIGO_MINUTOS} minutos.`,
   titulo: registo ? 'Falta só o código' : 'A chave da sua garagem',
   intro: registo ? 'Escreva este código no site para criar a sua conta.' : 'Escreva este código no site para entrar.',
@@ -122,18 +122,18 @@ export function emailRecuperacao(p: PedidoRecuperacao, comparacoes: Comparacao[]
       `Ao responder, a mensagem vai para ${p.emailNovo}. Apague o texto citado: traz dados da conta, e quem pediu pode não ser o dono.`,
       'As respostas ajudam, mas não provam quem é a pessoa. Nada foi mudado na conta.',
     ],
-    motivo: 'Recebeu este email porque trata dos pedidos de recuperação do CarroEmConta.',
+    motivo: 'Recebeu este email porque trata dos pedidos de recuperação do TabelAuto.',
   });
 }
 
 /** Para o email da conta. Não diz quem pediu nem o que escreveu. */
 export const emailAvisoRecuperacao = (): Email => montarEmail({
-  assunto: 'Pediram para recuperar a sua conta do CarroEmConta',
+  assunto: 'Pediram para recuperar a sua conta do TabelAuto',
   previa: 'Nada mudou na sua conta.',
   titulo: 'Alguém pediu a sua conta',
-  intro: 'Recebemos um pedido para passar a sua conta do CarroEmConta para outro email.',
+  intro: 'Recebemos um pedido para passar a sua conta do TabelAuto para outro email.',
   notas: ['Nada mudou na sua conta. O pedido vai ser visto por uma pessoa antes de qualquer decisão.', 'Se foi você, não precisa de fazer nada. A resposta vai para o email novo que indicou.', 'Nunca partilhe os códigos que recebe neste email.'],
-  motivo: 'Recebeu este email porque este endereço tem uma conta no CarroEmConta.',
+  motivo: 'Recebeu este email porque este endereço tem uma conta no TabelAuto.',
 });
 
 /** Segue com o PDF da consulta em anexo. Os valores ficam só no PDF. */
@@ -143,16 +143,16 @@ export const emailRelatorio = ({ titulo, carro }: Pick<Relatorio, 'titulo' | 'ca
   titulo: 'O resultado da sua consulta',
   intro: `${titulo}: ${carro}. Segue em anexo, em PDF.`,
   notas: ['Os preços são os do momento da consulta. É uma comparação com carros à venda, não uma recomendação.', 'A consulta também fica guardada no painel da sua conta.'],
-  motivo: 'Recebeu este email porque fez uma consulta com a sua conta do CarroEmConta.',
+  motivo: 'Recebeu este email porque fez uma consulta com a sua conta do TabelAuto.',
 });
 
 /** O nome da loja e o do dono são escritos por pessoas: ficam à vista como tal. Diz logo o que o lojista vai poder ver. */
 export const emailConvite = ({ loja, dono, url }: { loja: string; dono: string; url: string }): Email => montarEmail({
-  assunto: `Convite para a loja ${loja} no CarroEmConta`,
+  assunto: `Convite para a loja ${loja} no TabelAuto`,
   previa: `Enviado por ${dono}. Vale ${CONVITE_DIAS} dias.`,
   titulo: 'Convite para uma loja',
-  intro: `${dono} enviou-lhe um convite para vender na loja ${loja}. Para entrar no portal, abra o convite e escolha a sua palavra-passe.`,
-  botao: { texto: 'Aceitar e criar palavra-passe', url },
+  intro: `${dono} enviou-lhe um convite para vender na loja ${loja}. Abra o convite e configure a sua conta: só precisa do nome e da morada.`,
+  botao: { texto: 'Aceitar convite', url },
   notas: [`O convite vale ${CONVITE_DIAS} dias e só serve uma vez. Não reencaminhe este email: quem abrir o link entra em seu nome.`, 'As consultas que fizer com esta conta ficam visíveis para o responsável da loja. As suas conversas a dois no chat não.'],
   motivo: 'Recebeu este email porque o responsável desta loja escreveu este endereço. Se não conhece a loja, ignore-o: sem aceitar, não se cria nenhuma conta.',
 });

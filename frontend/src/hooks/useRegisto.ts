@@ -6,7 +6,6 @@ import { z } from "zod";
 import { ErroHttp } from "@/lib/http";
 import { ajudaRua, codigoConcelho, cortar, juntarMorada, sugerirConcelhos } from "@/lib/registo";
 import { regras, validar, type Erros } from "@/lib/regras";
-import { requisitosDe, SENHA_NOVA } from "@/lib/senha";
 import { abrirSessao, criarConta, obterConcelhos, passarALojista, verificarConta } from "@/services/conta.service";
 import { guardarEmail, useEmailConta } from "@/stores/acesso.store";
 import { useAcoes, useFormulario } from "@/stores/formulario.store";
@@ -20,8 +19,8 @@ import { useCodigoPostal } from "./useCodigoPostal";
 import { useConta } from "./useConta";
 import { usePasso } from "./usePasso";
 
-export interface ValoresRegisto { nome: string; email: string; senha: string; confirmar: string; nomeStand: string; nif: string; rua: string; codigoPostal: string; localidade: string; concelho: string; termos: string }
-const VAZIO: Omit<ValoresRegisto, "email"> = { nome: "", senha: "", confirmar: "", nomeStand: "", nif: "", rua: "", codigoPostal: "", localidade: "", concelho: "", termos: "" };
+export interface ValoresRegisto { nome: string; email: string; nomeStand: string; nif: string; rua: string; codigoPostal: string; localidade: string; concelho: string; termos: string }
+const VAZIO: Omit<ValoresRegisto, "email"> = { nome: "", nomeStand: "", nif: "", rua: "", codigoPostal: "", localidade: "", concelho: "", termos: "" };
 const SEM_ERROS: Erros<ValoresRegisto> = {};
 const PASSOS = ["dados", "morada", "codigo"] as const;
 const ETAPAS: Record<PassoRegisto, Preparacao> = { dados: "lavar", morada: "polir", codigo: "foto" };
@@ -46,12 +45,12 @@ interface Pedido { conta: NovaConta; stand: NovoStand | null }
 
 /** Valida tudo. Só devolve o pedido quando não falta nada. */
 export function lerRegisto(perfil: Perfil, v: ValoresRegisto, concelhos: Concelho[]): { pedido?: Pedido; erros: Erros<ValoresRegisto> } {
-  const d = validar(DADOS[perfil], v), s = validar(SENHA_NOVA, v), m = validar(esquemaMorada(concelhos), v);
+  const d = validar(DADOS[perfil], v), m = validar(esquemaMorada(concelhos), v);
   const stand = perfil === "lojista" ? validar(DADOS.lojista, v).dados : undefined;
-  if (!d.dados || !s.dados || !m.dados) return { erros: { ...s.erros, ...d.erros, ...m.erros } };
+  if (!d.dados || !m.dados) return { erros: { ...d.erros, ...m.erros } };
   const { rua, codigoPostal, localidade, concelho } = m.dados;
   return { erros: {}, pedido: {
-    conta: { nome: d.dados.nome, email: d.dados.email.toLowerCase(), senha: s.dados.senha, morada: { rua, codigoPostal, localidade, concelho }, aceitaTermos: true },
+    conta: { nome: d.dados.nome, email: d.dados.email.toLowerCase(), morada: { rua, codigoPostal, localidade, concelho }, aceitaTermos: true },
     stand: stand ? { nomeStand: stand.nomeStand, nif: stand.nif } : null,
   } };
 }
@@ -91,7 +90,7 @@ export function useRegisto(perfil: Perfil, convite?: ConviteRegisto) {
 
   // O link do convite só foi para o email convidado, por isso não é preciso um código: a conta abre logo.
   const adesao = useMutation({
-    mutationFn: ({ conta: { nome, senha, morada } }: Pedido) => aceitarConvite({ token: convite!.token, nome, senha, morada, aceitaTermos: true }),
+    mutationFn: ({ conta: { nome, morada } }: Pedido) => aceitarConvite({ token: convite!.token, nome, morada, aceitaTermos: true }),
     onSuccess: (nova) => setFeita({ conta: nova, jaExistia: false }), meta: { discreto: true },
   });
 
@@ -104,7 +103,7 @@ export function useRegisto(perfil: Perfil, convite?: ConviteRegisto) {
     },
   });
 
-  const dadosCompletos = DADOS[perfil].safeParse(v).success && SENHA_NOVA.safeParse(v).success;
+  const dadosCompletos = DADOS[perfil].safeParse(v).success;
   // O endereço pode pedir um passo a que ainda não se chegou, por exemplo depois de atualizar a página.
   const passo: PassoRegisto = pedidoPasso !== "dados" && codigo.enviado && pedidoPasso !== "morada" ? "codigo" : pedidoPasso !== "dados" && dadosCompletos ? "morada" : "dados";
   const etapa: Preparacao = feita ? "pronto" : ETAPAS[passo];
@@ -139,8 +138,7 @@ export function useRegisto(perfil: Perfil, convite?: ConviteRegisto) {
     ? [[texto("nomeStand", "Nome do stand", { autoComplete: "organization" })], [numero("nif", "NIF do stand", "nif")], [texto("nome", "O seu nome", { autoComplete: "name" })]]
     : [[texto("nome", "O seu nome", { autoComplete: "name" })]];
   const linhas = passo === "dados"
-    ? [...doPerfil, ...(convite ? [] : [[texto("email", "Email", { tipo: "email", autoComplete: "email", ajuda: "É para aqui que enviamos o código." })]]),
-      [texto("senha", "Palavra-passe", { tipo: "password", autoComplete: "new-password", requisitos: requisitosDe(v.senha, v.nome) })], [texto("confirmar", "Repita a palavra-passe", { tipo: "password", autoComplete: "new-password" })]]
+    ? [...doPerfil, ...(convite ? [] : [[texto("email", "Email", { tipo: "email", autoComplete: "email", ajuda: "É para aqui que enviamos o código." })]])]
     : [
       // O código postal vem primeiro porque preenche o resto.
       [numero("codigoPostal", "Código postal", "codigoPostal", "postal-code", daMorada?.aviso), texto("localidade", "Localidade", { autoComplete: "address-level2" })],
@@ -169,8 +167,8 @@ export function useRegisto(perfil: Perfil, convite?: ConviteRegisto) {
     },
     avancar: () => {
       if (passo === "dados") {
-        const { dados, erros: e } = validar(DADOS[perfil], v), s = validar(SENHA_NOVA, v);
-        if (!dados || !s.dados) return falhar({ ...s.erros, ...e });
+        const { dados, erros: e } = validar(DADOS[perfil], v);
+        if (!dados) return falhar(e);
         // O email do convite já foi verificado pela API quando o link abriu.
         if (convite) return ir("morada");
         return verificacao.mutate({ email: dados.email.toLowerCase(), ...("nif" in dados && { nif: String(dados.nif) }) });

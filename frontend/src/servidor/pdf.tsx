@@ -35,13 +35,17 @@ const e = StyleSheet.create({
 });
 
 const ESTRELAS = Array.from({ length: 12 }, (_, i) => ({ x: 50 + 38 * Math.sin((i * Math.PI) / 6), y: 50 - 38 * Math.cos((i * Math.PI) / 6) }));
-const Matricula = ({ texto, tamanho = 15 }: { texto: string; tamanho?: number }) => (
-  <View style={{ flexDirection: "row", borderRadius: 4, backgroundColor: "#fff", overflow: "hidden", alignSelf: "flex-start" }}>
-    <View style={{ width: tamanho * 1.25, backgroundColor: COR.azul, alignItems: "center", justifyContent: "space-between", paddingVertical: tamanho * 0.22 }}>
-      <Svg viewBox="0 0 100 100" style={{ width: tamanho * 0.62, height: tamanho * 0.62 }}>{ESTRELAS.map((s, i) => <Circle key={i} cx={s.x} cy={s.y} r={6} fill={COR.sol} />)}</Svg>
-      <Text style={{ fontFamily: "Titulo", fontSize: tamanho * 0.5, lineHeight: 1, color: "#fff" }}>P</Text>
+/** As letras têm relevo, como em components/Placa.tsx. A cor vem por último, por cima da luz e da sombra. */
+const RELEVO = [["#fff", "#fff", -0.019], ["#94a3b8", "#94a3b8", 0.022], [COR.marinho, COR.azul, 0]] as const;
+const Matricula = ({ tamanho: t = 15 }: { tamanho?: number }) => (
+  <View style={{ flexDirection: "row", width: t * 7.36, height: t * 1.66, borderRadius: 4, backgroundColor: "#f0f3f8", overflow: "hidden", alignSelf: "flex-start" }}>
+    <View style={{ width: t * 1.25, backgroundColor: COR.azul, alignItems: "center", justifyContent: "space-between", paddingVertical: t * 0.17 }}>
+      <Svg viewBox="0 0 100 100" style={{ width: t * 0.56, height: t * 0.56 }}>{ESTRELAS.map((s, i) => <Circle key={i} cx={s.x} cy={s.y} r={6} fill={COR.sol} />)}</Svg>
+      <Text style={{ fontFamily: "Titulo", fontSize: t * 0.47, lineHeight: 1, color: "#fff" }}>P</Text>
     </View>
-    <Text style={{ fontFamily: "Titulo", fontSize: tamanho, lineHeight: 1.2, color: COR.marinho, paddingHorizontal: tamanho * 0.5, paddingTop: tamanho * 0.26, paddingBottom: tamanho * 0.2 }}>{texto}</Text>
+    {RELEVO.map(([tabel, auto, d]) => (
+      <Text key={tabel} hyphenationCallback={(p) => [p]} style={{ position: "absolute", width: t * 6, left: t * (1.75 + d), top: t * (0.26 + d), fontFamily: "Titulo", fontSize: t, lineHeight: 1.2, letterSpacing: t * 0.03, color: tabel }}>Tabel<Text style={{ color: auto }}>Auto</Text></Text>
+    ))}
   </View>
 );
 
@@ -60,7 +64,7 @@ function Topo({ titulo, carro, autor, data, cores }: { titulo: string; carro: st
   return (
     <View style={e.topo}>
       <View style={{ paddingHorizontal: M, paddingTop: 26, flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
-        <Matricula texto="CarroEmConta" />
+        <Matricula />
         <View style={{ alignItems: "flex-end", color: COR.claro }}>
           <Text>{formatarData(data.slice(0, 10))}</Text>
           {autor && <Text>Preparado por <Text style={{ color: "#fff", fontWeight: 600 }}>{autor}</Text></Text>}
@@ -83,7 +87,7 @@ function Topo({ titulo, carro, autor, data, cores }: { titulo: string; carro: st
 /** Com "bottom", a biblioteca perde o rodapé quando há textos calculados: a posição conta-se a partir do topo da folha A4. */
 const Rodape = () => (
   <View style={e.rodape} fixed>
-    <Text style={[e.letraRodape, { width: 430 }]}>O CarroEmConta compara preços de anúncios e não faz recomendações. Não são preços de venda. As contas são estimativas e não substituem uma inspeção nem aconselhamento fiscal.</Text>
+    <Text style={[e.letraRodape, { width: 430 }]}>O TabelAuto compara preços de anúncios e não faz recomendações. Não são preços de venda. As contas são estimativas e não substituem uma inspeção nem aconselhamento fiscal.</Text>
     <Text style={[e.letraRodape, { width: 80, textAlign: "right" }]} render={({ pageNumber, totalPages }) => `Página ${pageNumber} de ${totalPages}`} />
   </View>
 );
@@ -205,7 +209,7 @@ function CorpoComparacao({ v }: { v: VistaComparacao }) {
 }
 
 export const desenharPdf = (p: VistaPartilha, autor: string | null, data: string): Promise<Buffer> => renderToBuffer(
-  <Document title={`${p.titulo}: ${p.carro}`} author="CarroEmConta" creator="CarroEmConta" producer="CarroEmConta" language="pt-PT">
+  <Document title={`${p.titulo}: ${p.carro}`} author="TabelAuto" creator="TabelAuto" producer="TabelAuto" language="pt-PT">
     <Page size="A4" style={e.pagina}>
       <Topo titulo={p.titulo} carro={p.carro} autor={autor} data={data} cores={p.tipo === "comparacao" ? CARROS.slice(0, p.vista.colunas.length) : [COR.sol]} />
       {p.tipo === "comparacao" ? <CorpoComparacao v={p.vista} /> : <CorpoAvaliacao v={p.vista} />}

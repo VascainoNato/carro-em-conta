@@ -24,6 +24,5 @@ export const tratarConta = (l: any): Conta => ({
   stand: l.tipo === 'lojista' ? { nome: l.nome_stand, nif: l.nif, verificado: l.lojista_verificado_em !== null } : null,
   loja: l.loja_id ? { id: l.loja_id, nome: l.loja_nome } : null,
   permissoes: PERMISSOES[l.tipo as Conta['tipo']],
-  temSenha: l.senha_hash !== null,
   criadaEm: new Date(l.criada_em).toISOString(),
 });

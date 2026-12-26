@@ -3,11 +3,11 @@ import { Documento } from "@/components/Documento";
 import { TituloPagina } from "@/components/TituloPagina";
 import type { Seccao } from "@/types/documento.types";
 
-export const metadata: Metadata = { title: "Termos e condições | CarroEmConta", description: "O que o CarroEmConta faz, o que não faz e as regras de utilização do site." };
+export const metadata: Metadata = { title: "Termos e condições | TabelAuto", description: "O que o TabelAuto faz, o que não faz e as regras de utilização do site." };
 
 const SECCOES: Seccao[] = [
-  { id: "objetivo", titulo: "O que é o CarroEmConta", paragrafos: [
-    "O CarroEmConta ajuda a perceber quanto custa um carro usado em Portugal. Compara o carro que indicar com carros parecidos que estão anunciados e mostra o preço do mercado.",
+  { id: "objetivo", titulo: "O que é o TabelAuto", paragrafos: [
+    "O TabelAuto ajuda a perceber quanto custa um carro usado em Portugal. Compara o carro que indicar com carros parecidos que estão anunciados e mostra o preço do mercado.",
     "É uma ferramenta de apoio, um atalho para comparar. Não faz recomendações: cabe a quem o utiliza, particular ou profissional, confirmar a informação e decidir.",
     "Ao utilizar o site, aceita estes termos. Se não concordar com eles, não deve utilizá-lo.",
   ] },
@@ -18,7 +18,7 @@ const SECCOES: Seccao[] = [
     "para profissionais, o preço máximo de compra, o lucro e uma conta simplificada do IVA;",
     "a comparação de até três modelos e a lista de carros usados nas contas.",
   ] },
-  { id: "o-que-nao-fazemos", titulo: "O que não fazemos", paragrafos: ["O CarroEmConta é uma ferramenta de informação. Por isso:"], pontos: [
+  { id: "o-que-nao-fazemos", titulo: "O que não fazemos", paragrafos: ["O TabelAuto é uma ferramenta de informação. Por isso:"], pontos: [
     "não recomendamos que compre, venda ou recuse um carro: indicações como «bom preço» ou «caro» resultam apenas da comparação com o mercado;",
     "não vendemos nem compramos carros, e não somos intermediários em nenhum negócio;",
     "não publicamos anúncios em seu nome;",

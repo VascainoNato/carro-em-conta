@@ -135,7 +135,7 @@ export function ListaColaboradores() {
 
       <Janela aberta={convidar.aberta} fechar={convidar.fechar} titulo="Convidar vendedor" texto="Enviamos um email com um link que vale 7 dias.">
         <form noValidate onSubmit={(e) => { e.preventDefault(); convidar.enviar(); }} className="flex flex-col gap-5">
-          <Campo id="email-convite" rotulo="Email do vendedor" erro={convidar.erro ?? undefined} ajuda="Tem de ser um email ainda sem conta no CarroEmConta.">
+          <Campo id="email-convite" rotulo="Email do vendedor" erro={convidar.erro ?? undefined} ajuda="Tem de ser um email ainda sem conta no TabelAuto.">
             <Input id="email-convite" type="email" autoCapitalize="none" spellCheck={false} autoComplete="off" placeholder="nome@exemplo.pt" className="h-11 text-base" value={convidar.email} onChange={(e) => convidar.escrever(e.target.value)} aria-invalid={Boolean(convidar.erro)} aria-describedby="email-convite-nota" />
           </Campo>
           <Button type="submit" className="h-12 text-base" disabled={convidar.aEnviar}>{convidar.aEnviar ? "A enviar…" : "Enviar convite"}</Button>

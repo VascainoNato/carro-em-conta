@@ -1,15 +1,28 @@
 "use client";
 
-import { Mail, Share2 } from "lucide-react";
-import { BotaoPdf } from "@/components/BotaoPdf";
+import { Eye, Mail, Share2 } from "lucide-react";
+import { BOTAO_PDF, BotaoPdf } from "@/components/BotaoPdf";
 import { EnviarParaChat } from "@/components/EnviarParaChat";
 import { JanelaPartilha } from "@/components/JanelaPartilha";
+import { JanelaPdf } from "@/components/JanelaPdf";
 import { Button } from "@/components/ui/button";
 import { useConta } from "@/hooks/useConta";
 import { MODOS, usePartilha, usePdf } from "@/hooks/usePartilha";
-import type { PedidoPartilha } from "@/types/partilha.types";
+import { useVerPdf } from "@/hooks/useVerPdf";
+import type { CorpoPdf, PedidoPartilha } from "@/types/partilha.types";
 
-/** Os botões ao lado do título de cada resultado: descarregar o PDF e partilhar o link. */
+/** Abre o documento sem sair da página. */
+function VerPdf({ corpo }: { corpo: CorpoPdf }) {
+  const { abrir, janela } = useVerPdf(corpo);
+  return (
+    <div>
+      <Button variant="outline" className={BOTAO_PDF} onClick={abrir}><Eye aria-hidden className="size-5" />Ver PDF</Button>
+      <JanelaPdf {...janela} />
+    </div>
+  );
+}
+
+/** Os botões ao lado do título de cada resultado: ver e descarregar o PDF, e partilhar o link. */
 export function Partilhar({ pedido, consulta }: { pedido: PedidoPartilha; /** A consulta guardada, para se saber que foi partilhada. */ consulta: string | null }) {
   const { abrir, pedido: escolhido, ...janela } = usePartilha(pedido, consulta);
   const { conta } = useConta();
@@ -17,8 +30,9 @@ export function Partilhar({ pedido, consulta }: { pedido: PedidoPartilha; /** A 
   return (
     <div className="flex flex-col gap-2">
       <div className="grid grid-cols-2 items-start gap-3 sm:flex">
-        <BotaoPdf {...pdf} />
-        <Button className="h-11 gap-2 px-4 text-base" onClick={abrir}><Share2 aria-hidden className="size-5" />Partilhar</Button>
+        <VerPdf corpo={{ pedido }} />
+        <BotaoPdf {...pdf} rotulo="Descarregar" />
+        <Button className="col-span-2 h-11 gap-2 px-4 text-base" onClick={abrir}><Share2 aria-hidden className="size-5" />Partilhar</Button>
         <JanelaPartilha {...janela} modos={MODOS} chat={<EnviarParaChat consulta={consulta} />} pdf={<BotaoPdf {...pdfEscolhido} rotulo={janela.modo === "mercado" ? "Descarregar PDF sem as contas" : "Descarregar PDF"} />} />
       </div>
       {/* Uma consulta já feita só se está a ver: o email dela já seguiu nesse dia. */}
@@ -28,4 +42,6 @@ export function Partilhar({ pedido, consulta }: { pedido: PedidoPartilha; /** A 
 }
 
 /** Na página de um link, o PDF é o do dia em que foi partilhado. */
-export const PdfPartilhado = ({ codigo }: { codigo: string }) => <BotaoPdf {...usePdf({ codigo })} />;
+export const PdfPartilhado = ({ codigo }: { codigo: string }) => (
+  <div className="grid grid-cols-2 items-start gap-3 sm:flex"><VerPdf corpo={{ codigo }} /><BotaoPdf {...usePdf({ codigo })} rotulo="Descarregar" /></div>
+);

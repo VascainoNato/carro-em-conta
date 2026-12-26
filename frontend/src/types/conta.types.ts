@@ -9,7 +9,7 @@ export interface MoradaPostal { codigoPostal: string; localidade: string; concel
 export interface MoradaEntrada { rua: string; codigoPostal: string; localidade: string; concelho: string }
 
 /** O que se envia para criar conta. Todas começam como particulares (ver backend/CONTA.md). */
-export interface NovaConta { nome: string; email: string; senha: string; morada: MoradaEntrada; aceitaTermos: true }
+export interface NovaConta { nome: string; email: string; morada: MoradaEntrada; aceitaTermos: true }
 export interface NovoStand { nomeStand: string; nif: string }
 
 /** A morada vai sempre completa. */
@@ -26,8 +26,6 @@ export interface Conta {
   /** A loja do lojista ou do vendedor. */
   loja: { id: string; nome: string } | null;
   permissoes: Permissao[];
-  /** As contas antigas só entram com código, até definirem uma. */
-  temSenha: boolean;
   criadaEm: string;
 }
 
