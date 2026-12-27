@@ -15,8 +15,8 @@ const PAUSA = { maximo: PAUSA_ERROS, janelaMinutos: PAUSA_JANELA_MINUTOS, pausaM
 const jaPediu = (segundos: number) => demasiadosPedidos('Já pediu um código.', segundos);
 const emPausa = (segundos: number) => demasiadosPedidos('Houve demasiadas tentativas erradas para este email.', segundos);
 const expirado = () => new ErroApi(400, 'CODIGO_EXPIRADO', 'Este código já expirou ou já foi usado. Peça um novo.');
-const esgotado = () => new ErroApi(400, 'CODIGO_ESGOTADO', 'Errou o código demasiadas vezes. Peça um novo.');
-const errado = (restantes: number) => new ErroApi(400, 'CODIGO_INVALIDO', `O código não está certo. ${restantes === 1 ? 'Resta 1 tentativa' : `Restam ${restantes} tentativas`}.`, undefined, { tentativasRestantes: restantes });
+const esgotado = () => new ErroApi(400, 'CODIGO_ESGOTADO', 'Introduziu um código errado demasiadas vezes. Peça um novo.');
+const errado = (restantes: number) => new ErroApi(400, 'CODIGO_INVALIDO', `O código está incorreto. ${restantes === 1 ? 'Resta 1 tentativa' : `Restam ${restantes} tentativas`}.`, undefined, { tentativasRestantes: restantes });
 const suspensa = (loja: string) => new ErroApi(403, 'ACESSO_SUSPENSO', `O seu acesso à loja ${loja} está suspenso. Fale com o responsável da loja.`);
 export const emailUsado = () => new ErroApi(400, 'PEDIDO_INVALIDO', 'Há campos por corrigir.', [{ campo: 'email', mensagem: 'Já existe uma conta com este email.' }]);
 

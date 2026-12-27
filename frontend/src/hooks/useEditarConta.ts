@@ -124,7 +124,7 @@ export function useEditarConta() {
       if (!r.mudancas) return falhar(r.erros);
       if (r.mudancas.dados || r.mudancas.stand !== undefined) return envio.mutate(r.mudancas);
       setEscrito({});
-      setAviso("Não havia nada para guardar.");
+      setAviso("Não há alterações para guardar.");
     },
   });
 

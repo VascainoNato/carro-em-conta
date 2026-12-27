@@ -84,9 +84,9 @@ test("se o email já tinha conta de profissional, entra nela sem mexer no stand"
 });
 
 test("os erros da API aparecem junto do campo", async () => {
-  api.criarConta.mockRejectedValue(new ErroHttp("PEDIDO_INVALIDO", "Há campos por corrigir.", "x", [{ campo: "morada.localidade", mensagem: "Escreva a localidade." }]));
+  api.criarConta.mockRejectedValue(new ErroHttp("PEDIDO_INVALIDO", "Há campos por corrigir.", "x", [{ campo: "morada.localidade", mensagem: "Indique a localidade." }]));
   const { result } = await preencher();
-  await waitFor(() => expect(result.current.linhas.flat().find((c) => c.id === "localidade")?.erro).toBe("Escreva a localidade."));
+  await waitFor(() => expect(result.current.linhas.flat().find((c) => c.id === "localidade")?.erro).toBe("Indique a localidade."));
   expect([result.current.passo, result.current.erro]).toEqual(["morada", null]);
 });
 
@@ -128,9 +128,9 @@ test("ao sair de um campo mal preenchido avisa logo; vazio, só ao avançar", as
   await mudar(() => { result.current.loja.getState().alterar("nif", "501 964 842"); result.current.loja.getState().alterar("nome", ""); });
   expect(result.current.passo).toBe("dados");
   await mudar(() => { result.current.loja.getState().conferir("nif"); result.current.loja.getState().conferir("nome"); });
-  expect([erro("nif"), erro("nome")]).toEqual(["O NIF não está certo. Confirme os 9 algarismos.", undefined]);
+  expect([erro("nif"), erro("nome")]).toEqual(["O NIF não é válido. Confirme os 9 dígitos.", undefined]);
   await mudar(() => result.current.loja.getState().avancar());
-  expect(erro("nome")).toBe("Escreva o seu nome.");
+  expect(erro("nome")).toBe("Indique o seu nome.");
 });
 
 test("um email ou um NIF que já tenha conta não passa dos dados", async () => {

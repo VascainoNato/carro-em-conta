@@ -9,7 +9,7 @@ export function LinksPartilhados() {
   return (
     <section aria-labelledby="links" className="mt-10">
       <h2 id="links" className="text-xl font-bold tracking-tight">Links partilhados</h2>
-      <p className="mt-1 mb-4 text-muted-foreground">Quem tiver um destes links vê o resultado. Ao desativar, deixa de abrir.</p>
+      <p className="mt-1 mb-4 text-muted-foreground">Quem tiver um destes links vê o resultado. Depois de o desativar, deixa de funcionar.</p>
       {erro && <p role="alert" className="mb-4 text-destructive">{erro}</p>}
       {links.length > 0 && (
         <ul className="divide-y overflow-hidden rounded-xl border bg-card">

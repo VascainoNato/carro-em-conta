@@ -36,6 +36,14 @@ test('simulação usa os valores por omissão', async () => {
   const r = await pedir('/api/simulacoes', JSON.stringify({ perfil: 'lojista', operacao: 'comprar', mediana: 12900, objetivo: 1500, reparacao: 600 }));
   assert.equal(r.estado, 200); assert.equal(r.json.dados.valor, 9672);
 });
+test('o lucro em percentagem é só para o lojista e tem um máximo', async () => {
+  const pedido = { perfil: 'lojista', operacao: 'comprar', mediana: 12900, objetivo: 15, objetivoEm: 'percentagem', reparacao: 600 };
+  assert.equal((await pedir('/api/simulacoes', JSON.stringify(pedido))).json.dados.valor, 9630);
+  for (const errado of [{ perfil: 'particular' }, { objetivo: 100.5 }, { objetivo: 80.5, objetivoEm: 'percentagem-venda' }]) {
+    const r = await pedir('/api/simulacoes', JSON.stringify({ ...pedido, ...errado }));
+    assert.equal(r.estado, 400); assert.equal(r.json.erro.campos[0].campo, 'objetivo');
+  }
+});
 test('pedidos inválidos dizem que campo corrigir', async () => {
   const r = await pedir('/api/simulacoes', JSON.stringify({ perfil: 'lojista', operacao: 'vender', mediana: 12900, objetivo: 1500 }));
   assert.equal(r.estado, 400); assert.deepEqual(r.json.erro.campos, [{ campo: 'preco', mensagem: 'Indique quanto pagou pelo carro' }]);

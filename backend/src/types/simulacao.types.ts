@@ -1,6 +1,9 @@
 export type Perfil = 'lojista' | 'particular';
 export type Operacao = 'comprar' | 'vender';
 
+/** Em que se escreve o lucro. "percentagem" é sobre o custo: o que se paga pelo carro mais as reparações e despesas. "percentagem-venda" é sobre o preço a que se vende, já com a negociação. */
+export type UnidadeObjetivo = 'euros' | 'percentagem' | 'percentagem-venda';
+
 export interface EntradaSimulacao {
   perfil: Perfil;
   operacao: Operacao;
@@ -8,6 +11,8 @@ export interface EntradaSimulacao {
   mediana: number;
   /** G: quanto quer ganhar, poupar ou receber. */
   objetivo: number;
+  /** Sem valor, são euros. As percentagens são só para o lojista: 15 são 15%. */
+  objetivoEm?: UnidadeObjetivo | undefined;
   /** R: reparação ou gastos. */
   reparacao: number;
   /** P: preço pedido (ao comprar) ou preço pago (lojista a vender). */
@@ -35,6 +40,8 @@ export interface Simulacao {
   /** null ao comprar sem indicar o preço pedido. */
   veredicto: Veredicto | null;
   contas: LinhaConta[];
+  /** Só para o lojista: o lucro pretendido, em euros e em percentagem do custo e do preço de venda. null se nenhum preço o permitir. */
+  lucro: { valor: number; doCusto: number; daVenda: number } | null;
   /** Estimativa de venda a um stand, só para o particular que vende. */
   vendaAStand: { de: number; ate: number } | null;
   avisos: string[];

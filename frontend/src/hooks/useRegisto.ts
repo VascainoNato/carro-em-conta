@@ -24,19 +24,19 @@ const VAZIO: Omit<ValoresRegisto, "email"> = { nome: "", nomeStand: "", nif: "",
 const SEM_ERROS: Erros<ValoresRegisto> = {};
 const PASSOS = ["dados", "morada", "codigo"] as const;
 const ETAPAS: Record<PassoRegisto, Preparacao> = { dados: "lavar", morada: "polir", codigo: "foto" };
-const EMAIL_USADO = "Já existe uma conta com este email. Entre nela ou use outro.";
+const EMAIL_USADO = "Já existe uma conta com este email. Inicie sessão ou use outro email.";
 const NIF_USADO = "Já existe uma conta com este NIF.";
-const JA_EXISTIA = "Já tinha conta com este email, por isso entrámos nela. O nome e a morada são os que lá estavam.";
+const JA_EXISTIA = "Já tinha conta com este email, por isso iniciámos a sua sessão. Mantivemos o nome e a morada que já lá estavam.";
 /** O tempo de o laço pousar no carro, antes de ele partir. */
 export const PRENDER = 1600;
 
-const PESSOA = z.object({ nome: regras.texto(2, 80, "Escreva o seu nome."), email: regras.email });
+const PESSOA = z.object({ nome: regras.texto(2, 80, "Indique o seu nome."), email: regras.email });
 export const DADOS = {
   particular: PESSOA,
-  lojista: PESSOA.extend({ nomeStand: regras.texto(2, 100, "Escreva o nome do stand."), nif: regras.nif }),
+  lojista: PESSOA.extend({ nomeStand: regras.texto(2, 100, "Indique o nome do stand."), nif: regras.nif }),
 };
 export const esquemaMorada = (concelhos: Concelho[]) => z.object({
-  rua: regras.texto(3, 120, "Escreva a rua e o número."), codigoPostal: regras.codigoPostal, localidade: regras.texto(2, 60, "Escreva a localidade."),
+  rua: regras.texto(3, 120, "Indique a rua e o número."), codigoPostal: regras.codigoPostal, localidade: regras.texto(2, 60, "Indique a localidade."),
   concelho: z.string().transform((t) => codigoConcelho(t, concelhos)).pipe(z.string("Escolha um concelho da lista.")),
   termos: regras.obrigatorio("Tem de aceitar os termos para criar conta."),
 });

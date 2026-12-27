@@ -16,5 +16,5 @@ export default defineConfig([
     rules: proibir(SERVICES, HTTP, ["@tanstack/*", "Um componente lê os dados da API por um hook."]),
   },
   { files: ["src/app/**"], ignores: ["src/app/providers.tsx"], rules: proibir(SERVICES, HTTP) },
-  globalIgnores([".next/**", "out/**", "build/**", "coverage/**", "next-env.d.ts"]),
+  globalIgnores([".next/**", ".next-e2e/**", "test-results/**", "out/**", "build/**", "coverage/**", "next-env.d.ts"]),
 ]);

@@ -15,7 +15,7 @@ export type ResultadoPartilha =
   | { tipo: "comparacao"; modelos: ModeloComparado[] };
 
 /** Um resultado guardado, tal como estava no dia em que foi partilhado. */
-export interface Partilha { codigo: string; criadaEm: string; /** O dia dos preços, quando não é o da partilha. */ precosDe?: string; expiraEm: string; /** O stand de quem partilhou. */ autor: string | null; /** Criado com sessão: o dono pode revogá-lo, e acaba com a conta. */ comDono?: boolean; pedido: PedidoPartilha; resultado: ResultadoPartilha }
+export interface Partilha { codigo: string; criadaEm: string; /** O dia dos preços, quando não é o da partilha. */ precosDe?: string; /** O número da consulta. O nome que a pessoa lhe deu nunca sai daqui. */ numero?: string; expiraEm: string; /** O stand de quem partilhou. */ autor: string | null; /** Criado com sessão: o dono pode revogá-lo, e acaba com a conta. */ comDono?: boolean; pedido: PedidoPartilha; resultado: ResultadoPartilha }
 
 export type VistaPartilha = { titulo: string; carro: string } & ({ tipo: "avaliacao"; vista: VistaAvaliacao } | { tipo: "comparacao"; vista: VistaComparacao });
 /** Um link que a pessoa criou, na lista dela. O código não vem: só quem recebeu o link o tem. */
@@ -24,4 +24,6 @@ export interface LinkCriado { id: string; titulo: string; criadaEm: string; expi
 export type CorpoPdf = { pedido: PedidoPartilha } | { codigo: string };
 /** Uma página do PDF já desenhada, com o texto e os links que tem. As medidas dos links são percentagens da página. */
 export interface PaginaPdf { tela: HTMLCanvasElement; texto: string; ligacoes: { url: string; x: number; y: number; largura: number; altura: number }[] }
+/** Colegas da loja, um a um, ou um link que qualquer pessoa abre. */
+export type DestinoPartilha = "pessoas" | "link";
 export type ModoPartilha = "tudo" | "mercado";

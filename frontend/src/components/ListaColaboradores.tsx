@@ -1,6 +1,5 @@
-import { Menu } from "@base-ui/react/menu";
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown, CircleCheck, Ellipsis, History, Mail, MailX, MessagesSquare, RotateCw, Search, Send, UserCheck, UserPlus, UserX } from "lucide-react";
-import type { ReactNode } from "react";
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown, CircleCheck, History, Mail, MailX, MessagesSquare, RotateCw, Search, Send, UserCheck, UserPlus, UserX } from "lucide-react";
+import { Acoes, type Acao } from "@/components/Acoes";
 import { Campo } from "@/components/Campo";
 import { Carro } from "@/components/Carro";
 import { EscolhaModelo } from "@/components/EscolhaModelo";
@@ -13,29 +12,11 @@ import { useEquipa } from "@/hooks/useEquipa";
 import type { ColunaEquipa, EstadoPessoa, LinhaEquipa } from "@/lib/equipa";
 
 const ESTADOS: Record<EstadoPessoa, string> = { ativo: "bg-bom", convidado: "bg-atencao", suspenso: "bg-mau" };
-const OPCAO = "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-left font-medium outline-none data-highlighted:bg-secondary data-disabled:opacity-60 [&_svg]:size-5 [&_svg]:shrink-0";
 const CABECA = "h-11 px-3 text-left font-medium first:pl-5 last:pr-3";
-interface Acao { nome: string; icone: ReactNode; fazer: () => void; perigo?: boolean }
 
 const Estado = ({ linha: l }: { linha: LinhaEquipa }) => (
   <span className="inline-flex items-center gap-2 whitespace-nowrap"><span aria-hidden className={`size-2.5 shrink-0 rounded-full ${l.expirado ? "bg-mau" : ESTADOS[l.estado]}`} />{l.rotuloEstado}</span>
 );
-
-/** O que se pode fazer a uma pessoa ou a um convite, num só botão, para a linha não encher. */
-function Acoes({ nome, acoes, ocupado }: { nome: string; acoes: Acao[]; ocupado: boolean }) {
-  return (
-    <Menu.Root modal={false}>
-      <Menu.Trigger disabled={ocupado} aria-label={`Ações para ${nome}`} title="Ações" className="foco flex size-11 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-default disabled:opacity-50 data-popup-open:bg-muted"><Ellipsis aria-hidden className="size-5" /></Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner side="bottom" align="end" sideOffset={4} collisionPadding={16} className="z-30 outline-none">
-          <Menu.Popup className="w-60 rounded-xl border bg-popover p-1.5 shadow-lg outline-none transition duration-150 ease-out data-ending-style:opacity-0 data-starting-style:-translate-y-1 data-starting-style:opacity-0 motion-reduce:transition-none">
-            {acoes.map((a) => <Menu.Item key={a.nome} onClick={a.fazer} className={`${OPCAO} ${a.perigo ? "text-destructive [&_svg]:text-destructive" : "data-highlighted:text-primary [&_svg]:text-primary"}`}>{a.icone}{a.nome}</Menu.Item>)}
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
-  );
-}
 
 /** A equipa da loja numa só lista: quem lá está e quem foi convidado. Procura, filtra, ordena e muda de página. No telemóvel, cada linha passa a um bloco. */
 export function ListaColaboradores() {
@@ -49,7 +30,7 @@ export function ListaColaboradores() {
   ] : [
     ...(l.dono || l.estado === "suspenso" ? [] : [{ nome: "Enviar mensagem", icone: <MessagesSquare aria-hidden />, fazer: () => falarCom(l.id) }]),
     { nome: "Ver consultas", icone: <History aria-hidden />, fazer: () => { verConsultas(l.id); document.getElementById("consultas-loja")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } },
-    ...(l.dono ? [] : [l.estado === "suspenso" ? { nome: "Devolver o acesso", icone: <UserCheck aria-hidden />, fazer: () => reativar(l.id) } : { nome: "Suspender acesso", icone: <UserX aria-hidden />, fazer: () => suspensao.abrir(l), perigo: true }]),
+    ...(l.dono ? [] : [l.estado === "suspenso" ? { nome: "Restabelecer acesso", icone: <UserCheck aria-hidden />, fazer: () => reativar(l.id) } : { nome: "Suspender acesso", icone: <UserX aria-hidden />, fazer: () => suspensao.abrir(l), perigo: true }]),
   ]);
 
   const coluna = (por: ColunaEquipa, nome: string, direita = false) => {
@@ -75,10 +56,10 @@ export function ListaColaboradores() {
 
       {aCarregar ? (
         <div role="status" className="divide-y overflow-hidden rounded-xl border bg-card">
-          <span className="sr-only">A abrir a equipa…</span>
+          <span className="sr-only">A carregar a equipa…</span>
           {[0, 1, 2].map((i) => <div key={i} aria-hidden className="flex items-center gap-4 p-5 motion-safe:animate-pulse"><span className="h-9 w-15 rounded-md bg-muted" /><span className="flex flex-1 flex-col gap-2"><span className="h-5 w-40 rounded bg-muted" /><span className="h-4 w-56 max-w-full rounded bg-muted" /></span></div>)}
         </div>
-      ) : erro ? <div role="alert" className="cartao flex flex-col items-start gap-4"><p>{erro}</p><Button variant="outline" className="h-11 px-4 text-base" onClick={repetir}><RotateCw aria-hidden />Tentar de novo</Button></div>
+      ) : erro ? <div role="alert" className="cartao flex flex-col items-start gap-4"><p>{erro}</p><Button variant="outline" className="h-11 px-4 text-base" onClick={repetir}><RotateCw aria-hidden />Tentar novamente</Button></div>
         : (
           <>
             {!sozinho && (
@@ -91,7 +72,7 @@ export function ListaColaboradores() {
               </div>
             )}
             <div className="overflow-hidden rounded-xl border bg-card">
-              {!lista.linhas.length ? <div className="flex flex-col items-start gap-4 p-5 md:p-6"><p>Ninguém com estas escolhas.</p><Button variant="outline" className="h-11 px-4 text-base" onClick={lista.tirarFiltros}>Ver todos</Button></div> : (
+              {!lista.linhas.length ? <div className="flex flex-col items-start gap-4 p-5 md:p-6"><p>Nenhuma pessoa corresponde aos filtros.</p><Button variant="outline" className="h-11 px-4 text-base" onClick={lista.tirarFiltros}>Ver todos</Button></div> : (
                 <table className="w-full max-md:block">
                   <caption className="sr-only">Pessoas da loja e convites por aceitar</caption>
                   <thead className="border-b bg-muted/60 text-sm text-muted-foreground max-md:sr-only">
@@ -119,7 +100,7 @@ export function ListaColaboradores() {
               {sozinho && (
                 <div className="flex items-center gap-6 border-t bg-secondary/40 p-5 max-sm:flex-col max-sm:text-center md:p-6">
                   <div className="w-32 shrink-0"><Carro /></div>
-                  <div><h2 className="text-lg font-semibold tracking-tight">Há lugares livres</h2><p className="text-muted-foreground">Convide os seus vendedores. Cada um faz consultas com a conta dele e fala consigo no chat.</p></div>
+                  <div><h2 className="text-lg font-semibold tracking-tight">Há lugares livres</h2><p className="text-muted-foreground">Convide os seus vendedores. Cada um faz consultas com a própria conta e fala consigo no chat.</p></div>
                 </div>
               )}
             </div>
@@ -133,7 +114,7 @@ export function ListaColaboradores() {
           </>
         )}
 
-      <Janela aberta={convidar.aberta} fechar={convidar.fechar} titulo="Convidar vendedor" texto="Enviamos um email com um link que vale 7 dias.">
+      <Janela aberta={convidar.aberta} fechar={convidar.fechar} titulo="Convidar vendedor" texto="Enviamos um email com um link válido durante 7 dias.">
         <form noValidate onSubmit={(e) => { e.preventDefault(); convidar.enviar(); }} className="flex flex-col gap-5">
           <Campo id="email-convite" rotulo="Email do vendedor" erro={convidar.erro ?? undefined} ajuda="Tem de ser um email ainda sem conta no TabelAuto.">
             <Input id="email-convite" type="email" autoCapitalize="none" spellCheck={false} autoComplete="off" placeholder="nome@exemplo.pt" className="h-11 text-base" value={convidar.email} onChange={(e) => convidar.escrever(e.target.value)} aria-invalid={Boolean(convidar.erro)} aria-describedby="email-convite-nota" />
@@ -141,7 +122,7 @@ export function ListaColaboradores() {
           <Button type="submit" className="h-12 text-base" disabled={convidar.aEnviar}>{convidar.aEnviar ? "A enviar…" : "Enviar convite"}</Button>
         </form>
       </Janela>
-      <Janela aberta={suspensao.pessoa !== null} fechar={suspensao.fechar} titulo={`Suspender ${suspensao.pessoa?.nome ?? ""}?`} texto="A pessoa sai já da conta e não volta a entrar. Os dados dela ficam guardados, e pode devolver o acesso quando quiser.">
+      <Janela aberta={suspensao.pessoa !== null} fechar={suspensao.fechar} titulo={`Suspender ${suspensao.pessoa?.nome ?? ""}?`} texto="A sessão desta pessoa termina de imediato e não poderá voltar a iniciá-la. Os dados ficam guardados e pode restabelecer o acesso quando quiser.">
         {suspensao.erro && <p role="alert" className="mb-4 text-destructive">{suspensao.erro}</p>}
         <div className="flex flex-wrap gap-3">
           <Button variant="destructive" className="h-12 px-5 text-base" onClick={suspensao.confirmar} disabled={suspensao.aSuspender}>{suspensao.aSuspender ? "A suspender…" : "Suspender acesso"}</Button>

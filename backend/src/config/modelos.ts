@@ -27,6 +27,12 @@ export function lerModeloApi(_titulo: string, model: string | null): string | nu
 /** Vários modelos, ou a marca inteira, numa só pesquisa. O nome de cada modelo vem da API. No máximo 5000 anúncios. */
 const varios = (nome: string, brand: string, marca: string, estimativa: number, model?: string): PesquisaApi => ({ nome, brand, marca, estimativa, ...(model && { model }), lerModelo: lerModeloApi });
 
+/** Como "varios", mas para carrinhas comerciais: "CADDY UTILITAIRE" -> "caddy van", "VITO FOURGON" -> "vito". */
+const comerciais = (nome: string, brand: string, marca: string, estimativa: number, model?: string): PesquisaApi => ({
+  ...varios(`${nome}_comerciais`, brand, marca, estimativa, model),
+  lerModelo: (titulo, m) => lerModeloApi(titulo, m)?.replace(/ utilitaire$/, ' van').replace(/ fourgon$/, '') ?? null,
+});
+
 /** Por ordem de prioridade: se os pedidos do dia não chegarem, ficam para trás os últimos. */
 export const pesquisasApi: PesquisaApi[] = [
   { nome: 'mini', brand: 'MINI', anoMin: 2006, marca: 'Mini', lerModelo: lerModeloMini },
@@ -48,6 +54,17 @@ export const pesquisasApi: PesquisaApi[] = [
   varios('volvo', 'VOLVO', 'Volvo', 4350), varios('skoda', 'SKODA', 'Skoda', 1800), varios('honda', 'HONDA', 'Honda', 1300), varios('mazda', 'MAZDA', 'Mazda', 1150),
   varios('tesla', 'TESLA', 'Tesla', 2350), varios('cupra', 'CUPRA', 'Cupra', 850), varios('mg', 'MG', 'MG', 1050), varios('byd', 'BYD', 'BYD', 650),
   varios('suzuki', 'SUZUKI', 'Suzuki', 500), varios('lexus', 'LEXUS', 'Lexus', 300), varios('abarth', 'ABARTH', 'Abarth', 400),
+  // Carrinhas comerciais e pickups. As da Toyota e da Mitsubishi já vêm com a marca inteira, e a Berlingo com os outros Citroën.
+  comerciais('peugeot', 'PEUGEOT', 'Peugeot', 1050, 'PARTNER,PARTNER TEPEE,PARTNER COMBI,RIFTER,EXPERT,EXPERT TEPEE,TRAVELLER,BOXER,BIPPER,BIPPER TEPEE'),
+  comerciais('ford', 'FORD', 'Ford', 1050, 'TRANSIT,TRANSIT CUSTOM,TRANSIT CONNECT,TRANSIT COURIER,TOURNEO,TOURNEO CUSTOM,TOURNEO CONNECT,TOURNEO COURIER,GRAND TOURNEO CONNECT,RANGER'),
+  comerciais('renault', 'RENAULT', 'Renault', 950, 'KANGOO,KANGOO EXPRESS,KANGOO VAN,GRAND KANGOO,EXPRESS,EXPRESS VAN,TRAFIC,TRAFIC PASSENGER,TRAFIC CABINE,TRAFIC SPACECLASS,MASTER,ALASKAN'),
+  comerciais('mercedes', 'MERCEDES', 'Mercedes-Benz', 700, 'SPRINTER,VITO,VITO TOURER,VITO MIXTO,VITO FOURGON,V-CLASS,VIANO,CITAN,ECITAN'),
+  comerciais('fiat', 'FIAT', 'Fiat', 650, 'DUCATO,DOBLO,SCUDO,FIORINO,TALENTO,QUBO,ULYSSE,FULLBACK,STRADA'),
+  comerciais('volkswagen', 'VOLKSWAGEN', 'Volkswagen', 500, 'TRANSPORTER,CADDY,CADDY UTILITAIRE,CADDY MAXI,CRAFTER,MULTIVAN,CARAVELLE,AMAROK'),
+  comerciais('opel', 'OPEL', 'Opel', 500, 'COMBO,COMBO LIFE,COMBO CARGO,COMBO TOUR,VIVARO,VIVARO COMBI,VIVARO TOURER,MOVANO,MOVANO COMBI'),
+  comerciais('citroen', 'CITROEN', 'Citroën', 400, 'BERLINGO VAN,BERLINGO MULTISPACE,JUMPY,JUMPER,SPACETOURER,NEMO,NEMO COMBI'),
+  comerciais('nissan', 'NISSAN', 'Nissan', 300, 'NAVARA,PRIMASTAR,TOWNSTAR,INTERSTAR,NV200,E-NV200,NV250,NV300,NV400,CABSTAR'),
+  comerciais('iveco', 'IVECO', 'Iveco', 150, 'DAILY,EDAILY'), comerciais('isuzu', 'ISUZU', 'Isuzu', 100, 'D-MAX'), comerciais('maxus', 'MAXUS', 'Maxus', 100),
   // Outros modelos das marcas maiores, que não cabem numa só pesquisa.
   varios('nissan', 'NISSAN', 'Nissan', 4500, 'QASHQAI,JUKE,MICRA,LEAF,X-TRAIL'),
   varios('ford', 'FORD', 'Ford', 4500, 'FIESTA,FOCUS,FOCUS SW,PUMA,KUGA'),

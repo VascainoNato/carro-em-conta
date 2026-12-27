@@ -23,11 +23,11 @@ const METODO = [
 const DADOS = ["Marca", "Modelo", "Versão", "Ano", "Quilómetros", "Combustível", "Caixa"];
 const ESCALA = {
   baixo: { titulo: "Muito barato", texto: "Pode ser uma boa compra ou esconder um problema. Confirme o estado e os documentos." },
-  meio: { titulo: "Preço do mercado", texto: "Metade custa menos, metade custa mais." },
+  meio: { titulo: "Preço de mercado", texto: "Metade custa menos, metade custa mais." },
   alto: { titulo: "Caro", texto: "Há carros semelhantes por menos. Negoceie ou procure outro." },
 };
 const RECEBE = [
-  { titulo: "O preço do mercado", texto: "E a partir de que valor um carro é barato ou caro." },
+  { titulo: "O preço de mercado", texto: "E a partir de que valor um carro é barato ou caro." },
   { titulo: "Se o preço é bom", texto: "Se vai comprar: bom, normal ou caro." },
   { titulo: "Por quanto anunciar", texto: "E quanto poderá receber pela venda." },
   { titulo: "As contas do negócio", texto: "Para profissionais, com lucro e IVA." },

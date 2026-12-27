@@ -27,5 +27,5 @@ test("depois de a conta estar criada não se volta aos passos", () => {
 test("com várias ruas no mesmo código postal, não escolhe nenhuma", () => {
   const ruas = ["Rua A", "Rua B"];
   expect(camposDaMorada({ codigoPostal: "7000-001", localidade: "Évora", concelho: C[2], ruas })).toEqual({ rua: "", localidade: "Évora", concelho: "Évora (Évora)" });
-  expect([ajudaRua(ruas, ""), ajudaRua(ruas, "Rua A, 1"), ajudaRua([...ruas, "C", "D"], ""), ajudaRua([], "")]).toEqual(["Este código postal é de: Rua A; Rua B.", undefined, "Este código postal tem 4 ruas. Escreva a sua.", undefined]);
+  expect([ajudaRua(ruas, ""), ajudaRua(ruas, "Rua A, 1"), ajudaRua([...ruas, "C", "D"], ""), ajudaRua([], "")]).toEqual(["Este código postal é de: Rua A; Rua B.", undefined, "Este código postal tem 4 ruas. Indique a sua.", undefined]);
 });

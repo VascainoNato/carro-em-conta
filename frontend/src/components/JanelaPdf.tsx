@@ -48,7 +48,7 @@ export function JanelaPdf({ aberta, fechar, paginas, erro, tentar, ampliacao, am
           {erro ? (
             <div className="mx-auto flex w-full max-w-md flex-col gap-3">
               <p role="alert" className="text-destructive">{erro}</p>
-              <Button className="h-12 gap-2 text-base" onClick={tentar}><RotateCw aria-hidden className="size-5" />Tentar de novo</Button>
+              <Button className="h-12 gap-2 text-base" onClick={tentar}><RotateCw aria-hidden className="size-5" />Tentar novamente</Button>
             </div>
           ) : <p aria-hidden className="text-center text-muted-foreground">A preparar o relatório…</p>}
         </div>

@@ -32,7 +32,7 @@ export function Cabecalho() {
               ))}
             </nav>
             {/* Nos telemóveis mais estreitos não cabe ao lado do nome: fica só no menu. */}
-            <div className="hidden min-[22.5rem]:flex"><PlacaDirecao {...entradaDe(caminho)} /></div>
+            <div className="hidden whitespace-nowrap max-sm:text-sm max-sm:[&_svg]:hidden min-[22.5rem]:flex"><PlacaDirecao {...entradaDe(caminho)} /></div>
             <MenuMovel />
           </>
         )}

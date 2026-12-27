@@ -3,7 +3,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { destinosDe, montarConversa, montarMensagens, nomeDaConversa, PARA_PESSOA, porOrdem, recusaDe, tipoDoFicheiro, tomDe } from "@/lib/chat";
+import { montarConversa, montarMensagens, nomeDaConversa, porOrdem, recusaDe, tipoDoFicheiro, tomDe } from "@/lib/chat";
 import { iniciaisDe, plural } from "@/lib/formatar";
 import { refazerImagem } from "@/lib/imagem";
 import { pode } from "@/lib/permissoes";
@@ -51,7 +51,7 @@ export function useConversas() {
     mudarGrupo: (id: string) => { const c = lista.find((x) => x.id === id); if (c) abrirJanela({ modo: "grupo", id, nome: c.nome ?? "", escolhidas: c.participantes.map((p) => p.id).filter((p) => p !== eu) }); },
     janela: {
       aberta: janela !== null, modo: janela?.modo ?? "pessoas", nova: !janela?.id, fechar: () => setJanela(null), nome: janela?.nome ?? "", ocupada: direta.isPending || grupo.isPending, erro: mensagemDe(direta.error ?? grupo.error),
-      pessoas: equipa.filter((p) => p.id !== eu && (!p.suspensa || janela?.escolhidas.includes(p.id))).map((p) => ({ id: p.id, nome: p.nome, iniciais: iniciaisDe(p.nome), tom: tomDe(p.id), detalhe: p.suspensa ? "Sem acesso" : p.ligada ? "Ligado agora" : p.funcao === "lojista" ? "Responsável" : "Vendedor", ligada: p.ligada, escolhida: !!janela?.escolhidas.includes(p.id) })),
+      pessoas: equipa.filter((p) => p.id !== eu && (!p.suspensa || janela?.escolhidas.includes(p.id))).map((p) => ({ id: p.id, nome: p.nome, iniciais: iniciaisDe(p.nome), tom: tomDe(p.id), detalhe: p.suspensa ? "Sem acesso" : p.ligada ? "Online" : p.funcao === "lojista" ? "Responsável" : "Vendedor", ligada: p.ligada, escolhida: !!janela?.escolhidas.includes(p.id) })),
       escreverNome: (nome: string) => setJanela((j) => j && { ...j, nome }),
       escolher: (id: string) => setJanela((j) => j && { ...j, escolhidas: j.escolhidas.includes(id) ? j.escolhidas.filter((x) => x !== id) : [...j.escolhidas, id] }),
       conversar: (id: string) => direta.mutate(id),
@@ -112,7 +112,7 @@ export function useConversa(id: string) {
   const agora = new Date();
   return {
     nome, iniciais: iniciaisDe(nome), tom: conversa?.tipo === "direta" ? tomDe(outro?.id ?? conversa.participantes.find((p) => p.id !== eu)?.id ?? "") : null, tipo: conversa?.tipo ?? "direta", ligada: !!outro?.ligada,
-    detalhe: escreve ? `${conversa?.tipo === "direta" ? "" : `${equipa.find((p) => p.id === escreve)?.nome.split(" ")[0] ?? "Alguém"} está `}a escrever…` : conversa?.tipo !== "direta" ? `${plural(nomes.length, "pessoa", "pessoas")}: ${nomes.join(", ")}` : outro?.suspensa || !outro ? "Sem acesso à loja" : outro.ligada ? "Ligado agora" : "Desligado",
+    detalhe: escreve ? `${conversa?.tipo === "direta" ? "" : `${equipa.find((p) => p.id === escreve)?.nome.split(" ")[0] ?? "Alguém"} está `}a escrever…` : conversa?.tipo !== "direta" ? `${plural(nomes.length, "pessoa", "pessoas")}: ${nomes.join(", ")}` : outro?.suspensa || !outro ? "Sem acesso à loja" : outro.ligada ? "Online" : "Offline",
     podeMudar: conversa?.tipo === "grupo" && pode(conta, "chat:grupos"), fechada: conversa?.tipo === "direta" && (!outro || outro.suspensa),
     mensagens: conversa ? montarMensagens(data?.pages ?? [], conversa, equipa, eu, agora, urlAnexo).map(({ consulta, ...m }) => ({ ...m, consulta: consulta && { ...montarConsulta(consulta, agora), abre: m.consultaAbre } })) : [],
     envios: envios.map((e) => ({ chave: e.chave, texto: e.texto, ficheiro: e.anexo ? (e.anexo.tipo === "audio" ? "Áudio" : e.anexo.ficheiro.name) : null, erro: e.erro, tentar: () => { void seguir(cliente, eu, e); }, desistir: () => tirarEnvio(e.chave) })),
@@ -145,32 +145,47 @@ export function useConversa(id: string) {
   };
 }
 
-/** Envia uma consulta já guardada para o chat. O servidor lê o resultado e faz o PDF: daqui só vai o número dela. */
-export function useEnviarConsulta(consulta: string | null) {
+/** Envia uma consulta já guardada a colegas, um a um, na conversa privada com cada um. O servidor lê o resultado e faz o PDF: daqui só vai o número dela, e se seguem as contas. */
+export function useEnviarConsulta(consulta: string | null, comContas: boolean) {
   const cliente = useQueryClient();
-  const { conta, eu, lista, equipa, conversas, pessoas } = useDadosChat();
-  const [aberto, setAberto] = useState(false), [escolha, setEscolha] = useState(""), [nota, setNota] = useState("");
-  const destinos = destinosDe(lista, equipa, eu), destino = destinos.find((d) => d.valor === escolha) ?? destinos[0];
-  // A mesma chave enquanto não chegar: um segundo toque não envia duas vezes.
-  const [chave, setChave] = useState<string | null>(null);
+  const { conta, eu, equipa, pessoas } = useDadosChat();
+  const [marcadas, setMarcadas] = useState<string[]>([]), [nota, setNota] = useState("");
+  /** A conversa de quem já recebeu, e o que falhou com os outros. */
+  const [feitas, setFeitas] = useState<Record<string, string>>({}), [falhas, setFalhas] = useState<Record<string, string>>({});
+  // A mesma chave por pessoa enquanto não chegar: repetir um envio que falhou a meio não envia duas vezes.
+  const chaves = useRef<Record<string, string>>({});
   const envio = useMutation({
-    mutationFn: async (p: { chave: string; consulta: string; para: string; texto: string }) => {
-      const conversa = p.para.startsWith(PARA_PESSOA) ? (await abrirDireta(p.para.slice(PARA_PESSOA.length))).id : p.para;
-      return enviarConsulta(conversa, { chave: p.chave, consulta: p.consulta, texto: p.texto });
-    },
-    onSuccess: (m) => { aplicarMensagem(cliente, eu, m); setNota(""); setChave(null); }, meta: { discreto: true },
+    mutationFn: async (p: { consulta: string; para: string[]; texto: string; comContas: boolean }) => {
+      // Um de cada vez: o PDF é o mesmo, e o servidor só o desenha no primeiro.
+      for (const pessoa of p.para) {
+        try {
+          const { id } = await abrirDireta(pessoa);
+          aplicarMensagem(cliente, eu, await enviarConsulta(id, { chave: (chaves.current[pessoa] ??= crypto.randomUUID()), consulta: p.consulta, texto: p.texto, comContas: p.comContas }));
+          setFeitas((x) => ({ ...x, [pessoa]: id })); setMarcadas((x) => x.filter((m) => m !== pessoa));
+        } catch (e) { setFalhas((x) => ({ ...x, [pessoa]: mensagemDe(e instanceof Error ? e : null) ?? "Não foi possível enviar." })); }
+      }
+    }, meta: { discreto: true },
+    onSettled: () => { void cliente.invalidateQueries({ queryKey: ["acessos", eu] }); },
   });
-  const { reset } = envio;
-  useEffect(() => () => { setAberto(false); setEscolha(""); setNota(""); setChave(null); reset(); }, [reset, consulta]);
+  // Outra consulta, ou a mesma com outra coisa à vista, é outro envio.
+  useEffect(() => () => { setFeitas({}); setFalhas({}); chaves.current = {}; }, [consulta, comContas]);
+  useEffect(() => () => { setMarcadas([]); setNota(""); }, [consulta]);
+  const colegas = equipa.filter((p) => p.id !== eu && !p.suspensa), porEnviar = colegas.filter((p) => !feitas[p.id]), escolhidas = porEnviar.filter((p) => marcadas.includes(p.id));
+  const enviadas = colegas.filter((p) => feitas[p.id]), falhou = escolhidas.filter((p) => falhas[p.id]);
   return {
-    disponivel: pode(conta, "chat:usar"), porGuardar: consulta === null,
-    aberto, alternar: () => { reset(); setAberto((a) => !a); }, destinos, destino: destino?.valor ?? "", escolher: (d: string) => { setEscolha(d); setChave(null); reset(); }, nota, escrever: (t: string) => { setNota(t); setChave(null); },
-    aEnviar: envio.isPending, erro: mensagemDe(envio.error) ?? (!destinos.length ? (conversas.error ?? pessoas.error)?.message ?? null : null),
-    enviado: envio.data ? { para: destinos.find((d) => d.valor === envio.variables.para || d.valor === envio.data.conversa)?.rotulo ?? "a conversa", href: enderecoConversa(envio.data.conversa) } : null,
+    porGuardar: consulta === null, aCarregar: pessoas.isPending, repetir: pessoas.error && !pessoas.data ? () => { void pessoas.refetch(); } : null, nenhuma: !colegas.length, responsavel: conta?.tipo === "lojista",
+    pessoas: colegas.map((p) => ({ id: p.id, nome: p.nome, iniciais: iniciaisDe(p.nome), tom: tomDe(p.id), ligada: p.ligada, detalhe: p.funcao === "lojista" ? "Responsável" : "Vendedor", escolhida: marcadas.includes(p.id), enviada: !!feitas[p.id], erro: falhas[p.id] ?? null })),
+    todas: porEnviar.length > 0 && escolhidas.length === porEnviar.length, marcarTodas: porEnviar.length > 1 ? () => setMarcadas(escolhidas.length === porEnviar.length ? [] : porEnviar.map((p) => p.id)) : null,
+    quantas: escolhidas.length, escolher: (id: string) => setMarcadas((x) => (x.includes(id) ? x.filter((m) => m !== id) : [...x, id])),
+    nota, escrever: (t: string) => { setNota(t); chaves.current = {}; },
+    aEnviar: envio.isPending,
+    erro: pessoas.error && !pessoas.data ? pessoas.error.message : falhou.length && !envio.isPending ? `Não foi possível enviar a ${falhou.map((p) => p.nome).join(", ")}. Selecione Enviar para tentar novamente.` : null,
+    aviso: enviadas.length && !envio.isPending ? `Enviado a ${enviadas.map((p) => p.nome).join(", ")}.` : null,
+    href: enviadas.length === 1 ? enderecoConversa(feitas[enviadas[0].id]) : null,
     enviar: () => {
-      if (!consulta || !destino || envio.isPending) return;
-      const c = chave ?? crypto.randomUUID();
-      setChave(c); envio.mutate({ chave: c, consulta, para: destino.valor, texto: nota.trim() });
+      if (!consulta || !escolhidas.length || envio.isPending) return;
+      setFalhas({});
+      envio.mutate({ consulta, para: escolhidas.map((p) => p.id), texto: nota.trim(), comContas });
     },
   };
 }

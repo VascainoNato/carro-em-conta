@@ -60,13 +60,14 @@ const Carro = ({ cor, largura }: { cor: string; largura: number }) => (
   </Svg>
 );
 
-function Topo({ titulo, carro, autor, data, cores }: { titulo: string; carro: string; autor: string | null; data: string; cores: string[] }) {
+function Topo({ titulo, carro, autor, data, numero, cores }: { numero?: string; titulo: string; carro: string; autor: string | null; data: string; cores: string[] }) {
   return (
     <View style={e.topo}>
       <View style={{ paddingHorizontal: M, paddingTop: 26, flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
         <Matricula />
         <View style={{ alignItems: "flex-end", color: COR.claro }}>
           <Text>{formatarData(data.slice(0, 10))}</Text>
+          {numero && <Text>Consulta n.º <Text style={{ color: "#fff", fontWeight: 600 }}>{numero}</Text></Text>}
           {autor && <Text>Preparado por <Text style={{ color: "#fff", fontWeight: 600 }}>{autor}</Text></Text>}
         </View>
       </View>
@@ -145,7 +146,7 @@ function CorpoAvaliacao({ v }: { v: VistaAvaliacao }) {
       </View>
       <Avisos avisos={v.avisos} />
       <Pares cartoes={[
-        v.contas.length > 0 && <Cartao key="contas" titulo="As contas">{v.contas.map((c) => <View key={c.rotulo} style={[e.par, c.resultado ? e.forte : {}]}><Text>{c.rotulo}</Text><Text>{c.valor}</Text></View>)}</Cartao>,
+        v.contas.length > 0 && <Cartao key="contas" titulo="As contas">{v.contas.map((c) => <View key={c.rotulo} style={[e.par, c.resultado ? e.forte : {}]}><Text>{c.rotulo}</Text><Text>{c.valor}</Text></View>)}{v.lucro && <Text style={[e.suave, { marginTop: 6, fontSize: 8.5 }]}>{v.lucro}</Text>}</Cartao>,
         v.venda.length > 0 && <Cartao key="venda" titulo="Quanto pode receber"><Precos precos={v.venda} /></Cartao>,
         precos && <Cartao key="precos" titulo={precos.titulo}><Barras {...precos} /></Cartao>,
         anos && <Cartao key="anos" titulo={anos.titulo}><Barras {...anos} /></Cartao>,
@@ -153,7 +154,7 @@ function CorpoAvaliacao({ v }: { v: VistaAvaliacao }) {
       ]} />
       {v.carros.length > 0 && (
         <View style={{ marginTop: 18 }}>
-          <Text style={e.h2} minPresenceAhead={60}>Os carros mais parecidos à venda</Text>
+          <Text style={e.h2} minPresenceAhead={60}>Os carros mais semelhantes à venda</Text>
           {v.carros.map((c) => (
             <View key={c.id} style={[e.par, { alignItems: "center" }]} wrap={false}>
               <Text style={{ width: 66, fontFamily: "Titulo", fontSize: 11 }}>{c.preco}</Text>
@@ -184,7 +185,7 @@ function CorpoComparacao({ v }: { v: VistaComparacao }) {
             </View>
           ))}
         </View>
-        <Text style={{ marginTop: 12, color: COR.claro }}>É o preço do meio dos anúncios: metade custa menos, metade custa mais.</Text>
+        <Text style={{ marginTop: 12, color: COR.claro }}>É o preço mediano dos anúncios: metade custa menos, metade custa mais.</Text>
       </View>
       <Avisos avisos={v.avisos} />
       {v.linhas.length > 0 && (
@@ -208,10 +209,10 @@ function CorpoComparacao({ v }: { v: VistaComparacao }) {
   );
 }
 
-export const desenharPdf = (p: VistaPartilha, autor: string | null, data: string): Promise<Buffer> => renderToBuffer(
+export const desenharPdf = (p: VistaPartilha, autor: string | null, data: string, numero?: string): Promise<Buffer> => renderToBuffer(
   <Document title={`${p.titulo}: ${p.carro}`} author="TabelAuto" creator="TabelAuto" producer="TabelAuto" language="pt-PT">
     <Page size="A4" style={e.pagina}>
-      <Topo titulo={p.titulo} carro={p.carro} autor={autor} data={data} cores={p.tipo === "comparacao" ? CARROS.slice(0, p.vista.colunas.length) : [COR.sol]} />
+      <Topo titulo={p.titulo} carro={p.carro} autor={autor} data={data} numero={numero} cores={p.tipo === "comparacao" ? CARROS.slice(0, p.vista.colunas.length) : [COR.sol]} />
       {p.tipo === "comparacao" ? <CorpoComparacao v={p.vista} /> : <CorpoAvaliacao v={p.vista} />}
       <Rodape />
     </Page>

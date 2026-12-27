@@ -24,24 +24,25 @@ export function criarEnvios({ correio, relatorios, pausa = CALCULADORA_PAUSA, re
     feitos.set(contaId, [...datas, Date.now()]);
     return true;
   }
-  async function enviar(id: string, conta: Conta, token: string, tentativa = 0): Promise<void> {
+  async function enviar(c: Pick<Consulta, 'id' | 'numero'>, conta: Conta, token: string, tentativa = 0): Promise<void> {
+    const { id, numero } = c;
     try {
       const r = await relatorios.criar(id, token);
-      if (r) await correio.enviar({ para: conta.email, ...emailRelatorio(r), anexos: [{ nome: r.nome, tipo: 'application/pdf', dados: r.dados }] });
+      if (r) await correio.enviar({ para: conta.email, ...emailRelatorio({ ...r, numero }), anexos: [{ nome: r.nome, tipo: 'application/pdf', dados: r.dados }] });
     } catch (e: any) {
       // O erro pode trazer o email, por isso só se regista o código dele.
-      console.error('Falha ao enviar o PDF da consulta:', e?.code ?? 'desconhecida', e?.responseCode ?? '');
+      console.error(`Falha ao enviar o PDF da consulta ${numero}:`, e?.code ?? 'desconhecida', e?.responseCode ?? '');
       const espera = repetir[tentativa], recusado = e?.responseCode >= 500;
       // Se entretanto a mesma consulta foi feita outra vez, esse envio já leva tudo.
-      if (espera !== undefined && !recusado && !marcados.has(id)) marcar(id, espera, () => enviar(id, conta, token, tentativa + 1));
+      if (espera !== undefined && !recusado && !marcados.has(id)) marcar(id, espera, () => enviar(c, conta, token, tentativa + 1));
     }
   }
 
   return {
     /** Na calculadora cada valor refaz as contas: espera que a pessoa pare e envia só as últimas. */
-    pedir: (c: Pick<Consulta, 'id' | 'tipo'>, conta: Conta, token: string) => marcar(c.id, c.tipo === 'calculadora' ? pausa : 0, async () => {
-      if (cabeNoLimite(conta.id)) await enviar(c.id, conta, token);
-      else console.error('PDF da consulta não enviado: a conta passou o limite por hora.');
+    pedir: (c: Pick<Consulta, 'id' | 'numero' | 'tipo'>, conta: Conta, token: string) => marcar(c.id, c.tipo === 'calculadora' ? pausa : 0, async () => {
+      if (cabeNoLimite(conta.id)) await enviar(c, conta, token);
+      else console.error(`PDF da consulta ${c.numero} não enviado: a conta passou o limite por hora.`);
     }),
   };
 }

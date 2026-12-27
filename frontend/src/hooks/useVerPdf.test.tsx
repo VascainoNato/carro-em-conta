@@ -12,7 +12,7 @@ jest.mock("@/services/partilha.service");
 jest.mock("@/lib/leitorPdf", () => ({ desenharPaginas: jest.fn() }));
 jest.mock("@/lib/descarregar", () => ({ descarregar: jest.fn() }));
 const api = jest.mocked(servico), PDF = { nome: "tabelauto-clio.pdf", ficheiro: new Blob(["pdf"]) };
-const pagina = () => ({ tela: document.createElement("canvas"), texto: "Preço do mercado", ligacoes: [{ url: "https://exemplo.pt/anuncio", x: 10, y: 20, largura: 5, altura: 2 }] });
+const pagina = () => ({ tela: document.createElement("canvas"), texto: "Preço de mercado", ligacoes: [{ url: "https://exemplo.pt/anuncio", x: 10, y: 20, largura: 5, altura: 2 }] });
 const montar = () => {
   const cliente = new QueryClient();
   return renderHook(() => useVerPdf({ codigo: "abc" }), { wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={cliente}>{children}</QueryClientProvider> });
@@ -52,7 +52,7 @@ test("a janela mostra a página, o texto dela e os links dos anúncios", () => {
   const fechar = jest.fn(), p = pagina();
   render(<JanelaPdf aberta fechar={fechar} paginas={[p]} erro={null} tentar={jest.fn()} ampliacao={1} ampliar={jest.fn()} reduzir={null} descarregar={jest.fn()} />);
   expect(screen.getByRole("region", { name: "Página 1 de 1" })).toContainElement(p.tela);
-  expect(screen.getByText("Preço do mercado")).toBeInTheDocument();
+  expect(screen.getByText("Preço de mercado")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Ver o anúncio" })).toHaveAttribute("href", "https://exemplo.pt/anuncio");
   expect(screen.getByRole("button", { name: "Reduzir" })).toBeDisabled();
   fireEvent.click(screen.getByRole("button", { name: "Fechar" }));

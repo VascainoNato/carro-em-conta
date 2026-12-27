@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { ANEXO_BYTES, ANEXO_SOLTO_HORAS, LOJA_BYTES, MENSAGENS_POR_PAGINA } from '../config/chat.ts';
 import { lerFormato, limparNome } from '../hooks/anexo.hook.ts';
+import { semContas } from '../hooks/consulta.hook.ts';
 import { ErroApi } from '../middlewares/erroApi.ts';
 import { abrirDireta, apagarAnexosSoltos, apagarMensagem, bytesDaLoja, garantirGeral, gravarGrupo, inserirAnexo, inserirMensagem, lerConversa, listarConversas, listarMensagens, listarPessoas, marcarLida, mudarParticipantes, obterAnexo, type Quem } from '../models/chat.model.ts';
 import { obterConsulta } from '../models/consulta.model.ts';
@@ -56,12 +57,12 @@ export async function mensagens(db: Db, q: Quem, conversa: string, antes?: numbe
 }
 
 /** Primeiro grava, depois avisa: uma mensagem que alguém viu nunca se perde. */
-export async function enviar(ctx: ContextoContas, q: Quem, conversa: string, m: { chave: string; texto: string; anexo?: string; consulta?: Consulta }): Promise<Mensagem> {
+export async function enviar(ctx: ContextoContas, q: Quem, conversa: string, m: { chave: string; texto: string; anexo?: string; consulta?: Consulta; comContas?: boolean }): Promise<Mensagem> {
   await garantirGeral(ctx.db, q.loja);
   const { tipo, ativas, participantes } = await daConversa(ctx.db, q, conversa);
   if (tipo === 'direta' && ativas < 2) throw invalido('Esta pessoa já não tem acesso à loja.');
   const r = await inserirMensagem(ctx.db, q, { conversa, ...m });
-  if (!r) throw invalido('Não foi possível enviar. Escolha o ficheiro outra vez.');
+  if (!r) throw invalido('Não foi possível enviar. Escolha o ficheiro novamente.');
   if (r.nova) ctx.avisos.enviar(participantes, { tipo: 'mensagem', mensagem: r.mensagem });
   return r.mensagem;
 }
@@ -93,7 +94,7 @@ export async function receberAnexo({ db, ficheiros }: ContextoContas, q: Quem, {
   // Recusa já, sem esperar pelo resto. O tamanho verdadeiro mede-se ao guardar.
   if (anunciado > maximo) throw grande();
   const usado = await bytesDaLoja(db, q.loja);
-  if (usado >= LOJA_BYTES) throw invalido('O espaço da loja para ficheiros está cheio. Apague mensagens com vídeos ou documentos.');
+  if (usado >= LOJA_BYTES) throw invalido('O espaço da loja para ficheiros está cheio. Elimine mensagens com vídeos ou documentos.');
   const id = randomUUID(), bytes = await ficheiros.guardar(q.loja, id, dados, maximo);
   if (bytes === null) throw grande();
   try {
@@ -111,17 +112,19 @@ export async function abrirAnexo({ db, ficheiros }: ContextoContas, q: Quem, id:
   return { ...a, caminho: ficheiros.caminho(q.loja, id) };
 }
 
-/** Envia o resumo da consulta e o PDF dela. Só as próprias, e com o resultado que está guardado. */
-export async function partilharConsulta(ctx: ContextoContas, q: Quem, token: string, conversa: string, { chave, consulta, texto }: { chave: string; consulta: string; texto: string }): Promise<Mensagem> {
+/** Envia o resumo da consulta e o PDF dela. Só as próprias, e com o resultado que está guardado. Sem contas, quem recebe nunca vê o lucro: nem no cartão, nem no PDF, nem ao abri-la. */
+export async function partilharConsulta(ctx: ContextoContas, q: Quem, token: string, conversa: string, { chave, consulta, texto, comContas }: { chave: string; consulta: string; texto: string; comContas: boolean }): Promise<Mensagem> {
   await daConversa(ctx.db, q, conversa);
   const c = await obterConsulta(ctx.db, { contaId: q.conta, daLoja: null, noChat: null }, consulta);
   if (!c) throw falta('Esta consulta já não existe.');
-  const pdf = await ctx.relatorios.criar(consulta, token).catch((e: any) => { console.error('Falha ao criar o PDF para o chat:', e?.code ?? 'desconhecida'); return null; });
-  if (!pdf) throw new ErroApi(503, 'SERVICO_INDISPONIVEL', 'Não foi possível preparar o PDF. Tente outra vez.');
+  // Sem o resultado inteiro guardado, abri-la refaz os preços com os de hoje: o que se enviou e o que se abria não batiam certo.
+  if (!comContas && !c.consulta.visto) throw invalido('Esta consulta é antiga e só pode seguir com as contas. Para as esconder, faça-a novamente.');
+  const pdf = await ctx.relatorios.criar(consulta, token, comContas).catch((e: any) => { console.error('Falha ao criar o PDF para o chat:', e?.code ?? 'desconhecida'); return null; });
+  if (!pdf) throw new ErroApi(503, 'SERVICO_INDISPONIVEL', 'Não foi possível preparar o PDF. Tente novamente.');
   const anexo = await receberAnexo(ctx, q, { tipo: 'documento', nome: pdf.nome }, de(pdf.dados));
-  const resumo: Consulta & { visto?: unknown } = { ...c };
+  const resumo: Consulta & { visto?: unknown } = { ...(comContas ? c.consulta : semContas(c.consulta)) };
   delete resumo.visto; // O resultado inteiro lê-se na consulta; aqui só vai o que o cartão mostra.
-  return enviar(ctx, q, conversa, { chave, texto, anexo: anexo.id, consulta: resumo });
+  return enviar(ctx, q, conversa, { chave, texto, anexo: anexo.id, consulta: resumo, comContas });
 }
 
 export async function limparAnexos(db: Db, ficheiros: Ficheiros) {

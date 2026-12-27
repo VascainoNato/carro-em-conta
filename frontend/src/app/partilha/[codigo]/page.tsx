@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ResultadoAvaliacao } from "@/components/ResultadoAvaliacao";
 import { ResultadoComparacao } from "@/components/ResultadoComparacao";
+import { NumeroConsulta } from "@/components/NumeroConsulta";
 import { buttonVariants } from "@/components/ui/button";
 import { formatarData } from "@/lib/formatar";
 import { montarPartilha } from "@/lib/vistaPartilha";
@@ -30,14 +31,15 @@ async function Resultado({ params }: Props) {
         <div className="min-w-0">
           <h1 className="text-3xl font-bold tracking-tight text-balance md:text-4xl">{v.titulo}</h1>
           <p className="mt-2 text-lg text-muted-foreground">{p.autor ? <>Partilhado por <strong className="font-semibold text-foreground">{p.autor}</strong> a </> : "Partilhado a "}{formatarData(p.criadaEm.slice(0, 10))}. {p.precosDe ? <>Os preços são de {formatarData(p.precosDe.slice(0, 10))}.</> : "Os preços são desse dia."}</p>
+          {p.numero && <NumeroConsulta numero={p.numero} />}
         </div>
         <div className="shrink-0"><PdfPartilhado codigo={p.codigo} /></div>
       </div>
-      {v.tipo === "comparacao" ? <ResultadoComparacao vista={v.vista} acoes={acoes} /> : <ResultadoAvaliacao vista={v.vista} acoes={acoes} notaCarros="Estavam à venda no dia em que o resultado foi partilhado. Podem já ter saído do site." />}
+      {v.tipo === "comparacao" ? <ResultadoComparacao vista={v.vista} acoes={acoes} /> : <ResultadoAvaliacao vista={v.vista} acoes={acoes} notaCarros="Estavam à venda no dia em que o resultado foi partilhado. Podem já não estar disponíveis." />}
     </div>
   );
 }
 
 export default function PaginaPartilha({ params }: Props) {
-  return <Suspense fallback={<p role="status" className="contentor pt-10 text-lg text-muted-foreground">A abrir o resultado…</p>}><Resultado params={params} /></Suspense>;
+  return <Suspense fallback={<p role="status" className="contentor pt-10 text-lg text-muted-foreground">A carregar o resultado…</p>}><Resultado params={params} /></Suspense>;
 }

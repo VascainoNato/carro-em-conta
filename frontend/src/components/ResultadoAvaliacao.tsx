@@ -11,7 +11,7 @@ import type { VistaAvaliacao } from "@/types/avaliacao.types";
 
 interface Props { vista: VistaAvaliacao; acoes: ReactNode; notaCarros?: string }
 
-export function ResultadoAvaliacao({ vista: v, acoes, notaCarros = "Vistos à venda nos últimos 3 dias. Um ou outro pode já ter saído do site entretanto." }: Props) {
+export function ResultadoAvaliacao({ vista: v, acoes, notaCarros = "Anúncios vistos nos últimos 3 dias. Alguns podem já não estar disponíveis." }: Props) {
   return (
     <section aria-label="Resultado" className="flex flex-col gap-6">
       <div className={`grid gap-6 ${v.precos.length ? "lg:grid-cols-[3fr_2fr]" : ""}`}>
@@ -31,7 +31,7 @@ export function ResultadoAvaliacao({ vista: v, acoes, notaCarros = "Vistos à ve
       </div>
       {v.avisos.length > 0 && <div className="flex flex-col gap-2 rounded-xl border border-atencao bg-atencao/10 p-4"><Avisos mensagens={v.avisos} /></div>}
       <div className="grid gap-6 empty:hidden md:grid-cols-2 md:[&>*:last-child:nth-child(odd)]:col-span-2">
-        {v.contas.length > 0 && <Cartao titulo="As contas"><ListaValores linhas={v.contas} /></Cartao>}
+        {v.contas.length > 0 && <Cartao titulo="As contas"><ListaValores linhas={v.contas} />{v.lucro && <p className="mt-3 border-t pt-4 text-muted-foreground">{v.lucro}</p>}</Cartao>}
         {v.venda.length > 0 && <Cartao titulo="Quanto pode receber"><ListaPrecos precos={v.venda} /></Cartao>}
         {v.graficos.precos && <div className="cartao flex flex-col [&>figure]:flex-1"><GraficoBarras {...v.graficos.precos} /></div>}
         {v.graficos.anos && <div className="cartao flex flex-col [&>figure]:flex-1"><GraficoColunas {...v.graficos.anos} /></div>}
@@ -40,7 +40,7 @@ export function ResultadoAvaliacao({ vista: v, acoes, notaCarros = "Vistos à ve
       {v.carros.length > 0 && (
         <div className="flex flex-col gap-4 pt-4">
           <div>
-            <h2 className="text-2xl font-bold tracking-tight">Os carros mais parecidos à venda</h2>
+            <h2 className="text-2xl font-bold tracking-tight">Os carros mais semelhantes à venda</h2>
             <p className="text-muted-foreground">{notaCarros}</p>
           </div>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

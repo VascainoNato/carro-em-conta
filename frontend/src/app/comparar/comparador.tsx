@@ -3,6 +3,7 @@
 import { ArrowLeft, Plus } from "lucide-react";
 import Link from "next/link";
 import { AbrirConsulta, ConsultaAberta } from "@/components/ConsultaAberta";
+import { ConsultaRecusada } from "@/components/ConsultaRecusada";
 import { EcraPasso } from "@/components/EcraPasso";
 import { FormularioPasso } from "@/components/FormularioPasso";
 import { PesquisaRapida } from "@/components/PesquisaRapida";
@@ -21,10 +22,11 @@ const CABECAS = {
 const RECEBE = ["Qual é o mais barato, e por quanto", "Quanto muda o preço de um ano para o outro", "Os preços de cada ano, lado a lado"];
 
 export function Comparador() {
-  const { passo, aAbrir, consulta, atual, visto, partilha, vista, ir, recomecar, resumo, juntar, pesquisa, ...formulario } = useComparacao();
+  const { passo, aAbrir, consulta, atual, numero, recusa, visto, partilha, vista, ir, recomecar, resumo, juntar, pesquisa, ...formulario } = useComparacao();
   const inicio = useInicio();
+  if (recusa) return <ConsultaRecusada {...recusa} />;
   return (
-    <EcraPasso etapas={etapasComparar(passo)} passo={passo} {...CABECAS[passo]} lado={passo === "resultado" && partilha && <Partilhar pedido={partilha} consulta={atual} />}>
+    <EcraPasso etapas={etapasComparar(passo)} passo={passo} numero={passo === "resultado" ? numero : null} {...CABECAS[passo]} lado={passo === "resultado" && partilha && <Partilhar pedido={partilha} consulta={atual} />}>
       {passo === "resultado" && !aAbrir && <ConsultaAberta consulta={consulta} visto={visto} />}
       {aAbrir ? <AbrirConsulta /> : passo === "resultado" && vista ? (
         <ResultadoComparacao vista={vista} acoes={
@@ -36,7 +38,7 @@ export function Comparador() {
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[2fr_1fr] lg:gap-8">
           <FormularioPasso {...formulario} botao="Comparar"
-            depois={juntar && <Button type="button" variant="outline" className="h-12 w-full border-dashed text-base text-primary" onClick={juntar}><Plus aria-hidden />Juntar um 3.º modelo</Button>}
+            depois={juntar && <Button type="button" variant="outline" className="h-12 w-full border-dashed text-base text-primary" onClick={juntar}><Plus aria-hidden />Adicionar um 3.º modelo</Button>}
             voltar={<Link href={inicio} className={buttonVariants({ variant: "ghost", className: "h-12 px-4 text-base" })}><ArrowLeft aria-hidden />Voltar</Link>} />
           <div className="flex flex-col gap-6">
             <ResumoPercurso percurso="Comparar carros" linhas={resumo} recebe={RECEBE} />

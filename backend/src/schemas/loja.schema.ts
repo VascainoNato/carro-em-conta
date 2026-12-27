@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { contaSchema } from './conta.schema.ts';
 
-const token = z.string().regex(/^[\w-]{43}$/, 'O link do convite não está completo. Abra-o outra vez a partir do email.');
+const token = z.string().regex(/^[\w-]{43}$/, 'O link do convite está incompleto. Abra-o novamente a partir do email.');
 
 export const conviteSchema = contaSchema.pick({ email: true });
 export const conviteIdSchema = z.object({ id: z.uuid('Este convite já não existe.') });

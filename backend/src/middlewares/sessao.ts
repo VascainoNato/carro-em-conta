@@ -18,7 +18,7 @@ export const lerToken = (req: Pick<Request, 'headers'>) => req.headers.cookie?.s
 export const exigirSessao = (db: Db): RequestHandler => async (req, res, next) => {
   const token = lerToken(req);
   const conta = token ? await lerSessao(db, token) : null;
-  if (!conta) throw new ErroApi(401, 'SEM_SESSAO', 'Entre na sua conta para continuar.');
+  if (!conta) throw new ErroApi(401, 'SEM_SESSAO', 'Inicie sessão para continuar.');
   res.locals.conta = conta;
   next();
 };

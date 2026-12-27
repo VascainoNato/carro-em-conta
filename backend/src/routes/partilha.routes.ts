@@ -10,10 +10,13 @@ import type { Db } from '../types/db.types.ts';
 export const partilhaRoutes = (db: Db) => Router()
   .use(semCache, exigirSessao(db), exigirPermissao('consultas:proprias'))
   .get('/', async (_req, res) => responder(res, await listarLinks(db, contaDe(res).id)))
-  .post('/', async (req, res) => responder(res, await registarLink(db, contaDe(res).id, validar(partilhaSchema, req, 'body'))))
+  .post('/', async (req, res) => responder(res, await registarLink(db, contaDe(res), validar(partilhaSchema, req, 'body'))))
   .delete('/:id', async (req, res) => responder(res, await revogarLink(db, contaDe(res).id, validar(linkIdSchema, req, 'params').id)));
 
 /** Para o servidor do site saber que links ainda abrem. Vai no corpo, porque o caminho fica no registo e o código abre o resultado. */
 export const linkRoutes = (db: Db) => Router()
   .use(semCache)
-  .post('/ativas', async (req, res) => responder(res, await linksAtivos(db, validar(ativasSchema, req, 'body').codigos)));
+  .post('/ativas', async (req, res) => {
+    const { ativos, suspensos } = await linksAtivos(db, validar(ativasSchema, req, 'body').codigos);
+    return responder(res, ativos, { suspensos });
+  });

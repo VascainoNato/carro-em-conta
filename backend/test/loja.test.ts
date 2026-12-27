@@ -84,7 +84,7 @@ test('convite: pede só os dados da pessoa, e quem entrou por ele volta a entrar
   assert.equal((await m.pedir('POST', '/sessoes', { entradaId: p.json.dados.entradaId, codigo: m.codigoDe(email) })).json.dados.tipo, 'vendedor');
 });
 test('convite: a mensagem não culpa o email quando é o serviço que recusa', async () => {
-  for (const [responseCode, texto] of [[550, /recusou enviar/], [421, /Tente outra vez/]] as const) {
+  for (const [responseCode, texto] of [[550, /Não é possível enviar emails/], [421, /Tente novamente/]] as const) {
     const m = await comContas({ correio: { enviar: async () => { throw Object.assign(new Error('x'), { code: 'EMESSAGE', responseCode }); } } }), dono = await m.lojista('dono');
     assert.match((await m.pedir('POST', '/loja/convites', { email: 'rita@exemplo.pt' }, dono.cookie)).json.erro.mensagem, texto);
   }

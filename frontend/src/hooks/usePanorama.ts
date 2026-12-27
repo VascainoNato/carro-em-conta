@@ -69,13 +69,13 @@ export function montarModelo(m: Modelo, { resumo: r, meta }: Mercado, e: Evoluca
   return {
     nome: m.ano ? `${nomeModelo(m)} de ${m.ano}` : nomeModelo(m),
     dados: [
-      { id: "preco", rotulo: "Preço do meio", valor: r.mediana === null ? "Sem dados" : formatarEuros(r.mediana), detalhe: "Metade custa menos, metade custa mais" },
+      { id: "preco", rotulo: "Preço mediano", valor: r.mediana === null ? "Sem dados" : formatarEuros(r.mediana), detalhe: "Metade custa menos, metade custa mais" },
       { id: "faixa", rotulo: "Preços mais comuns", valor: textoFaixa(r), detalhe: "Metade dos carros está aqui" },
       { id: "venda", rotulo: "À venda", valor: formatarNumero(r.anuncios), detalhe: r.baixaram ? `${plural(r.baixaram, "baixou", "baixaram")} de preço` : m.ano ? `Anúncios de ${m.ano}` : "Anúncios de todos os anos" },
     ],
     // Uma só barra não compara nada.
-    anos: anos.length < 2 ? null : { titulo: "Preço por ano", legenda: destaque ? `Preço do meio de cada ano. A barra mais escura é a de ${destaque}.` : "Preço do meio dos anos mais recentes.", barras: montarBarras(pontosAno(anos), destaque) },
-    km: km.length < 2 ? null : { titulo: "Preço por quilómetros", legenda: m.ano ? `Preço do meio, só com carros de ${m.ano}.` : "Preço do meio, com carros de todos os anos.", barras: montarBarras(pontosKm(km)) },
+    anos: anos.length < 2 ? null : { titulo: "Preço por ano", legenda: destaque ? `Preço mediano de cada ano. A barra mais escura é a de ${destaque}.` : "Preço mediano dos anos mais recentes.", barras: montarBarras(pontosAno(anos), destaque) },
+    km: km.length < 2 ? null : { titulo: "Preço por quilómetros", legenda: m.ano ? `Preço mediano, só com carros de ${m.ano}.` : "Preço mediano, com carros de todos os anos.", barras: montarBarras(pontosKm(km)) },
     aviso: r.anuncios === 0 ? `Não há carros destes à venda${m.ano ? ` de ${m.ano}. Escolha outro ano` : ""}.` : meta.qualidade === "suficiente" ? null : "Há poucos carros destes à venda. Os preços são só uma indicação.",
   };
 }

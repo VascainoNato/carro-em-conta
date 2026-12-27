@@ -36,4 +36,4 @@ const PAGINAS = [
 /** As páginas de quem não tem sessão. */
 export const paginasDoSite = (caminho: string): PaginaMenu[] => PAGINAS.map((p) => ({ ...p, atual: caminho.startsWith(p.href) }));
 export const inicio = (caminho: string): PaginaMenu => ({ href: "/", nome: "Início", icone: <House aria-hidden />, atual: caminho === "/" });
-export const entradaDe = (caminho: string) => ({ href: "/entrar", texto: "Entrar", atual: caminho === "/entrar" });
+export const entradaDe = (caminho: string) => ({ href: "/entrar", texto: "Iniciar sessão", atual: caminho === "/entrar" });

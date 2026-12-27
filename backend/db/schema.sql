@@ -144,6 +144,16 @@ alter table consulta alter column chave set not null;
 create unique index if not exists consulta_chave on consulta (conta_id, chave);
 drop index if exists consulta_pedido;
 create index if not exists consulta_conta on consulta (conta_id, feita_em desc);
+-- O número que a pessoa vê, no ecrã e no PDF: "TA-7K4M-92QX". Ao acaso, para não se adivinhar o de outra, e sem 0, 1, I e O, que se confundem.
+-- Os bytes 6 e 8 de um uuid v4 trazem a versão e a variante: ficam de fora.
+create or replace function numero_consulta() returns text language sql volatile as $$
+  select 'TA-' || string_agg(substr('23456789ABCDEFGHJKLMNPQRSTUVWXYZ', get_byte(b, i) % 32 + 1, 1) || case when n = 4 then '-' else '' end, '' order by n)
+  from (select uuid_send(gen_random_uuid()) b) x, unnest(array[0, 1, 2, 3, 4, 5, 9, 10]) with ordinality t(i, n)
+$$;
+alter table consulta add column if not exists numero text not null default numero_consulta();
+create unique index if not exists consulta_numero on consulta (numero);
+alter table consulta add column if not exists nome text;                  -- o que a pessoa lhe deu; nunca sai no PDF nem no link
+alter table consulta add column if not exists cancelada_em timestamptz;   -- não abre para ninguém, mas pode ser reativada
 
 -- Região. "Distrito" é um dos 18 do continente, "Madeira" ou "Açores": é o detalhe que os anúncios trazem.
 alter table anuncio add column if not exists distrito text;
@@ -174,6 +184,9 @@ create table if not exists partilha (
   expira_em timestamptz not null
 );
 create index if not exists partilha_conta on partilha (conta_id, criada_em desc);
+-- De que consulta é o link. A null nos de antes de existir e nos resultados que não são de uma consulta guardada.
+alter table partilha add column if not exists consulta_id uuid references consulta on delete cascade;
+create index if not exists partilha_consulta on partilha (consulta_id) where consulta_id is not null;
 
 -- Loja: a equipa de um lojista. O nome e o NIF ficam na conta do dono.
 create table if not exists loja (
@@ -240,6 +253,10 @@ create table if not exists mensagem (
   apagada_em timestamptz,
   unique (autor_id, chave)
 );
+-- Falso: quem recebeu só pode ver o preço do mercado, sem as contas do lucro.
+alter table mensagem add column if not exists com_contas boolean not null default true;
+-- Só se confere no fim: ao apagar uma conta, a consulta e a conversa saem ao mesmo tempo, e a mensagem ainda aponta para a conversa.
+alter table mensagem alter constraint mensagem_conversa_id_fkey deferrable initially deferred;
 create index if not exists mensagem_conversa on mensagem (conversa_id, id desc);
 create index if not exists mensagem_consulta on mensagem (consulta_id) where consulta_id is not null;
 create table if not exists participante (

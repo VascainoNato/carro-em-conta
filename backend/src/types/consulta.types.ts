@@ -1,9 +1,10 @@
 import type { Avaliacao, CodigoPreco, EntradaAvaliacao } from './avaliacao.types.ts';
 import type { Evolucao, FiltroMercado, MetaMercado, ModeloComparado, PaginaVeiculos, ResumoMercado } from './mercado.types.ts';
+import type { LinkPartilhado } from './partilha.types.ts';
 import type { CodigoVeredicto, EntradaSimulacao, Simulacao } from './simulacao.types.ts';
 
 type Entrada = Omit<EntradaAvaliacao, 'concelho'>;
-type ContasLojista = Pick<EntradaSimulacao, 'operacao' | 'objetivo' | 'reparacao' | 'preco' | 'iva'>;
+type ContasLojista = Pick<EntradaSimulacao, 'operacao' | 'objetivo' | 'objetivoEm' | 'reparacao' | 'preco' | 'iva'>;
 /** Todos os campos da calculadora. "mediana" a null usa o preço do mercado; com valor, é o que a pessoa pôs no lugar dele. */
 export type ContasCalculadora = Omit<EntradaSimulacao, 'mediana'> & { mediana: number | null };
 
@@ -34,9 +35,19 @@ export type VistoConsulta =
   | { avaliacao: Avaliacao; simulacao: Simulacao | null; mercado: { resumo: ResumoMercado; meta: MetaMercado; evolucao: Evolucao; veiculos: PaginaVeiculos } }
   | { modelos: ModeloComparado[] };
 
-export type Consulta = { id: string; feitaEm: string; /** Quando se criou o primeiro link. */ partilhadaEm: string | null } & (
+export type Consulta = { id: string; /** "TA-7K4M-92QX": o que se diz a quem dá apoio. */ numero: string; /** O que a pessoa lhe deu. */ nome: string | null; feitaEm: string; /** Quando se criou o primeiro link. */ partilhadaEm: string | null } & (
   | Extract<PedidoConsulta, { tipo: 'avaliacao' }> & ResultadoCarro
   | Extract<PedidoConsulta, { tipo: 'calculadora' }> & ResultadoCarro
   | Extract<PedidoConsulta, { tipo: 'comparacao' }> & ResultadoComparacao);
 /** "visto" a null: guardada antes de se guardar o resultado inteiro. */
 export type ConsultaVista = Consulta & { visto: VistoConsulta | null };
+/** Só o que chega para a reconhecer e reativar: sem preços nem contas. */
+export interface ConsultaCancelada { id: string; numero: string; nome: string | null; tipo: Consulta['tipo']; operacao: 'comprar' | 'vender' | null; carros: { marca: string; modelo: string; ano: number | null }[]; feitaEm: string; canceladaEm: string }
+
+/** Quem abre a consulta, além de quem a fez. */
+export interface AcessosConsulta {
+  /** O nome da loja, se o responsável dela a puder abrir. Null se for só de quem a fez, ou se foi ele que a fez. */
+  responsavel: string | null;
+  conversas: { id: string; tipo: 'geral' | 'grupo' | 'direta'; nome: string | null; /** Sem quem a fez. */ pessoas: string[]; comContas: boolean; enviadaEm: string }[];
+  links: LinkPartilhado[];
+}

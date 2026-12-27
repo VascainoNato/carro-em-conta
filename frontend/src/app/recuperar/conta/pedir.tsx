@@ -13,7 +13,7 @@ import { useRecuperacao } from "@/hooks/useRecuperacao";
 import { CAMINHO_PEDIDO, montarEtapasRecuperacao } from "@/lib/recuperacao";
 
 const TEXTOS = {
-  conta: { titulo: "Que conta quer recuperar?", texto: "Responda como se lembra. Vamos comparar com o que está na conta.", voltar: "/recuperar", botao: "Continuar" },
+  conta: { titulo: "Que conta quer recuperar?", texto: "Responda com aquilo de que se lembra. Vamos comparar com os dados da conta.", voltar: "/recuperar", botao: "Continuar" },
   caso: { titulo: "O que aconteceu?", texto: "Uma pessoa vai ler o seu pedido antes de decidir.", voltar: CAMINHO_PEDIDO, botao: "Enviar pedido" },
 };
 
@@ -22,7 +22,7 @@ function Ecra() {
   if (enviado) return (
     <EcraConta fixo icone={<MailCheck />} titulo="Pedido enviado" etapas={<Etapas compacta etapas={montarEtapasRecuperacao("enviado")} />} cena={<CenaAvaria chamado />}
       texto={<>Vamos comparar as suas respostas com os dados da conta. A resposta vai para <strong className="font-semibold wrap-anywhere text-foreground">{emailNovo}</strong>.</>}>
-      <p className="mt-4 text-muted-foreground">Nunca lhe vamos pedir um código nem dados de pagamento.</p>
+      <p className="mt-4 text-muted-foreground">Nunca lhe pediremos um código nem dados de pagamento.</p>
       <Link href="/" className={cn(buttonVariants(), "mt-7 h-13 w-full text-lg")}>Voltar ao início</Link>
     </EcraConta>
   );

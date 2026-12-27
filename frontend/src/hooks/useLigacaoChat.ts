@@ -23,6 +23,8 @@ function mudar<T>(cliente: QueryClient, queryKey: unknown[], f: (antes: T) => T)
 }
 export function aplicarMensagem(cliente: QueryClient, eu: string, m: Mensagem) {
   const chaves = chavesChat(eu);
+  // Pode trazer as contas que faltavam numa consulta que esta pessoa já abriu.
+  if (m.consulta?.id && m.autor !== eu) cliente.removeQueries({ queryKey: ["consulta", eu, m.consulta.id] });
   mudar<Paginas>(cliente, chaves.mensagens(m.conversa), (d) => ({ ...d, pages: juntarMensagem(d.pages, m) }));
   if (cliente.getQueryData<Conversa[]>(chaves.conversas)?.some((c) => c.id === m.conversa)) mudar<Conversa[]>(cliente, chaves.conversas, (l) => conversasCom(l, m, eu));
   else void cliente.invalidateQueries({ queryKey: chaves.conversas });
@@ -32,12 +34,19 @@ export const aplicarLida = (cliente: QueryClient, eu: string, conversa: string, 
 export function aplicarApagada(cliente: QueryClient, eu: string, conversa: string, id: number) {
   mudar<Paginas>(cliente, chavesChat(eu).mensagens(conversa), (d) => ({ ...d, pages: tirarMensagem(d.pages, id) }));
   void cliente.invalidateQueries({ queryKey: chavesChat(eu).conversas });
+  // A mensagem podia ser a que deixava ver uma consulta.
+  void cliente.invalidateQueries({ queryKey: ["consulta", eu] });
+}
+/** Cancelada, reativada ou com outro nome: o cartão e o PDF mudam, e o servidor é que sabe o que se pode ver. */
+function aplicarConsulta(cliente: QueryClient, eu: string, conversa: string) {
+  for (const queryKey of [chavesChat(eu).mensagens(conversa), chavesChat(eu).conversas, ["consulta", eu], ["numero", eu]]) void cliente.invalidateQueries({ queryKey });
 }
 
 export function aplicarEvento(cliente: QueryClient, eu: string, e: Evento) {
   const chaves = chavesChat(eu);
   if (e.tipo === "mensagem") { pararDeEscrever(e.mensagem.conversa); aplicarMensagem(cliente, eu, e.mensagem); }
   else if (e.tipo === "apagada") aplicarApagada(cliente, eu, e.conversa, e.id);
+  else if (e.tipo === "consulta") aplicarConsulta(cliente, eu, e.conversa);
   else if (e.tipo === "lida") aplicarLida(cliente, eu, e.conversa, e.pessoa, e.ate);
   else if (e.tipo === "escrever") mostrarQueEscreve(e.conversa, e.pessoa);
   else if (e.tipo === "presenca") {

@@ -26,12 +26,12 @@ export function useGravador(entregar: (f: File) => void) {
   const comecar = async () => {
     setErro(null);
     const formato = typeof MediaRecorder === "undefined" ? undefined : FORMATOS.find(([mime]) => MediaRecorder.isTypeSupported(mime));
-    if (!formato || !navigator.mediaDevices) return setErro("Este navegador não sabe gravar áudio.");
+    if (!formato || !navigator.mediaDevices) return setErro("Este navegador não permite gravar áudio.");
     const este = ++pedido.current;
     const som = await navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => null);
     // Saiu da página enquanto o navegador perguntava pelo microfone.
     if (este !== pedido.current) return som?.getTracks().forEach((t) => t.stop());
-    if (!som) return setErro("Não foi possível usar o microfone. Veja se o navegador tem autorização.");
+    if (!som) return setErro("Não foi possível usar o microfone. Verifique se o navegador tem autorização.");
     const gravador = new MediaRecorder(som, { mimeType: formato[0], audioBitsPerSecond: 64_000 }), partes: Blob[] = [], inicio = Date.now();
     const g: Gravacao = { gravador, som, guardar: false, relogio: setInterval(() => {
       const s = Math.floor((Date.now() - inicio) / 1000);

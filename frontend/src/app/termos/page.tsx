@@ -7,12 +7,12 @@ export const metadata: Metadata = { title: "Termos e condições | TabelAuto", d
 
 const SECCOES: Seccao[] = [
   { id: "objetivo", titulo: "O que é o TabelAuto", paragrafos: [
-    "O TabelAuto ajuda a perceber quanto custa um carro usado em Portugal. Compara o carro que indicar com carros parecidos que estão anunciados e mostra o preço do mercado.",
+    "O TabelAuto ajuda a perceber quanto custa um carro usado em Portugal. Compara o carro que indicar com carros semelhantes que estão anunciados e mostra o preço de mercado.",
     "É uma ferramenta de apoio, um atalho para comparar. Não faz recomendações: cabe a quem o utiliza, particular ou profissional, confirmar a informação e decidir.",
     "Ao utilizar o site, aceita estes termos. Se não concordar com eles, não deve utilizá-lo.",
   ] },
   { id: "o-que-fazemos", titulo: "O que fazemos", paragrafos: ["Com os dados que escrever, o site pode dar-lhe:"], pontos: [
-    "o preço do mercado de carros parecidos com o seu;",
+    "o preço de mercado de carros semelhantes ao seu;",
     "uma indicação sobre o preço pedido: bom, normal ou caro;",
     "uma estimativa do valor a anunciar e do que pode receber de um particular ou de um stand;",
     "para profissionais, o preço máximo de compra, o lucro e uma conta simplificada do IVA;",
@@ -27,13 +27,13 @@ const SECCOES: Seccao[] = [
     "não damos aconselhamento financeiro, fiscal ou jurídico, e não substituímos uma avaliação ou inspeção feita por um profissional.",
   ] },
   { id: "relatorio", titulo: "Relatório de comparação", paragrafos: [
-    "Está previsto que o site passe a emitir um relatório que compara uma compra ou uma venda com o mercado. Esta função ainda não está disponível.",
-    "O relatório será uma comparação feita com anúncios, na data em que for emitido. Não será um laudo, uma peritagem, uma avaliação oficial nem uma recomendação. Quem o utilizar deve confirmar os dados do carro e os valores antes de tomar uma decisão.",
+    "O site cria um relatório em PDF com o resultado da sua consulta: a compra ou a venda de um carro, as contas do negócio ou a comparação de modelos. Pode vê-lo, descarregá-lo e partilhá-lo. Se tiver sessão iniciada, também o enviamos para o email da sua conta.",
+    "O relatório é uma comparação feita com anúncios, com os preços do dia da consulta. Não é um relatório pericial, uma peritagem, uma avaliação oficial nem uma recomendação. Quem o utilizar deve confirmar os dados do carro e os valores antes de tomar uma decisão.",
   ] },
   { id: "precos", titulo: "Como chegamos aos preços", paragrafos: [
     "Usamos os preços pedidos em anúncios de carros usados em Portugal, recolhidos com regularidade. São preços de anúncio, não preços de venda: o valor final depende da negociação.",
-    "O preço do mercado é o valor do meio: metade dos carros parecidos custa menos e metade custa mais. Procuramos primeiro carros do mesmo modelo, com ano e quilómetros próximos. Se houver poucos, alargamos a procura.",
-    "Com menos de três carros parecidos, não apresentamos preço. Com menos de quinze, avisamos que o valor serve só como orientação.",
+    "O preço de mercado é o valor mediano: metade dos carros semelhantes custa menos e metade custa mais. Procuramos primeiro carros do mesmo modelo, com ano e quilómetros próximos. Se houver poucos, alargamos a procura.",
+    "Com menos de três carros semelhantes, não apresentamos preço. Com menos de quinze, avisamos que o valor serve só como orientação.",
     "Quando um anúncio deixa de aparecer, dizemos que saiu do mercado. Isso não quer dizer que o carro tenha sido vendido.",
   ] },
   { id: "estimativas", titulo: "Estimativas e IVA", paragrafos: [
@@ -53,7 +53,7 @@ const SECCOES: Seccao[] = [
   { id: "loja", titulo: "Lojas, vendedores e chat", paragrafos: [
     "O profissional que cria a loja é responsável por quem convida e pelos acessos que dá. Deve avisar os vendedores de que vê as consultas que eles fazem na loja.",
     "O chat serve para o trabalho da loja. Cada pessoa responde pelo que envia e deve ter o direito de o partilhar.",
-    "Se o responsável fechar a loja, as conversas e os ficheiros são apagados e os vendedores passam a ter uma conta de particular. Não é possível voltar atrás.",
+    "Se o responsável fechar a loja, as conversas e os ficheiros são eliminados e os vendedores passam a ter uma conta de particular. Não é possível anular esta ação.",
   ] },
   { id: "responsabilidade", titulo: "Responsabilidade", paragrafos: [
     "Procuramos que a informação esteja certa e atualizada, mas não garantimos que esteja sempre completa, sem erros ou disponível. A decisão de comprar, vender ou anunciar é sua.",
@@ -68,7 +68,7 @@ export default function Termos() {
   return (
     <>
       <TituloPagina titulo="Termos e condições" texto="O que o site faz, o que não faz e as regras para o utilizar." />
-      <Documento atualizado="26 de dezembro de 2026" aviso="Versão provisória. O site ainda está em desenvolvimento e falta identificar o responsável." seccoes={SECCOES} />
+      <Documento atualizado="27 de dezembro de 2026" aviso="Versão provisória. O site ainda está em desenvolvimento e falta identificar o responsável." seccoes={SECCOES} />
     </>
   );
 }

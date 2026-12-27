@@ -2,7 +2,7 @@ import type { Conta } from '../types/conta.types.ts';
 import type { Comparacao, IdadeConta, MotivoRecuperacao, PedidoRecuperacao } from '../types/recuperacao.types.ts';
 
 export const MOTIVOS: Record<MotivoRecuperacao, string> = {
-  'sem-acesso': 'Já não consegue abrir o email', 'mudou-emprego': 'O email era de uma empresa onde já não está',
+  'sem-acesso': 'Já não tem acesso ao email', 'mudou-emprego': 'O email era de uma empresa onde já não está',
   'email-errado': 'Enganou-se a escrever o email', 'conta-usada': 'Acha que outra pessoa usa a conta', outro: 'Outro motivo',
 };
 const IDADES: Record<IdadeConta, string> = { 'menos-1-mes': 'Há menos de 1 mês', '1-a-6-meses': 'Entre 1 e 6 meses', 'mais-6-meses': 'Há mais de 6 meses', 'nao-sei': 'Não se lembra' };

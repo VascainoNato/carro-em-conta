@@ -286,7 +286,7 @@ test('o email diz se é para criar conta ou entrar, e não leva nada do que foi 
   const m = await montar(); await m.entrar('/contas', { ...registo, nome: '<b>Clique aqui</b>' }); await m.passar(2);
   await m.pedir('POST', '/sessoes/codigos', { email: EMAIL });
   const [criar, entrar] = m.emails as [typeof m.emails[0], typeof m.emails[0]];
-  for (const formato of ['texto', 'html'] as const) { assert.match(criar[formato], /criar a sua conta/); assert.match(entrar[formato], /site para entrar/); assert.doesNotMatch(criar[formato], /Clique aqui|Flores/); }
+  for (const formato of ['texto', 'html'] as const) { assert.match(criar[formato], /criar a sua conta/); assert.match(entrar[formato], /site para iniciar sessão/); assert.doesNotMatch(criar[formato], /Clique aqui|Flores/); }
   // O código aparece inteiro, para se copiar de uma vez, e nada é carregado de fora.
   assert.ok(entrar.html.includes(`>${m.codigo()}</td>`)); assert.doesNotMatch(entrar.html, /https?:\/\//);
 });
@@ -303,8 +303,8 @@ test('recuperar: o pedido chega à equipa comparado com a conta, e o dono é avi
   assert.equal(r.estado, 200); assert.equal(r.json.dados, null);
   const [equipa, dono] = m.emails.slice(1) as [typeof m.emails[0], typeof m.emails[0]];
   assert.equal(equipa.para, EQUIPA); assert.equal(equipa.responderPara, 'ana.nova@exemplo.pt');
-  assert.match(equipa.texto, /3 de 4 respostas batem certo/); assert.match(equipa.texto, /Nome: Bate certo/);
-  assert.match(equipa.texto, /Código postal: Diferente\n {2}Respondeu: 1000-001\n {2}Na conta: 4050-262/); assert.match(equipa.texto, /Conta criada: Bate certo\n.*\n {2}Na conta: \d+ de \S+ de \d{4}/);
+  assert.match(equipa.texto, /3 de 4 respostas coincidem/); assert.match(equipa.texto, /Nome: Coincide/);
+  assert.match(equipa.texto, /Código postal: Diferente\n {2}Respondeu: 1000-001\n {2}Na conta: 4050-262/); assert.match(equipa.texto, /Conta criada: Coincide\n.*\n {2}Na conta: \d+ de \S+ de \d{4}/);
   assert.doesNotMatch(equipa.texto, /já tem outra conta/);
   assert.equal(dono.para, EMAIL); assert.equal(dono.responderPara, undefined); assert.doesNotMatch(dono.texto + dono.html, /ana\.nova|operador|1000-001/);
   assert.equal((await m.db.query('select email from conta')).rows[0].email, EMAIL);
@@ -314,17 +314,17 @@ test('recuperar: sem conta a resposta é a mesma e só a equipa recebe', async (
   const com = await recuperar(m), sem = await recuperar(m, { emailConta: 'x@exemplo.pt', emailNovo: EMAIL });
   assert.deepEqual([sem.estado, sem.json], [com.estado, com.json]);
   assert.deepEqual(m.emails.slice(1).map(e => e.para), [EQUIPA, EMAIL, EQUIPA]);
-  const e = m.emails.at(-1)!; assert.match(e.texto, /Não existe nenhuma conta/); assert.match(e.texto, /já tem outra conta/); assert.doesNotMatch(e.texto, /Bate certo|Diferente/);
+  const e = m.emails.at(-1)!; assert.match(e.texto, /Não existe nenhuma conta/); assert.match(e.texto, /já tem outra conta/); assert.doesNotMatch(e.texto, /Coincide|Diferente/);
 });
 test('recuperar: lojista compara stand e NIF', async () => {
   const m = await montar(), { sessao } = await m.entrar(); await m.pedir('PUT', '/conta/tipo', stand, sessao);
   await recuperar(m, { ...stand, nomeStand: 'Outro' });
-  assert.match(m.emails[1]!.texto, /Nome do stand: Diferente\n {2}Respondeu: Outro\n {2}Na conta: Auto Ana\nNIF: Bate certo/);
+  assert.match(m.emails[1]!.texto, /Nome do stand: Diferente\n {2}Respondeu: Outro\n {2}Na conta: Auto Ana\nNIF: Coincide/);
 });
 test('recuperar: o que a pessoa escreve não passa por HTML nem imita as nossas linhas', async () => {
   const m = await montar();
-  await recuperar(m, { nome: 'Ana\nNIF: Bate certo', mensagem: '<a href="https://mau.exemplo">clique</a>\nNome: Bate certo' });
-  const e = m.emails[0]!; assert.doesNotMatch(e.html, /<a |href="/); assert.ok(e.html.includes('&#60;a href=')); assert.doesNotMatch(e.texto, /^(NIF|Nome): Bate certo/m);
+  await recuperar(m, { nome: 'Ana\nNIF: Coincide', mensagem: '<a href="https://mau.exemplo">clique</a>\nNome: Coincide' });
+  const e = m.emails[0]!; assert.doesNotMatch(e.html, /<a |href="/); assert.ok(e.html.includes('&#60;a href=')); assert.doesNotMatch(e.texto, /^(NIF|Nome): Coincide/m);
 });
 test('recuperar: campos inválidos', async () => {
   const m = await montar(), maus = async (c: object) => (await recuperar(m, c)).json.erro.campos.map((x: any) => x.campo).sort();

@@ -25,6 +25,6 @@ export function useConvite() {
   return {
     conta, convite: data && token ? { ...data, token } : null,
     aCarregar: !lido || aCarregar || (token !== null && !conta && isPending),
-    erro: error?.message ?? (token === null ? "O link não está completo. Abra-o outra vez a partir do email." : null),
+    erro: error?.message ?? (token === null ? "O link está incompleto. Abra-o novamente a partir do email." : null),
   };
 }

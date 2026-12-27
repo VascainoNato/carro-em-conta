@@ -12,7 +12,7 @@ import { caminhoRegisto, montarEtapasRegisto } from "@/lib/registo";
 export function Perfis() {
   const { conta } = useConta();
   const cena = <CenaRegisto />;
-  if (conta) return <EcraConta cena={cena} titulo="Já tem a conta aberta" texto="Para criar outra, saia primeiro desta." voltar="/"><ContaAberta /></EcraConta>;
+  if (conta) return <EcraConta cena={cena} titulo="Já tem sessão iniciada" texto="Para criar outra conta, termine primeiro esta sessão." voltar="/"><ContaAberta /></EcraConta>;
   return (
     <EcraConta cena={cena} etapas={<Etapas compacta etapas={montarEtapasRegisto("perfil")} />} titulo="Criar conta" texto="Como vai usar o TabelAuto?" voltar="/entrar" fixo>
       <div className="mt-7 flex flex-col gap-4">

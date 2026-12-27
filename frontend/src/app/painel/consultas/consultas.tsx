@@ -11,6 +11,6 @@ import { referenciaDe } from "@/hooks/useErro";
 export function Consultas() {
   const { conta, aCarregar, erro, repetir } = useConta();
   if (!conta && erro) return <EcraErro referencia={referenciaDe(erro)} tentar={repetir} />;
-  if (!conta) return <SemSessao aCarregar={aCarregar} espera="A abrir as suas consultas…" titulo="Entre para ver as suas consultas" />;
+  if (!conta) return <SemSessao aCarregar={aCarregar} espera="A carregar as suas consultas…" titulo="Inicie sessão para ver as suas consultas" />;
   return <div className="contentor pt-6 lg:pt-8"><HistoricoConsultas /><LinksPartilhados /></div>;
 }

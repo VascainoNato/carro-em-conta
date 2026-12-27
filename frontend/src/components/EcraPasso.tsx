@@ -1,11 +1,12 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { NumeroConsulta } from "@/components/NumeroConsulta";
 import { Etapas } from "@/components/Etapas";
 import type { Etapa } from "@/types/percurso.types";
 
-interface Props { etapas: Etapa[]; passo: string; titulo: string; texto: string; /** À direita do título. No telemóvel, por baixo. */ lado?: ReactNode; children: ReactNode }
+interface Props { etapas: Etapa[]; passo: string; titulo: string; texto: string; /** À direita do título. No telemóvel, por baixo. */ lado?: ReactNode; /** O da consulta que está no ecrã. */ numero?: string | null; children: ReactNode }
 
 /** Um passo de um percurso: a barra dos passos, o título e o conteúdo. No resultado, a consulta está feita e a barra sai. */
-export function EcraPasso({ etapas, passo, titulo, texto, lado, children }: Props) {
+export function EcraPasso({ etapas, passo, titulo, texto, lado, numero, children }: Props) {
   const cabeca = useRef<HTMLHeadingElement>(null);
   const anterior = useRef(passo);
   const noFim = etapas.at(-1)?.estado === "atual";
@@ -24,6 +25,7 @@ export function EcraPasso({ etapas, passo, titulo, texto, lado, children }: Prop
           <div className="min-w-0">
             <h1 ref={cabeca} tabIndex={-1} className="text-3xl font-bold tracking-tight text-balance outline-none md:text-4xl">{titulo}</h1>
             <p className="mt-2 text-lg text-muted-foreground">{texto}</p>
+            {numero && <NumeroConsulta numero={numero} />}
           </div>
           {lado && <div className="shrink-0">{lado}</div>}
         </div>

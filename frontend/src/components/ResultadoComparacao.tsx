@@ -27,7 +27,7 @@ export function ResultadoComparacao({ vista: v, acoes }: { vista: VistaComparaca
             </li>
           ))}
         </ul>
-        <p className="max-w-prose text-marinho-texto">É o preço do meio dos anúncios: metade custa menos, metade custa mais.</p>
+        <p className="max-w-prose text-marinho-texto">É o preço mediano dos anúncios: metade custa menos, metade custa mais.</p>
         <div className="flex flex-wrap gap-3">{acoes}</div>
       </div>
       {v.avisos.length > 0 && <div className="flex flex-col gap-2 rounded-xl border border-atencao bg-atencao/10 p-4"><Avisos mensagens={v.avisos} /></div>}

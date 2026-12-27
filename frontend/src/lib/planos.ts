@@ -33,7 +33,7 @@ export const VANTAGEM: Record<Ciclo, string> = {
 const TEXTOS = {
   particular: {
     nota: "Sem mensalidade e com IVA incluído. Cada nova conta inclui 3 consultas grátis, atribuídas uma única vez.", botao: "Criar conta", titulo: "Todas as opções incluem",
-    incluem: ["Preço médio e intervalo de preços do mercado", "Valor máximo a oferecer ou preço a anunciar", "Comparação entre carros já consultados", "Descidas de preço e número de dias em anúncio", "Sugestões de oficinas e lojas na sua região"],
+    incluem: ["Preço médio e intervalo de preços de mercado", "Valor máximo a oferecer ou preço a anunciar", "Comparação entre carros já consultados", "Descidas de preço e número de dias em anúncio", "Sugestões de oficinas e lojas na sua região"],
     extras: null,
   },
   lojista: {

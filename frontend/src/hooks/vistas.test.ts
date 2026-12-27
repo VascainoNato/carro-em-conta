@@ -14,7 +14,7 @@ import { montarCampos, montarEntrada } from "./useSimulador";
 const semEspacos = (s: string) => s.replace(/\u00a0/g, " ");
 const resumo: Resumo = { anuncios: 20, mediana: 12900, de: 12000, ate: 14000, baixaram: 5, percentagemBaixaram: 25, saidasDoMercado: 3, diasAteSair: null, faixas: [{ de: 10000, ate: 12000, quantos: 5 }, { de: 12000, ate: 14000, quantos: 10 }, { de: 14000, ate: null, quantos: 5 }] };
 const meta = { qualidade: "suficiente", ultimaRecolha: "2026-12-25", todosOsAnos: false } as const;
-const valores = { objetivo: "1.500", reparacao: "600", preco: "10200", desconto: "5" };
+const valores = { objetivo: "1.500", objetivoEm: "euros" as const, reparacao: "600", preco: "10200", desconto: "5" };
 
 test("formatos em português", () => {
   expect(semEspacos(formatarEuros(-1345))).toBe("−1.345 €");
@@ -37,6 +37,10 @@ test("cada cenário mostra só os seus campos", () => {
 });
 test("monta o pedido ou diz o que falta", () => {
   expect(montarEntrada("lojista", "comprar", valores, true, 12900)).toEqual({ entrada: { perfil: "lojista", operacao: "comprar", mediana: 12900, objetivo: 1500, reparacao: 600, preco: 10200, desconto: 0.05, iva: true } });
+  const em = { ...valores, objetivo: "15", objetivoEm: "percentagem" as const };
+  expect(montarEntrada("lojista", "comprar", em, true, 12900)).toMatchObject({ entrada: { objetivo: 15, objetivoEm: "percentagem" } });
+  expect(montarEntrada("lojista", "vender", { ...em, objetivoEm: null }, true, 12900)).toMatchObject({ entrada: { objetivo: 15, objetivoEm: "percentagem-venda" } });
+  expect(montarEntrada("particular", "comprar", em, true, 12900)).not.toHaveProperty("entrada.objetivoEm");
   expect(montarEntrada("particular", "comprar", valores, true, 12900)).toMatchObject({ entrada: { iva: false } });
   expect(montarEntrada("lojista", "vender", { ...valores, preco: "" }, true, 12900)).toEqual({ falta: 'Preencha "Quanto pagou pelo carro" para ver as contas.' });
   expect(montarEntrada("lojista", "comprar", valores, true, null)).toHaveProperty("falta");
@@ -87,6 +91,6 @@ test("só compara modelos completos e diferentes", () => {
   const clio = { ...VAZIO, marca: "Renault", grupo: "Clio", modelo: "clio", ano: "2020" };
   expect(lerModelos([clio, VAZIO]).erros).toEqual([{}, { marca: "Escolha a marca." }]);
   expect(lerModelos([clio, clio]).erros[1].ano).toMatch(/igual ao 1\.º/);
-  expect(lerModelos([clio, { ...clio, ano: "20" }]).erros[1].ano).toMatch(/4 algarismos/);
+  expect(lerModelos([clio, { ...clio, ano: "20" }]).erros[1].ano).toMatch(/4 dígitos/);
   expect(lerModelos([clio, { ...clio, ano: "" }]).filtros).toEqual([{ marca: "Renault", modelo: "clio", ano: 2020, combustivel: null }, { marca: "Renault", modelo: "clio", ano: null, combustivel: null }]);
 });

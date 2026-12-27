@@ -32,7 +32,7 @@ export function lerModelos(lista: Valores[]): { filtros?: Filtro[]; erros: Erros
   const ids = filtros.map((f) => f && idModelo(f));
   const erros = lidos.map(({ erros: e }, i): Erros<Valores> => {
     const igual = ids[i] ? ids.indexOf(ids[i]) : i;
-    return igual < i ? { ano: `Este é igual ao ${igual + 1}.º modelo. Mude o modelo ou o ano.` } : soOPrimeiro(e);
+    return igual < i ? { ano: `Este é igual ao ${igual + 1}.º modelo. Altere o modelo ou o ano.` } : soOPrimeiro(e);
   });
   return erros.some((e) => Object.keys(e).length) ? { erros } : { erros, filtros: filtros.filter((f) => f !== undefined) };
 }
@@ -50,7 +50,7 @@ export function useComparacao() {
   const envio = useMutation({ mutationFn: pedirComparacao });
   const { reset: limparResultado } = envio;
   const catalogo: MarcaCatalogo[] = consulta.data ?? [];
-  const { escolhida, atual, aProcurar, guardar } = useConsultaGuardada("comparacao", { pronto: !consulta.isPending, abrir: ({ id, modelos }) => {
+  const { escolhida, atual, numero, recusa, aProcurar, guardar } = useConsultaGuardada("comparacao", { pronto: !consulta.isPending, abrir: ({ id, modelos }) => {
     limparFormulario(); setPreenchido(null);
     setLista(modelos.map((f) => preencherCom(f, catalogo)));
     // Só se vê: não volta a guardar, para a lista manter o que se respondeu nesse dia.
@@ -87,7 +87,7 @@ export function useComparacao() {
 
   return {
     passo: pedido === "resultado" && (envio.data || aAbrir) ? "resultado" as const : "modelos" as const,
-    loja, ir, aAbrir, consulta: escolhida, atual, visto: envio.data?.visto ?? false,
+    loja, ir, aAbrir, consulta: escolhida, atual, numero, recusa, visto: envio.data?.visto ?? false,
     grupos: lista.map((v, i): GrupoCampos => ({
       titulo: `${i + 1}.º modelo`,
       campos: [

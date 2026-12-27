@@ -25,7 +25,7 @@ export const CONVITES_POR_DIA = 30;
 /** Com o dono e os convites por aceitar. */
 export const PESSOAS_POR_LOJA = 50;
 /** Data da versão dos termos que a pessoa aceita. Mudar quando os termos do site mudarem. */
-export const TERMOS_VERSAO = '2026-12-26';
+export const TERMOS_VERSAO = '2026-12-27';
 /** Pedidos por hora de cada IP, quando o proxy o indica. */
 export const PEDIDOS_CODIGO_POR_IP = 20;
 /** Sem IP fiável, o limite é um só para todos: este número de vezes o de um IP. */

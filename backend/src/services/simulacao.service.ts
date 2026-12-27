@@ -16,6 +16,35 @@ const resultado = (rotulo: string, valor: number): LinhaConta => ({ rotulo, valo
 const vendaEsperada = (e: EntradaSimulacao) => e.mediana * (1 - e.desconto);
 const fatorIva = (e: EntradaSimulacao) => (e.perfil === 'lojista' && e.iva ? 1 + IVA : 1);
 
+/** O que o lojista gasta: o carro, as reparações e as despesas. Ao comprar sem saber o preço, conta o máximo que pode pagar. */
+function custoLojista(e: EntradaSimulacao) {
+  if (e.operacao === 'vender' && e.preco !== null) return e.preco + e.reparacao;
+  const f = fatorIva(e), venda = vendaEsperada(e);
+  // Em percentagem, o lucro depende do preço de compra, que é o que se procura: P = S - f x (g x (P + R) + R), resolvido em ordem a P.
+  const g = e.objetivo / 100;
+  return (e.objetivoEm === 'percentagem' ? (venda - f * e.reparacao * (1 + g)) / (1 + f * g) : venda - f * (emEuros(e) + e.reparacao)) + e.reparacao;
+}
+
+/** O lucro que o lojista quer, sempre em euros. As contas a seguir são iguais em todos os casos. */
+function emEuros(e: EntradaSimulacao): number {
+  const g = e.objetivo / 100;
+  if (e.objetivoEm === 'percentagem') return Math.max(0, custoLojista(e) * g);
+  if (e.objetivoEm !== 'percentagem-venda') return e.objetivo;
+  if (e.operacao === 'comprar' || e.preco === null) return vendaEsperada(e) * g;
+  // Ao vender, o lucro depende do preço de venda, que é o que se procura: S = P + f x (g x S + R), resolvido em ordem a S.
+  const f = fatorIva(e);
+  return (e.preco + f * e.reparacao) / (1 - f * g) * g;
+}
+
+const percentagem = (parte: number, todo: number) => Math.round(parte / todo * 1000) / 10;
+/** O mesmo lucro visto dos dois lados: sobre o que se gastou e sobre o que se recebe, já com a negociação. */
+function lucroDe(e: EntradaSimulacao, objetivo: number): Simulacao['lucro'] {
+  const custo = custoLojista(e), venda = e.operacao === 'vender' ? custo + objetivo + (fatorIva(e) - 1) * (objetivo + e.reparacao) : vendaEsperada(e);
+  return custo > e.reparacao && venda > 0 ? { valor: Math.round(objetivo), doCusto: percentagem(objetivo, custo), daVenda: percentagem(objetivo, venda) } : null;
+}
+const DE_QUE = { percentagem: 'do custo', 'percentagem-venda': 'da venda' };
+const rotuloLucro = (e: EntradaSimulacao) => (e.objetivoEm && e.objetivoEm !== 'euros' ? `Lucro pretendido (${String(e.objetivo).replace('.', ',')}% ${DE_QUE[e.objetivoEm]})` : 'Lucro pretendido');
+
 /** Lucro do lojista. Sem margem positiva não há IVA a pagar. */
 function lucroLojista(e: EntradaSimulacao, preco: number) {
   const margem = vendaEsperada(e) - preco;
@@ -39,13 +68,13 @@ export function avaliarCompra(preco: number, maximo: number): Veredicto {
 }
 
 export function avaliarVenda(anunciar: number, mediana: number): Veredicto {
-  if (anunciar <= comFolga(mediana, FOLGA_VENDA_NORMAL)) return { codigo: 'cabe-no-mercado', mensagem: 'Cabe no mercado' };
+  if (anunciar <= comFolga(mediana, FOLGA_VENDA_NORMAL)) return { codigo: 'cabe-no-mercado', mensagem: 'Adequado ao mercado' };
   if (anunciar <= comFolga(mediana, FOLGA_VENDA_APERTADA)) return { codigo: 'apertado', mensagem: 'Possível, mas apertado' };
   return { codigo: 'dificil', mensagem: 'Difícil' };
 }
 
 function lojistaCompra(e: EntradaSimulacao): Simulacao {
-  const custos = e.objetivo + e.reparacao;
+  const objetivo = emEuros(e), custos = objetivo + e.reparacao;
   const maximo = Math.round(vendaEsperada(e) - fatorIva(e) * custos);
   return {
     valor: maximo,
@@ -55,11 +84,12 @@ function lojistaCompra(e: EntradaSimulacao): Simulacao {
     contas: [
       parcela('Mediana anunciada', e.mediana),
       parcela('Desconto de negociação', -e.mediana * e.desconto),
-      parcela('Lucro pretendido', -e.objetivo),
+      parcela(rotuloLucro(e), -objetivo),
       parcela('Reparações e despesas', -e.reparacao),
       ...(e.iva ? [parcela('IVA sobre a margem', -IVA * custos)] : []),
       resultado('Preço máximo a pagar', maximo),
     ],
+    lucro: lucroDe(e, objetivo),
     vendaAStand: null,
     avisos: [...avisosLojista(e), ...(maximo <= 0 ? [AVISO_IMPOSSIVEL] : [])],
   };
@@ -67,7 +97,7 @@ function lojistaCompra(e: EntradaSimulacao): Simulacao {
 
 function lojistaVende(e: EntradaSimulacao): Simulacao {
   if (e.preco === null) throw new Error('Falta o preço pago pelo carro.');
-  const custos = e.objetivo + e.reparacao;
+  const objetivo = emEuros(e), custos = objetivo + e.reparacao;
   const antesDoDesconto = e.preco + fatorIva(e) * custos;
   const anunciar = Math.round(antesDoDesconto / (1 - e.desconto));
   return {
@@ -77,12 +107,13 @@ function lojistaVende(e: EntradaSimulacao): Simulacao {
     veredicto: avaliarVenda(anunciar, e.mediana),
     contas: [
       parcela('Preço pago', e.preco),
-      parcela('Lucro pretendido', e.objetivo),
+      parcela(rotuloLucro(e), objetivo),
       parcela('Reparações e despesas', e.reparacao),
       ...(e.iva ? [parcela('IVA sobre a margem', IVA * custos)] : []),
       parcela('Margem para negociar', anunciar - antesDoDesconto),
       resultado('Preço a anunciar', anunciar),
     ],
+    lucro: lucroDe(e, objetivo),
     vendaAStand: null,
     avisos: avisosLojista(e),
   };
@@ -101,6 +132,7 @@ function particularCompra(e: EntradaSimulacao): Simulacao {
       parcela('Reparações e despesas', -e.reparacao),
       resultado('Máximo a oferecer', maximo),
     ],
+    lucro: null,
     vendaAStand: null,
     avisos: maximo <= 0 ? [AVISO_IMPOSSIVEL] : [],
   };
@@ -120,6 +152,7 @@ function particularVende(e: EntradaSimulacao): Simulacao {
       parcela('Margem para negociar', anunciar - antesDoDesconto),
       resultado('Preço a anunciar', anunciar),
     ],
+    lucro: null,
     vendaAStand: { de: Math.round(e.mediana * VENDA_A_STAND.de), ate: Math.round(e.mediana * VENDA_A_STAND.ate) },
     avisos: [AVISO_STAND],
   };

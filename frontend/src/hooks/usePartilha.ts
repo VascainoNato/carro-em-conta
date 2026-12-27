@@ -9,9 +9,9 @@ import { marcarPartilhada } from "@/services/consulta.service";
 import { criarPartilha, criarPdf } from "@/services/partilha.service";
 import type { Consulta } from "@/types/consulta.types";
 import type { Opcao } from "@/types/ecra.types";
-import type { CorpoPdf, ModoPartilha, PedidoPartilha } from "@/types/partilha.types";
+import type { CorpoPdf, DestinoPartilha, ModoPartilha, PedidoPartilha } from "@/types/partilha.types";
 
-export const MODOS: Opcao<ModoPartilha>[] = [{ valor: "tudo", rotulo: "Tudo" }, { valor: "mercado", rotulo: "Só o preço do mercado" }];
+export const MODOS: Opcao<ModoPartilha>[] = [{ valor: "tudo", rotulo: "Tudo" }, { valor: "mercado", rotulo: "Só o preço de mercado" }];
 
 export function usePdf(corpo: CorpoPdf) {
   const { mutate, isPending, error, reset } = useMutation({ mutationFn: criarPdf, onSuccess: descarregar, meta: { discreto: true } });
@@ -19,20 +19,25 @@ export function usePdf(corpo: CorpoPdf) {
   return { descarregar: () => mutate(corpo), aPreparar: isPending, erro: error?.message ?? null };
 }
 
-/** O link só se cria quando a janela abre. O mesmo resultado, aberto outra vez, usa o mesmo link. */
-export function usePartilha(completo: PedidoPartilha, consulta: string | null = null) {
+export const DESTINOS: Opcao<DestinoPartilha>[] = [{ valor: "pessoas", rotulo: "Pessoas da loja" }, { valor: "link", rotulo: "Link público" }];
+/** Para fora, o lucro só segue se a pessoa o escolher. */
+const HABITUAL: Record<DestinoPartilha, ModoPartilha> = { pessoas: "tudo", link: "mercado" };
+
+/** O link só se cria quando se escolhe partilhar por link: qualquer pessoa que o tenha abre o resultado. O mesmo resultado, aberto outra vez, usa o mesmo link. */
+export function usePartilha(completo: PedidoPartilha, consulta: string | null = null, /** Quem é de uma loja pode enviar só a alguns colegas. */ comEquipa = false) {
   const cliente = useQueryClient();
   const [aberta, setAberta] = useState(false);
-  const [modo, setModo] = useState<ModoPartilha>("tudo");
+  const [escolhido, setDestino] = useState<DestinoPartilha>("pessoas"), destino = comEquipa ? escolhido : "link";
+  const [modos, setModos] = useState(HABITUAL), modo = modos[destino];
   const [copiado, setCopiado] = useState<string | null>(null);
   // O Next guarda o estado das páginas de onde se sai.
-  useEffect(() => () => { setAberta(false); setModo("tudo"); setCopiado(null); }, []);
+  useEffect(() => () => { setAberta(false); setDestino("pessoas"); setModos(HABITUAL); setCopiado(null); }, []);
   const pedido = modo === "mercado" ? semContas(completo) : completo;
   const { data, error, isFetching, refetch } = useQuery({
     queryKey: ["partilha", pedido], queryFn: ({ signal }) => criarPartilha(pedido, signal),
-    enabled: aberta, retry: false, staleTime: Infinity, gcTime: Infinity, meta: { discreto: true },
+    enabled: aberta && destino === "link", retry: false, staleTime: Infinity, gcTime: Infinity, meta: { discreto: true },
   });
-  const url = aberta && data ? `${window.location.origin}/partilha/${data.codigo}` : null;
+  const url = aberta && destino === "link" && data ? `${window.location.origin}/partilha/${data.codigo}` : null;
   const comLink = url !== null;
   useEffect(() => {
     if (!comLink || !consulta) return;
@@ -41,8 +46,9 @@ export function usePartilha(completo: PedidoPartilha, consulta: string | null = 
   }, [comLink, consulta, cliente]);
   const texto = textoPartilha(pedido), mensagem = encodeURIComponent(`${texto}\n${url}`);
   return {
-    aberta, abrir: () => setAberta(true), fechar: () => { setAberta(false); setCopiado(null); },
-    pedido, modo, mudarModo: (m: ModoPartilha) => { setModo(m); setCopiado(null); },
+    aberta, abrir: () => setAberta(true), fechar: () => { setAberta(false); setDestino("pessoas"); setModos(HABITUAL); setCopiado(null); },
+    pedido, modo, mudarModo: (m: ModoPartilha) => { setModos((x) => ({ ...x, [destino]: m })); setCopiado(null); },
+    destino, mudarDestino: comEquipa ? (d: DestinoPartilha) => { setDestino(d); setCopiado(null); } : null,
     temContas: completo.tipo === "avaliacao" && completo.contas !== null,
     estado: url ? "pronto" as const : error && !isFetching ? "erro" as const : "a-preparar" as const,
     erro: error?.message ?? null, tentar: () => { void refetch(); },

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { PEDIDO_CATALOGO } from "@/hooks/useCatalogo";
 import { capitalizar, formatarKm, lerInteiro, nomeGrupo, plural } from "@/lib/formatar";
 import { aplicarMascara, escreverEuros, type Mascara } from "@/lib/mascara";
+import { campoLucro, comUnidade, lerObjetivo, mudarUnidade, regraLucro, SEM_OBJETIVO, unidadeDe, type Objetivo } from "@/lib/objetivo";
 import { percursoDe } from "@/lib/percurso";
 import { regras, validar, type Erros } from "@/lib/regras";
 import { montarAvaliacao, montarLojista } from "@/lib/vistaAvaliacao";
@@ -23,8 +24,8 @@ import type { Operacao, Perfil } from "@/types/simulacao.types";
 import { useConsultaGuardada } from "./useConsultaGuardada";
 import { useCarroEscolhido, usePasso } from "./usePasso";
 
-export interface Valores { marca: string; grupo: string; modelo: string; ano: string; km: string; combustivel: string; caixa: string; preco: string; reparacao: string; objetivo: string }
-export const VAZIO: Valores = { marca: "", grupo: "", modelo: "", ano: "", km: "", combustivel: "", caixa: "", preco: "", reparacao: "", objetivo: "" };
+export interface Valores extends Objetivo { marca: string; grupo: string; modelo: string; ano: string; km: string; combustivel: string; caixa: string; preco: string; reparacao: string }
+export const VAZIO: Valores = { marca: "", grupo: "", modelo: "", ano: "", km: "", combustivel: "", caixa: "", preco: "", reparacao: "", ...SEM_OBJETIVO };
 export const SEM_ERROS: Erros<Valores> = {};
 
 const opcoes = (vazio: string, valores: string[]) => [{ valor: "", rotulo: vazio }, ...valores.map((valor) => ({ valor, rotulo: capitalizar(valor) }))];
@@ -39,15 +40,14 @@ export const CARRO = z.object({
   ano: regras.ano, km: regras.km, combustivel: regras.opcional, caixa: regras.opcional,
 });
 const COMUNS = { objetivo: regras.eurosOpcional, reparacao: regras.eurosOpcional, preco: regras.eurosOpcional };
-const LUCRO = regras.euros("Escreva quanto quer ganhar.");
 /** O carro valida-se sempre da mesma forma. Os valores obrigatórios mudam com o percurso. */
-const ESQUEMAS = {
-  "particular-comprar": CARRO.extend({ ...COMUNS, preco: regras.preco("Escreva o preço que lhe pedem.") }),
+const esquemasCom = (lucro: ReturnType<typeof regraLucro>) => ({
+  "particular-comprar": CARRO.extend({ ...COMUNS, preco: regras.preco("Indique o preço pedido.") }),
   "particular-vender": CARRO.extend(COMUNS),
-  "lojista-comprar": CARRO.extend({ ...COMUNS, objetivo: LUCRO }),
-  "lojista-vender": CARRO.extend({ ...COMUNS, objetivo: LUCRO }),
-  "lojista-vender-comprado": CARRO.extend({ ...COMUNS, objetivo: LUCRO, preco: regras.preco("Escreva quanto pagou pelo carro.") }),
-};
+  "lojista-comprar": CARRO.extend({ ...COMUNS, objetivo: lucro }),
+  "lojista-vender": CARRO.extend({ ...COMUNS, objetivo: lucro }),
+  "lojista-vender-comprado": CARRO.extend({ ...COMUNS, objetivo: lucro, preco: regras.preco("Indique quanto pagou pelo carro.") }),
+});
 
 /** Sem marca não se pode escolher o modelo, nem sem modelo a versão: só se pede o primeiro que falta. */
 export function soOPrimeiro(erros: Erros<Valores>): Erros<Valores> {
@@ -59,13 +59,14 @@ export const errosDoCarro = (v: Valores) => soOPrimeiro(validar(CARRO, v).erros)
 
 /** Valida o formulário. Só devolve o pedido quando não falta nada. */
 export function lerFormulario(operacao: Operacao, perfil: Perfil, v: Valores, iva = true, situacao: Situacao = "por-comprar"): { pedido?: PedidoAvaliacao; erros: Erros<Valores> } {
-  const { dados: d, erros } = validar(ESQUEMAS[percursoDe(operacao, perfil, situacao)], v);
+  const em = unidadeDe(v, operacao);
+  const { dados: d, erros } = validar(esquemasCom(regraLucro(em, "Indique quanto quer ganhar."))[percursoDe(operacao, perfil, situacao)], v);
   if (!d) return { erros: soOPrimeiro(erros) };
   const carro = { operacao, marca: d.marca, modelo: d.modelo, ano: d.ano, km: d.km, combustivel: d.combustivel, caixa: d.caixa };
   const preco = d.preco || null, reparacao = d.reparacao ?? 0;
   // Antes de comprar, a conta é sempre a da compra: até quanto pode pagar, se anunciar ao preço do mercado.
   // O preço do lojista só entra nas contas do lucro, não na comparação com o mercado.
-  if (perfil === "lojista") return { erros, pedido: { entrada: { ...carro, preco: null, reparacao: 0 }, contas: { operacao: situacao === "comprado" ? operacao : "comprar", objetivo: d.objetivo ?? 0, reparacao, preco, iva } } };
+  if (perfil === "lojista") return { erros, pedido: { entrada: { ...carro, preco: null, reparacao: 0 }, contas: { operacao: situacao === "comprado" ? operacao : "comprar", objetivo: d.objetivo ?? 0, ...comUnidade(em), reparacao, preco, iva } } };
   return { erros, pedido: { entrada: { ...carro, preco, reparacao: operacao === "comprar" ? reparacao : 0 }, contas: null } };
 }
 
@@ -90,16 +91,17 @@ export function valoresDe({ entrada: e, contas }: PedidoAvaliacao, catalogo: Mar
   const { preco, reparacao } = contas ?? e;
   return {
     marca: e.marca, grupo: nomeGrupo(m), modelo: e.modelo, ano: String(e.ano), km: aplicarMascara(String(e.km), "km"), combustivel: e.combustivel ?? "", caixa: e.caixa ?? "",
-    preco: escreverEuros(preco), reparacao: escreverEuros(reparacao), objetivo: contas ? escreverEuros(contas.objetivo) || "0,00" : "",
+    preco: escreverEuros(preco), reparacao: escreverEuros(reparacao), ...(contas ? lerObjetivo(contas) : SEM_OBJETIVO),
   };
 }
 
 export const modelosDe = (catalogo: MarcaCatalogo[], marca: string) => catalogo.find((m) => m.marca === marca)?.modelos ?? [];
 
 /** Mudar a marca ou o modelo limpa o que vem a seguir. Um modelo sem versões fica logo escolhido. */
-export function aplicarEscolha(v: Valores, id: string, valor: string, catalogo: MarcaCatalogo[]): Valores {
+export function aplicarEscolha(v: Valores, id: string, valor: string, catalogo: MarcaCatalogo[], operacao: Operacao = "comprar"): Valores {
   if (id === "marca") return { ...v, marca: valor, grupo: "", modelo: "" };
   if (id === "grupo") return { ...v, grupo: valor, modelo: modelosDe(catalogo, v.marca).find((m) => !m.grupo && nomeGrupo(m) === valor)?.modelo ?? "" };
+  if (id === "objetivoEm") return { ...v, ...mudarUnidade(v, valor, operacao) };
   return { ...v, [id]: valor };
 }
 
@@ -162,7 +164,7 @@ export function useAvaliacao(operacao: Operacao, perfil: Perfil) {
   const envio = useMutation({ mutationFn: pedirResultado });
   const { reset: limparResultado } = envio;
   const catalogo = consulta.data ?? [];
-  const { escolhida, atual, aProcurar, guardar } = useConsultaGuardada("avaliacao", { pronto: !consulta.isPending, abrir: ({ id, entrada, contas }) => {
+  const { escolhida, atual, numero, recusa, aProcurar, guardar } = useConsultaGuardada("avaliacao", { pronto: !consulta.isPending, abrir: ({ id, entrada, contas }) => {
     limpar();
     setEscrito(valoresDe({ entrada, contas }, catalogo));
     setIva(contas?.iva ?? true);
@@ -184,23 +186,23 @@ export function useAvaliacao(operacao: Operacao, perfil: Perfil) {
   // O endereço pode pedir um passo a que ainda não se chegou, por exemplo depois de atualizar a página.
   const passo: PassoCarro = pedido === "resultado" && (envio.data || aAbrir) ? "resultado" : pedido !== "carro" && carroCompleto ? "valores" : "carro";
 
-  const texto = (id: keyof Valores, rotulo: string, mascara: Mascara, ajuda?: string): CampoFormulario => ({ id, rotulo, mascara, ajuda, valor: v[id], erro: erros[id] });
+  const texto = (id: Exclude<keyof Valores, "objetivoEm">, rotulo: string, mascara: Mascara, ajuda?: string): CampoFormulario => ({ id, rotulo, mascara, ajuda, valor: v[id], erro: erros[id] });
   const valores: Record<Perfil, Record<Operacao, CampoFormulario[]>> = {
     particular: {
-      vender: [texto("preco", "Preço que tem em mente (opcional)", "euros", "Dizemos se cabe no mercado.")],
-      comprar: [texto("preco", "Preço que lhe pedem", "euros"), texto("reparacao", "Reparações a fazer (opcional)", "euros", "Somamos ao preço pedido.")],
+      vender: [texto("preco", "Preço que tem em mente (opcional)", "euros", "Dizemos se é adequado ao mercado.")],
+      comprar: [texto("preco", "Preço pedido", "euros"), texto("reparacao", "Reparações a fazer (opcional)", "euros", "Somamos ao preço pedido.")],
     },
     lojista: {
-      vender: [situacao === "comprado" ? texto("preco", "Quanto pagou pelo carro", "euros") : texto("preco", "Quanto lhe pedem por ele (opcional)", "euros", "Dizemos se compensa comprar."), texto("objetivo", "Quanto quer ganhar", "euros"), texto("reparacao", "Reparações e despesas (opcional)", "euros")],
-      comprar: [texto("objetivo", "Quanto quer ganhar", "euros"), texto("reparacao", "Reparações e despesas (opcional)", "euros"), texto("preco", "Preço pedido (opcional)", "euros", "Dizemos se compensa.")],
+      vender: [situacao === "comprado" ? texto("preco", "Quanto pagou pelo carro", "euros") : texto("preco", "Preço pedido (opcional)", "euros", "Dizemos se compensa comprar."), campoLucro(v, operacao, erros.objetivo), texto("reparacao", "Reparações e despesas (opcional)", "euros")],
+      comprar: [campoLucro(v, operacao, erros.objetivo), texto("reparacao", "Reparações e despesas (opcional)", "euros"), texto("preco", "Preço pedido (opcional)", "euros", "Dizemos se compensa.")],
     },
   };
   const { data, variables } = envio;
 
   useAcoes(loja, {
     alterar: (id: string, valor: string) => {
-      setEscrito((x) => aplicarEscolha(x === VAZIO ? v : x, id, valor, catalogo));
-      setErros((x) => ({ ...x, [id]: undefined }));
+      setEscrito((x) => aplicarEscolha(x === VAZIO ? v : x, id, valor, catalogo, operacao));
+      setErros((x) => ({ ...x, [id]: undefined, ...(id === "objetivoEm" && { objetivo: undefined }) }));
       // O resultado antigo já não corresponde ao que está escrito.
       limparResultado();
     },
@@ -213,7 +215,7 @@ export function useAvaliacao(operacao: Operacao, perfil: Perfil) {
   });
 
   return {
-    loja, passo, ir, iva, aAbrir, consulta: escolhida, atual, visto: data?.visto ?? false,
+    loja, passo, ir, iva, aAbrir, consulta: escolhida, atual, numero, recusa, visto: data?.visto ?? false,
     percurso: percursoDe(operacao, perfil, situacao),
     situacao: passo === "valores" && perfil === "lojista" && operacao === "vender" ? situacao : null,
     opcoesSituacao: SITUACOES,

@@ -60,5 +60,5 @@ const RUAS_NA_AJUDA = 3;
 export function ajudaRua(ruas: string[], rua: string): string | undefined {
   if (ruas.length === 1) return rua === ruas[0] ? "Acrescente o número da porta." : undefined;
   if (!ruas.length || rua.trim()) return undefined;
-  return ruas.length <= RUAS_NA_AJUDA ? `Este código postal é de: ${ruas.join("; ")}.` : `Este código postal tem ${ruas.length} ruas. Escreva a sua.`;
+  return ruas.length <= RUAS_NA_AJUDA ? `Este código postal é de: ${ruas.join("; ")}.` : `Este código postal tem ${ruas.length} ruas. Indique a sua.`;
 }

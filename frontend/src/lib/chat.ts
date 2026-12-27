@@ -37,8 +37,8 @@ export const totalPorLer = (lista: Conversa[] = []) => lista.reduce((n, c) => n 
 const primeiro = (nome: string) => nome.split(" ")[0];
 const ANEXOS: Record<TipoAnexo, (a: AnexoChat) => string> = { imagem: () => "Fotografia", audio: () => "Áudio", video: () => "Vídeo", documento: (a) => a.nome };
 function resumoDe(m: Mensagem): string {
-  if (m.apagada) return "Mensagem apagada";
-  return m.texto || (m.consulta ? "Consulta partilhada" : m.anexo ? ANEXOS[m.anexo.tipo](m.anexo) : "");
+  if (m.apagada) return "Mensagem eliminada";
+  return m.texto || (m.consulta ? (m.consulta.resumo ? "Consulta partilhada" : "Consulta cancelada") : m.anexo ? ANEXOS[m.anexo.tipo](m.anexo) : "");
 }
 
 /** Cada pessoa tem sempre a mesma cor, em todo o lado. */
@@ -48,7 +48,7 @@ export const tomDe = (id: string) => [...id].reduce((s, l) => (s * 31 + l.charCo
 const outroDe = (c: Conversa, eu: string) => c.participantes.find((p) => p.id !== eu)?.id;
 export function nomeDaConversa(c: Conversa, pessoas: Pessoa[], eu: string): string {
   if (c.tipo === "geral") return "Toda a loja";
-  return c.tipo === "grupo" ? c.nome ?? "Grupo" : pessoas.find((p) => p.id === outroDe(c, eu))?.nome ?? "Conta apagada";
+  return c.tipo === "grupo" ? c.nome ?? "Grupo" : pessoas.find((p) => p.id === outroDe(c, eu))?.nome ?? "Conta eliminada";
 }
 export function montarConversa(c: Conversa, pessoas: Pessoa[], eu: string, agora: Date): VistaConversa {
   const nome = nomeDaConversa(c, pessoas, eu), m = c.ultima, autor = m && pessoas.find((p) => p.id === m.autor);
@@ -70,21 +70,10 @@ export function montarMensagens(paginas: PaginaMensagens[], c: Conversa, pessoas
   const lidas = c.participantes.filter((p) => p.id !== eu && !pessoas.find((x) => x.id === p.id)?.suspensa).map((p) => p.lida), ate = lidas.length ? Math.min(...lidas) : 0;
   return lista.map((m, i) => {
     const dia = formatarDia(m.criadaEm, agora), anterior = lista[i - 1], novoDia = !anterior || formatarDia(anterior.criadaEm, agora) !== dia;
-    const minha = m.autor === eu, seguida = !novoDia && anterior.autor === m.autor, nome = pessoas.find((p) => p.id === m.autor)?.nome ?? "Conta apagada";
+    const minha = m.autor === eu, seguida = !novoDia && anterior.autor === m.autor, nome = pessoas.find((p) => p.id === m.autor)?.nome ?? "Conta eliminada";
     return {
       id: m.id, minha, seguida, autor: !minha && c.tipo !== "direta" ? { nome, iniciais: iniciaisDe(nome), tom: tomDe(m.autor ?? "") } : null, texto: m.texto, hora: formatarHora(m.criadaEm), dia: novoDia ? dia : null, apagada: m.apagada, lida: minha && m.id <= ate,
-      anexo: m.anexo && { ...m.anexo, url: url(m.anexo.id), tamanho: formatarTamanho(m.anexo.bytes) }, consulta: m.consulta?.resumo ?? null, consultaAbre: !!m.consulta?.id,
+      anexo: m.anexo && { ...m.anexo, url: url(m.anexo.id), tamanho: formatarTamanho(m.anexo.bytes) }, consulta: m.consulta?.resumo ?? null, consultaAbre: !!m.consulta?.id, consultaCancelada: !!m.consulta && !m.consulta.resumo,
     };
   });
-}
-
-/** Para quem se pode enviar: as conversas abertas e os colegas com quem ainda não se falou. */
-export const PARA_PESSOA = "pessoa:";
-export function destinosDe(conversas: Conversa[], pessoas: Pessoa[], eu: string): { valor: string; rotulo: string }[] {
-  const suspensa = (c: Conversa) => c.tipo === "direta" && (pessoas.find((p) => p.id === outroDe(c, eu))?.suspensa ?? true);
-  const comConversa = new Set(conversas.filter((c) => c.tipo === "direta").map((c) => outroDe(c, eu)));
-  return [
-    ...porOrdem(conversas).filter((c) => !suspensa(c)).map((c) => ({ valor: c.id, rotulo: nomeDaConversa(c, pessoas, eu) })),
-    ...pessoas.filter((p) => p.id !== eu && !p.suspensa && !comConversa.has(p.id)).map((p) => ({ valor: PARA_PESSOA + p.id, rotulo: p.nome })),
-  ];
 }

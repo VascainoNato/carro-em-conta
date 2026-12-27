@@ -32,3 +32,17 @@ test('os links acabam com a conta e com o prazo, e o código nunca fica guardado
   await limparExpirados(db);
   assert.equal((await db.query('select 1 from partilha')).rows.length, 0);
 });
+test('o link de uma consulta pára com ela e volta com ela, e quem a fez pode fechá-lo', async () => {
+  const { pedir, conta, db } = await comContas(), ana = await conta('ana'), rui = await conta('rui');
+  const consulta = (await pedir('POST', '/conta/consultas', { entrada: { operacao: 'comprar', marca: 'Renault', modelo: 'clio', ano: 2018, km: 80000, combustivel: null, caixa: null, preco: 9000, reparacao: 0 } }, ana.cookie)).json.dados.id;
+  assert.equal((await pedir('POST', '/conta/partilhas', { codigo: A, titulo: 'x', consulta }, rui.cookie)).estado, 404, 'a consulta não é dele');
+  await pedir('POST', '/conta/partilhas', { codigo: A, titulo: 'Clio', consulta }, ana.cookie); await pedir('POST', '/conta/partilhas', { codigo: B, titulo: 'solto' }, ana.cookie);
+  const estado = async () => { const { dados, meta } = (await pedir('POST', '/partilhas/ativas', { codigos: [A, B, 'c'.repeat(32)] })).json; return [dados, meta.suspensos]; };
+  const acessos = async (c = ana.cookie) => (await pedir('GET', `/conta/consultas/${consulta}/acessos`, undefined, c)).json;
+  assert.deepEqual(await estado(), [[A, B], []]); assert.deepEqual((await acessos()).dados.links.map((l: any) => l.titulo), ['Clio']); assert.equal((await acessos(rui.cookie)).erro.codigo, 'NAO_ENCONTRADO');
+  await pedir('DELETE', `/conta/consultas/${consulta}`, undefined, ana.cookie); assert.deepEqual(await estado(), [[B], [A]]); assert.equal((await pedir('GET', '/conta/partilhas', undefined, ana.cookie)).json.dados.length, 1);
+  await pedir('POST', `/conta/consultas/${consulta}/reativar`, undefined, ana.cookie); assert.deepEqual(await estado(), [[A, B], []]);
+  // Um link que outra pessoa criou desta consulta também é de quem a fez.
+  await db.query('update partilha set conta_id = $1 where consulta_id = $2', [rui.id, consulta]);
+  await pedir('DELETE', `/conta/partilhas/${(await acessos()).dados.links[0].id}`, undefined, ana.cookie); assert.deepEqual(await estado(), [[B], []]);
+});

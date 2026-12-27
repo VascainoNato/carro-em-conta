@@ -12,7 +12,7 @@ export class ErroHttp extends Error {
   }
 }
 
-const semApi = () => new ErroHttp("API_INDISPONIVEL", "Não foi possível falar com o servidor.");
+const semApi = () => new ErroHttp("API_INDISPONIVEL", "Não foi possível contactar o servidor.");
 
 /** Faz o pedido. Qualquer falha sai como ErroHttp. */
 export async function pedirComMeta<T>(caminho: string, opcoes?: RequestInit): Promise<RespostaSucesso<T>> {

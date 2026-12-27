@@ -30,11 +30,16 @@ As respostas têm o formato habitual: `{ sucesso, dados }` ou `{ sucesso, erro }
 | `GET /api/conta` | | `Conta` |
 | `PATCH /api/conta` | `{ nome?, morada? }`, com a morada sempre completa | `Conta` |
 | `PUT /api/conta/tipo` | `{ tipo: "particular", fecharLoja?: true }` ou `{ tipo: "lojista", nomeStand, nif }` | `Conta` |
-| `GET /api/conta/consultas` | | `Consulta[]`, da mais recente para a mais antiga |
+| `GET /api/conta/consultas?estado=` | | `ativas` (por omissão): `Consulta[]`, da mais recente para a mais antiga. `canceladas`: `ConsultaCancelada[]`, sem preços |
+| `GET /api/conta/consultas/numero/:numero` | | A consulta com este número, com ou sem traços. As mesmas regras de acesso |
 | `GET /api/conta/consultas/:id` | | `Consulta & { visto }`: o resultado inteiro, como se viu nesse dia. `NAO_ENCONTRADO` se não existir ou não a puder ver. Abre para o dono, para o lojista da loja e para quem a recebeu no chat |
 | `POST /api/conta/consultas` | `PedidoConsulta`, conforme o `tipo` (ver abaixo) | `Consulta`. Envia também o PDF para o email da conta |
 | `POST /api/conta/consultas/:id/partilha` | | `Consulta`. Marca que se criou um link; `partilhadaEm` fica com a data da primeira vez |
-| `DELETE /api/conta/consultas/:id` | | `null`. Sem `id`, apaga o histórico todo |
+| `PATCH /api/conta/consultas/:id` | `{ nome }`, até 60 caracteres. Vazio tira o nome | `Consulta` |
+| `DELETE /api/conta/consultas/:id` | | `null`. Cancela, não apaga. |
+| `POST /api/conta/consultas/:id/reativar` | | `Consulta` |
+| `GET /api/conta/consultas/:id/acessos` | | `AcessosConsulta`: responsável, conversas e links |
+| `DELETE /api/conta/consultas/:id/acessos/:conversa` | | `null`. Apaga dessa conversa a mensagem e o PDF |
 | `DELETE /api/conta?fecharLoja=sim` | | `null`. Apaga a conta e não tem volta: pedir confirmação. `fecharLoja` só é preciso numa loja com vendedores |
 | `GET /api/conta/partilhas` | | Os links criados com sessão, que ainda abrem |
 | `DELETE /api/conta/partilhas/:id` | | `null`. O link deixa de abrir |
@@ -52,7 +57,16 @@ interface Conta {
 }
 ```
 
-**Histórico de consultas.** Uma só lista para tudo, com `tipo` a dizer o que é. Ficam todas, até a pessoa as apagar. O servidor calcula o resultado; os preços enviados pelo navegador não contam.
+**Número, nome e cancelar.**
+
+- `numero` (`TA-7K4M-92QX`) é único e nunca muda. É criado no banco e vai na lista, no resultado, no PDF, no link, no email e no registo de erros do envio. Repetir a mesma consulta no mesmo dia mantém o número e o nome.
+- `nome` é interno: não vai no PDF nem no link, porque pode ter o nome de um cliente.
+- Quem não a pode ver recebe `NAO_ENCONTRADO` (404), o mesmo de quando não existe.
+- **Cancelada**, não abre para ninguém. Quem a fez recebe `CONSULTA_CANCELADA` (409) e pode reativá-la. Quem a podia abrir recebe `CONSULTA_INDISPONIVEL` (409) e não a pode reativar. Os outros recebem 404. Os links ficam suspensos, e o chat deixa de mostrar o resumo e o PDF. Reativar devolve tudo, com os links que ainda estejam no prazo.
+- `POST /api/partilhas/ativas` (só para o site) devolve em `dados` os links ativos e em `meta.suspensos` os das consultas canceladas. A limpeza não pode apagar os ficheiros dos suspensos.
+- Os links criados antes de haver número não sabem de que consulta são: gerem-se em `/api/conta/partilhas`, e cancelar a consulta não os fecha.
+
+**Histórico de consultas.** Uma só lista para tudo, com `tipo` a dizer o que é. Ficam todas; só se apagam de vez com a conta. O servidor calcula o resultado; os preços enviados pelo navegador não contam.
 
 ```ts
 type PedidoConsulta = // corpo do POST. Sem "tipo", conta como "avaliacao"
@@ -62,17 +76,20 @@ type PedidoConsulta = // corpo do POST. Sem "tipo", conta como "avaliacao"
 interface ContasCalculadora { // o corpo de /simulacoes; "mediana" a null usa o preço do mercado
   perfil: Perfil; operacao: Operacao; objetivo: number; reparacao: number; preco: number | null;
   iva: boolean; desconto: number; mediana: number | null;
+  objetivoEm?: "percentagem" | "percentagem-venda" | "euros"; // também em Contas
 }
 interface ResultadoCarro {
   mercado: number | null; // null sem carros suficientes
   valor: number | null;   // só com contas: máximo a pagar ou preço a anunciar
   veredicto: { codigo: string; mensagem: string } | null;
 }
-type Consulta = { id: string; feitaEm: string; partilhadaEm: string | null } & (
+type Consulta = { id: string; numero: string; nome: string | null; feitaEm: string; partilhadaEm: string | null } & (
   | { tipo: "avaliacao"; entrada; contas } & ResultadoCarro
   | { tipo: "calculadora"; entrada; contas } & ResultadoCarro
   | { tipo: "comparacao"; modelos: Filtro[]; resultados: { anuncios: number; mediana: number | null }[] }); // resultados[i] é de modelos[i]
 ```
+
+**Lucro em percentagem.** Só no lojista. Com `objetivoEm: "percentagem"`, `objetivo` vai de 0 a 100 e é uma parte do custo total: o que se paga pelo carro mais as despesas. Com `"percentagem-venda"`, vai de 0 a 80 e é uma parte do preço de venda, já com a negociação. O site começa na do custo ao comprar e na da venda ao vender. Sem `objetivoEm`, o valor é em euros, como nas consultas antigas. A resposta traz `lucro: { valor, doCusto, daVenda }`, com o lucro em euros e em percentagem do custo e do preço de venda.
 
 **O que se viu.** Ao guardar, fica também o resultado inteiro desse dia, em `visto`. Não vem na lista, só em `GET /api/conta/consultas/:id`:
 
@@ -214,7 +231,7 @@ A tabela está em `src/config/permissoes.ts`. Para reservar uma rota, juntar `ex
 
 - **Convite:** só para emails sem conta. Vale 7 dias e serve uma vez. O link é `SITE_URL/convite#token`: o que vem depois do `#` não chega aos registos do servidor. Reenviar só ao fim de um minuto; até 30 por dia e 50 pessoas por loja.
 - **Suspender** fecha logo as sessões e o chat. Os dados ficam, e reativar devolve o acesso. Uma pessoa suspensa que queira apagar a conta tem de o pedir pelo contacto do site.
-- **Consultas:** o lojista vê as feitas dentro da loja. As de antes de a pessoa entrar são privadas, e apagar continua a ser só do dono.
+- **Consultas:** o lojista vê as feitas dentro da loja. As de antes de a pessoa entrar são privadas, e só quem as fez as pode renomear, partilhar, cancelar ou reativar.
 - **Fechar a loja** (apagar a conta do lojista, ou voltar a particular) apaga o chat, os ficheiros e os convites. Os vendedores passam a particulares e ficam com as suas consultas.
 
 O chat da loja está em [CHAT.md](CHAT.md).

@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { PlacaDirecao } from "@/components/PlacaDirecao";
+import { VoltarNaCena } from "@/components/PlacaDirecao";
 
 interface Props {
   cena: ReactNode; /** Para onde se volta. Sem isto, não há placa. */ voltar?: string; /** Volta sempre a "voltar", mesmo que a pessoa tenha vindo de outra página. */ fixo?: boolean;
@@ -22,7 +22,7 @@ export function EcraConta({ cena, voltar, fixo, etapas, icone, titulo, texto, ch
     <div className="grid flex-1 bg-card max-lg:grid-rows-[auto_1fr] lg:grid-cols-2">
         <div className="relative flex flex-col">
           {cena}
-          {voltar && <div className="absolute top-3 left-4 sm:left-6 lg:top-6 lg:left-8"><PlacaDirecao href={voltar} texto="Voltar" voltar={fixo ? "fixo" : true} /></div>}
+          {voltar && <VoltarNaCena href={voltar} fixo={fixo} />}
         </div>
         <div className="flex flex-col px-4 py-6 sm:px-6 lg:px-16 lg:py-8">
           {etapas && <div className="mx-auto mb-8 w-full max-w-md">{etapas}</div>}

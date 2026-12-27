@@ -9,7 +9,7 @@ export function limitarConta(maximo: number, segundos: number): RequestHandler {
     const { id } = contaDe(res), agora = Date.now(), c = contas.get(id);
     if (contas.size > 10_000) for (const [k, v] of contas) if (v.ate <= agora) contas.delete(k);
     if (!c || c.ate <= agora) contas.set(id, { n: 1, ate: agora + segundos * 1000 });
-    else if (++c.n > maximo) throw demasiadosPedidos('Está a enviar depressa demais.', Math.ceil((c.ate - agora) / 1000));
+    else if (++c.n > maximo) throw demasiadosPedidos('Está a enviar demasiado depressa.', Math.ceil((c.ate - agora) / 1000));
     next();
   };
 }

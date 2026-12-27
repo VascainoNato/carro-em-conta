@@ -25,7 +25,7 @@ Todos começam por `/api/chat`.
 | `PUT /conversas/:id/grupo` | `{ nome, pessoas }` | `{ id }` |
 | `GET /conversas/:id/mensagens?antes=` | | `Mensagem[]`, 40 de cada vez, da mais nova para a mais antiga, com `meta: { haMais }` |
 | `POST /conversas/:id/mensagens` | `{ chave, texto, anexo? }` | `Mensagem` |
-| `POST /conversas/:id/consultas` | `{ chave, consulta, texto }` | `Mensagem`, com o resumo da consulta e o PDF |
+| `POST /conversas/:id/consultas` | `{ chave, consulta, texto, comContas? }` | `Mensagem`, com o resumo da consulta e o PDF |
 | `PUT /conversas/:id/lida` | `{ ate }` | `null` |
 | `DELETE /mensagens/:id` | | `null` |
 | `POST /anexos?tipo=&nome=` | o ficheiro, como `application/octet-stream` | `{ id, tipo, nome, mime, bytes }` |
@@ -33,11 +33,15 @@ Todos começam por `/api/chat`.
 
 `chave` é um UUID escolhido pelo navegador. Enviar outra vez com a mesma chave não repete a mensagem. Os tipos estão em `src/types/chat.types.ts`.
 
-Ao partilhar uma consulta só segue o `id`: a API confirma que é de quem envia e lê o resultado guardado. Se a consulta for apagada, `consulta.id` fica a `null`, mas o resumo e o PDF continuam na conversa.
+Ao partilhar uma consulta só segue o `id`: a API confirma que é de quem envia e lê o resultado guardado. Se a consulta for cancelada, `consulta.resumo` fica a `null` e o PDF não se descarrega, até ser reativada. Se a conta de quem a fez for apagada, `consulta.id` fica a `null`, mas o resumo e o PDF continuam na conversa.
+
+**Quem a pode abrir:** quem a fez, quem está numa conversa onde foi partilhada e o responsável da loja. Os outros recebem 404. Apagar a mensagem, ou remover o acesso em "Quem pode ver", tira outra vez o acesso.
+
+**Sem as contas.** Com `comContas: false`, o resumo, o PDF e `GET /api/conta/consultas/:id` levam só o preço do mercado: sem o valor pedido, as despesas, o lucro nem o veredicto. Sem este campo, seguem com as contas. Quem a recebeu das duas formas vê as contas. Uma consulta antiga, sem o resultado guardado, só pode seguir com as contas.
 
 ## Ligação
 
-`/api/chat/ligacao`, com o cookie da sessão. O servidor envia `mensagem`, `apagada`, `lida`, `escrever`, `presenca` e `conversas` (a lista mudou: pedir outra vez). O navegador só envia `{ tipo: "escrever", conversa }`.
+`/api/chat/ligacao`, com o cookie da sessão. O servidor envia `mensagem`, `apagada`, `lida`, `escrever`, `presenca`, `conversas` (a lista mudou: pedir outra vez) e `consulta` (foi cancelada ou reativada: pedir outra vez as mensagens dessa conversa). O navegador só envia `{ tipo: "escrever", conversa }`.
 
 - A origem tem de ser a de `SITE_URL`, porque o CORS não protege WebSockets.
 - A cada 25 segundos há um sinal e a sessão é confirmada outra vez. O Next corta aos 30 uma ligação parada.

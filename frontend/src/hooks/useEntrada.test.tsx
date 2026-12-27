@@ -55,7 +55,7 @@ test("a garagem acompanha o email e só pede o código com um válido", async ()
   act(() => result.current.alterar("ana@"));
   expect([result.current.garagem, result.current.nome]).toEqual(["a-escrever", "ana"]);
   act(() => result.current.entrar());
-  expect([result.current.erro, result.current.falhas]).toEqual(["Escreva o email completo, por exemplo nome@exemplo.pt.", 1]);
+  expect([result.current.erro, result.current.falhas]).toEqual(["Indique o email completo, por exemplo nome@exemplo.pt.", 1]);
   expect(api.pedirCodigo).not.toHaveBeenCalled();
   await chegarAoCodigo(v);
   expect(api.pedirCodigo.mock.calls[0][0]).toBe("ana@exemplo.pt");
@@ -70,11 +70,11 @@ test("ao sair do campo avisa se o email não serve, e um código incompleto tamb
   expect(result.current.erro).toBeUndefined();
   act(() => result.current.alterar("ana@"));
   act(() => result.current.conferir());
-  expect([result.current.erro, result.current.falhas]).toEqual(["Escreva o email completo, por exemplo nome@exemplo.pt.", 0]);
+  expect([result.current.erro, result.current.falhas]).toEqual(["Indique o email completo, por exemplo nome@exemplo.pt.", 0]);
   await chegarAoCodigo(v);
   await act(async () => result.current.codigo.escrever("123"));
   act(() => result.current.codigo.confirmar());
-  expect([result.current.codigo.erro, result.current.codigo.falhas]).toEqual(["Escreva os 6 algarismos do código.", 1]);
+  expect([result.current.codigo.erro, result.current.codigo.falhas]).toEqual(["Introduza os 6 dígitos do código.", 1]);
   await act(async () => result.current.codigo.escrever("1234"));
   expect(result.current.codigo.erro).toBeNull();
   expect(api.abrirSessao).not.toHaveBeenCalled();
@@ -179,9 +179,9 @@ test("ir a \"Não consigo entrar\" e voltar não perde o código, e pede outro s
 test("mostra as tentativas que restam e respeita a pausa que a API pede", async () => {
   const v = montar(), { result } = v;
   await chegarAoCodigo(v);
-  api.abrirSessao.mockRejectedValueOnce(new ErroHttp("CODIGO_INVALIDO", "O código não está certo. Restam 3 tentativas.", "x", [], { tentativasRestantes: 3 }));
+  api.abrirSessao.mockRejectedValueOnce(new ErroHttp("CODIGO_INVALIDO", "O código está incorreto. Restam 3 tentativas.", "x", [], { tentativasRestantes: 3 }));
   await act(async () => result.current.codigo.escrever("111111"));
-  await waitFor(() => expect(result.current.codigo.erro).toBe("O código não está certo. Restam 3 tentativas."));
+  await waitFor(() => expect(result.current.codigo.erro).toBe("O código está incorreto. Restam 3 tentativas."));
   api.abrirSessao.mockRejectedValueOnce(new ErroHttp("DEMASIADOS_PEDIDOS", "Demasiadas tentativas.", "x", [], { tentarEmSegundos: 900 }));
   await act(async () => result.current.codigo.escrever("222222"));
   await waitFor(() => expect(result.current.codigo.pausa).toBeGreaterThan(890));

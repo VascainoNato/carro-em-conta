@@ -180,9 +180,10 @@
 .bolha-ponta.minha { border-top-right-radius: 0; }
 .bolha-ponta.minha::before { left: calc(100% - 1px); clip-path: polygon(0 0, 100% 0, 0 100%); }
 
-/* No chat, a página tem a altura do ecrã, seja qual for a do cabeçalho: são as listas que deslizam. */
-body:has([data-enche]) { height: 100dvh; min-height: 0; overflow: hidden; }
-body:has([data-enche]) #menu-lateral { height: auto; align-self: stretch; }
+/* No chat, a página tem a altura do ecrã, seja qual for a do cabeçalho: são as listas que deslizam.
+   O data-chat só existe com o chat à vista: o Next guarda as páginas anteriores escondidas, e sem ele as outras ficavam sem scroll. */
+body:has([data-chat] [data-enche]) { height: 100dvh; min-height: 0; overflow: hidden; }
+body:has([data-chat] [data-enche]) #menu-lateral { height: auto; align-self: stretch; }
 
 /* ---------- Entrada do site ---------- */
 /* Fica por cima só na primeira página de cada visita (ver o script em layout.tsx). */

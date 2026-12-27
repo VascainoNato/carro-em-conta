@@ -26,7 +26,7 @@ test("o seletor muda de opção", () => {
   expect(mudar).toHaveBeenCalledWith("b");
 });
 test("a resposta mostra o valor, o veredicto e as contas", () => {
-  render(<Resposta carro="Renault Clio" mensagem={null} acoes={null} resposta={{ rotulo: "Máximo", valor: "9.672 €", veredicto: { tom: "bom", mensagem: "Compensa" }, ganho: null, stand: null, contas: [{ rotulo: "Mediana", valor: "12.900 €", resultado: false }], avisos: ["Aviso de IVA"] }} />);
+  render(<Resposta carro="Renault Clio" mensagem={null} acoes={null} resposta={{ rotulo: "Máximo", valor: "9.672 €", veredicto: { tom: "bom", mensagem: "Compensa" }, ganho: null, stand: null, lucro: null, contas: [{ rotulo: "Mediana", valor: "12.900 €", resultado: false }], avisos: ["Aviso de IVA"] }} />);
   for (const t of ["9.672 €", "Compensa", "Mediana", "Aviso de IVA"]) expect(screen.getByText(t)).toBeInTheDocument();
 });
 test("os passos feitos deixam voltar atrás e os seguintes não têm ligação", () => {

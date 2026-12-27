@@ -21,7 +21,7 @@ import { esquecerAviso, terminarPartida, usePartida } from "@/stores/partida.sto
 /** O que está à volta de todas as páginas. Cada parte vai buscar às stores e aos hooks o que precisa. */
 export function Moldura({ children }: { children: ReactNode }) {
   const ambiente = useAmbiente();
-  const { caminho, comSessao, lateral } = useNavegacao();
+  const { caminho, comSessao, lateral, semMenu } = useNavegacao();
   const naConta = eDaConta(caminho);
   useLigacaoChat(lateral);
   // Com a sessão aberta não há rodapé em lado nenhum.
@@ -39,7 +39,7 @@ export function Moldura({ children }: { children: ReactNode }) {
       {/* A estrutura é a mesma com e sem menu: ao entrar ou sair da conta, a página não perde o que tem escrito. */}
       <div className={lateral ? "flex min-h-0 flex-1" : "contents"}>
         <MenuLateral />
-        <main id="conteudo" className={`flex min-w-0 flex-col overflow-x-clip ${ocupaEcra(caminho) || encheEcra(caminho) ? "" : "pb-14 lg:pb-20"} ${comRodape ? "" : "flex-1"}`}>{children}</main>
+        <main id="conteudo" data-chat={encheEcra(caminho) || undefined} className={`flex min-w-0 flex-col overflow-x-clip ${semMenu || ocupaEcra(caminho) || encheEcra(caminho) ? "" : "pb-14 lg:pb-20"} ${comRodape ? "" : "flex-1"}`}>{children}</main>
       </div>
       {comRodape && <Rodape />}
       <Comboio />

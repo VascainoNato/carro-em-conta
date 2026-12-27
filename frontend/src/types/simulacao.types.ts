@@ -2,9 +2,14 @@ export type Perfil = "lojista" | "particular";
 export type Operacao = "comprar" | "vender";
 export type Cenario = `${Perfil}-${Operacao}`;
 
+/** "percentagem" é sobre o custo: o que se paga pelo carro mais as reparações e despesas. "percentagem-venda" é sobre o preço a que se vende. */
+export type UnidadeObjetivo = "percentagem" | "percentagem-venda" | "euros";
+
 export interface EntradaSimulacao {
   perfil: Perfil; operacao: Operacao; mediana: number; objetivo: number; reparacao: number;
   preco: number | null; iva: boolean;
+  /** Sem valor, são euros, como nas consultas antigas. */
+  objetivoEm?: UnidadeObjetivo;
   /** Sem valor, a API usa o desconto habitual. */
   desconto?: number;
 }
@@ -15,6 +20,8 @@ export interface Simulacao {
   ganho: { rotulo: string; valor: number } | null;
   veredicto: { codigo: CodigoVeredicto; mensagem: string } | null;
   contas: { rotulo: string; valor: number; tipo: "parcela" | "resultado" }[];
+  /** Não vem nas consultas guardadas antes de existir. */
+  lucro?: { valor: number; doCusto: number; daVenda: number } | null;
   vendaAStand: { de: number; ate: number } | null;
   avisos: string[];
 }

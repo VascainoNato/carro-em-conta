@@ -1,5 +1,5 @@
 import type { Conversa, Mensagem, Pessoa } from "@/types/chat.types";
-import { conversasCom, conversasLidas, destinosDe, juntarMensagem, montarConversa, montarMensagens, recusaDe, tipoDoFicheiro, tirarMensagem } from "./chat";
+import { conversasCom, conversasLidas, juntarMensagem, montarConversa, montarMensagens, recusaDe, tipoDoFicheiro, tirarMensagem } from "./chat";
 
 const AGORA = new Date(2026, 11, 26, 15, 0), HOJE = new Date(2026, 11, 26, 14, 5).toISOString(), ONTEM = new Date(2026, 11, 25, 9, 0).toISOString();
 const m = (id: number, autor: string, resto: Partial<Mensagem> = {}): Mensagem => ({ id, conversa: "c", chave: `k${id}`, autor, texto: `t${id}`, criadaEm: HOJE, apagada: false, anexo: null, consulta: null, ...resto });
@@ -30,11 +30,9 @@ test("mostra o visto só quando todos os que têm acesso leram", () => {
   expect([ver(grupo)[0].autor?.nome, ver(grupo).map((x) => x.seguida)]).toEqual(["Ana Maria Silva", [false, false, true]]);
   expect(ver({ ...grupo, participantes: [...grupo.participantes, { id: "ze", lida: 0 }] }).at(-1)?.lida).toBe(false);
 });
-test("resume cada conversa e propõe os colegas com quem ainda não se falou", () => {
+test("resume cada conversa", () => {
   expect(montarConversa(c(), PESSOAS, "eu", AGORA)).toMatchObject({ nome: "Ana Maria Silva", iniciais: "AS", resumo: "Eu: t2", quando: "14:05", ligada: true });
-  expect(montarConversa(c({ tipo: "geral", ultima: m(2, "ana", { apagada: true }) }), PESSOAS, "eu", AGORA)).toMatchObject({ nome: "Toda a loja", resumo: "Ana: Mensagem apagada" });
-  const antiga = c({ id: "x", participantes: [{ id: "eu", lida: 0 }, { id: "fora", lida: 0 }] });
-  expect(destinosDe([c(), antiga], PESSOAS, "eu")).toEqual([{ valor: "c", rotulo: "Ana Maria Silva" }, { valor: "pessoa:ze", rotulo: "Zé Lima" }]);
+  expect(montarConversa(c({ tipo: "geral", ultima: m(2, "ana", { apagada: true }) }), PESSOAS, "eu", AGORA)).toMatchObject({ nome: "Toda a loja", resumo: "Ana: Mensagem eliminada" });
 });
 test("recusa ficheiros que a API não aceita, antes de os enviar", () => {
   expect(tipoDoFicheiro({ type: "application/pdf", name: "a.pdf" })).toBe("documento");
@@ -42,4 +40,9 @@ test("recusa ficheiros que a API não aceita, antes de os enviar", () => {
   expect(tipoDoFicheiro({ type: "", name: "contas.xlsm" })).toBeNull();
   expect(recusaDe("video", 51 * 1024 * 1024)).toMatch("50 MB");
   expect(recusaDe("video", 50 * 1024 * 1024)).toBeNull();
+});
+test("de uma consulta cancelada só se diz que o está", () => {
+  const cancelada = m(3, "ana", { texto: "", consulta: { id: "q", resumo: null } });
+  expect(montarConversa(c({ ultima: cancelada }), PESSOAS, "eu", AGORA).resumo).toBe("Consulta cancelada");
+  expect(montarMensagens([{ mensagens: [cancelada], haMais: false }], c(), PESSOAS, "eu", AGORA, (id) => id)[0]).toMatchObject({ consulta: null, consultaCancelada: true });
 });

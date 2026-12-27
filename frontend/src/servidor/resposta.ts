@@ -11,15 +11,15 @@ const consulta = z.uuid().optional();
 const PEDIDO = z.discriminatedUnion("tipo", [
   z.object({
     tipo: z.literal("avaliacao"), consulta, entrada: campos("operacao", "marca", "modelo", "ano", "km", "combustivel", "caixa", "preco", "reparacao"),
-    contas: campos("perfil", "operacao", "objetivo", "reparacao", "preco", "desconto", "iva").extend({ mediana: z.number().positive().nullable() }).nullable(),
+    contas: campos("perfil", "operacao", "objetivo", "objetivoEm", "reparacao", "preco", "desconto", "iva").extend({ mediana: z.number().positive().nullable() }).nullable(),
   }),
   z.object({ tipo: z.literal("comparacao"), consulta, modelos: z.array(campos("marca", "modelo", "ano", "combustivel", "caixa")).min(2).max(3) }),
 ]);
 const PARTILHA = z.object({ pedido: PEDIDO });
 /** "consulta": é a API que pede, para enviar o PDF por email, com a sessão de quem a fez. */
-const RELATORIO = z.union([z.object({ consulta: z.uuid() }), z.object({ codigo: z.string().regex(/^[0-9a-f]{32}$/) }), PARTILHA]);
+const RELATORIO = z.union([z.object({ consulta: z.uuid(), semContas: z.boolean().optional() }), z.object({ codigo: z.string().regex(/^[0-9a-f]{32}$/) }), PARTILHA]);
 const TAMANHO = 10_000;
-const ESTADOS: Partial<Record<string, number>> = { PEDIDO_INVALIDO: 400, SEM_SESSAO: 401, NAO_ENCONTRADO: 404, DEMASIADOS_PEDIDOS: 429, API_INDISPONIVEL: 503, BANCO_INDISPONIVEL: 503 };
+const ESTADOS: Partial<Record<string, number>> = { PEDIDO_INVALIDO: 400, SEM_SESSAO: 401, NAO_ENCONTRADO: 404, CONSULTA_CANCELADA: 409, CONSULTA_INDISPONIVEL: 409, DEMASIADOS_PEDIDOS: 429, API_INDISPONIVEL: 503, BANCO_INDISPONIVEL: 503 };
 
 const falha = (estado: number, erro: RespostaErro["erro"]) => Response.json({ sucesso: false, erro }, { status: estado });
 

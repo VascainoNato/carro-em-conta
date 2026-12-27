@@ -11,7 +11,7 @@ export function ContaAberta() {
       <div className="border-y [&_dd]:wrap-anywhere"><ListaValores linhas={linhas} /></div>
       {erroSair && <p role="alert" className="mt-4 text-destructive">{erroSair}</p>}
       <div className="mt-6 flex flex-wrap gap-3">
-        <Button variant="outline" className="h-12 px-5 text-base" onClick={sair} disabled={aSair}><LogOut aria-hidden />{aSair ? "A sair…" : "Sair da conta"}</Button>
+        <Button variant="outline" className="h-12 px-5 text-base" onClick={sair} disabled={aSair}><LogOut aria-hidden />{aSair ? "A terminar sessão…" : "Terminar sessão"}</Button>
       </div>
     </div>
   );

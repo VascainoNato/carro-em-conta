@@ -35,14 +35,14 @@ test("só segue o que mudou", () => {
   expect(ler({ concelho: "lisboa" })).toEqual({ dados: { morada: { rua: "Rua das Flores, 10", codigoPostal: "4050-262", localidade: "Porto", concelho: "1106" } } });
   expect(ler({ tipo: "lojista", nomeStand: "Auto Silva", nif: "501 964 843" })).toEqual({ stand: { nomeStand: "Auto Silva", nif: "501964843" } });
   expect(ler({}, { ...ANA, tipo: "lojista", stand: STAND })).toEqual({ stand: null });
-  expect(lerMudancas(ANA, { ...VALORES, tipo: "lojista", rua: "" }, [PORTO]).erros).toEqual({ nomeStand: "Escreva o nome do stand.", nif: "O NIF não está certo. Confirme os 9 algarismos.", rua: "Escreva a rua e o número." });
+  expect(lerMudancas(ANA, { ...VALORES, tipo: "lojista", rua: "" }, [PORTO]).erros).toEqual({ nomeStand: "Indique o nome do stand.", nif: "O NIF não é válido. Confirme os 9 dígitos.", rua: "Indique a rua e o número." });
 });
 
 test("guarda, avisa e fica com a conta nova", async () => {
   const { result, cliente } = montar(ANA);
   api.alterarConta.mockResolvedValue({ ...ANA, nome: "Ana Sousa" });
   await guardar(result);
-  expect(result.current.guardado).toBe("Não havia nada para guardar.");
+  expect(result.current.guardado).toBe("Não há alterações para guardar.");
   await escrever(result, "nome", "Ana Sousa");
   expect(result.current.guardado).toBeNull();
   await guardar(result);

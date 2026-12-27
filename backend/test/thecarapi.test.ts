@@ -124,6 +124,14 @@ test('Mini: a versão tem de bater certo com o combustível e a potência', () =
   ];
   for (const [t, model, c, esperado] of casos) assert.equal(lerModeloMini(t, model, c), esperado, t);
 });
+test('as carrinhas comerciais têm nomes portugueses e nenhum modelo é pedido duas vezes', () => {
+  const vw = pesquisasApi.find(p => p.nome === 'volkswagen_comerciais')!;
+  assert.deepEqual(['CADDY UTILITAIRE', 'VITO FOURGON', 'V-CLASS', 'TRANSIT CUSTOM', null].map(m => vw.lerModelo('', m, null)), ['caddy van', 'vito', 'classe v', 'transit custom', null]);
+  const pedidos = pesquisasApi.flatMap(p => (p.model ?? '*').split(',').map(m => `${p.brand} ${m}`));
+  assert.equal(new Set(pedidos).size, pedidos.length);
+  const inteiras = new Set(pesquisasApi.filter(p => !p.model).map(p => p.brand));
+  assert.ok(pesquisasApi.every(p => !p.model || !inteiras.has(p.brand)));
+});
 test('o nome do modelo da API fica como se escreve em Portugal', () => {
   assert.deepEqual(['3 SERIES TOURING', 'A-CLASS', 'CLA-CLASS', 'CLA-CLASS SHOOTING BRAKE', 'T-ROC', '#1', '2', null, ''].map(m => lerModeloApi('', m)), ['serie 3 touring', 'classe a', 'cla', 'cla shooting brake', 't-roc', '#1', '2', null, null]);
 });

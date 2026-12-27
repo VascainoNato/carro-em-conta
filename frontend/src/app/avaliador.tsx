@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { CampoIva } from "@/components/CampoIva";
 import { AbrirConsulta, ConsultaAberta } from "@/components/ConsultaAberta";
+import { ConsultaRecusada } from "@/components/ConsultaRecusada";
 import { EcraPasso } from "@/components/EcraPasso";
 import { FormularioPasso } from "@/components/FormularioPasso";
 import { ResultadoAvaliacao } from "@/components/ResultadoAvaliacao";
@@ -21,19 +22,20 @@ interface Props { operacao: Operacao; perfil: Perfil }
 const VOLTAR = "h-12 px-4 text-base";
 
 function Percurso({ operacao, perfil }: Props) {
-  const { passo, aAbrir, consulta, atual, visto, partilha, vista, ir, recomecar, resumo, percurso, situacao, opcoesSituacao, mudarSituacao, mostrarIva, iva, mudarIva, ...formulario } = useAvaliacao(operacao, perfil);
+  const { passo, aAbrir, consulta, atual, numero, recusa, visto, partilha, vista, ir, recomecar, resumo, percurso, situacao, opcoesSituacao, mudarSituacao, mostrarIva, iva, mudarIva, ...formulario } = useAvaliacao(operacao, perfil);
   const comSessao = useInicio() === PAINEL;
   const textos = PERCURSOS[percurso];
   const cabecas = {
-    carro: { titulo: operacao === "vender" ? "Que carro quer vender?" : "Que carro quer comprar?", texto: "Quanto mais certo, melhor a comparação." },
+    carro: { titulo: operacao === "vender" ? "Que carro quer vender?" : "Que carro quer comprar?", texto: "Quanto mais pormenores indicar, melhor será a comparação." },
     valores: textos.valores,
     resultado: { titulo: "O seu resultado", texto: textos.nome },
   };
+  if (recusa) return <ConsultaRecusada {...recusa} />;
   return (
-    <EcraPasso etapas={montarEtapas(passo, operacao, perfil, comSessao)} passo={passo} {...cabecas[passo]} lado={passo === "resultado" && partilha && <Partilhar pedido={partilha} consulta={atual} />}>
+    <EcraPasso etapas={montarEtapas(passo, operacao, perfil, comSessao)} passo={passo} numero={passo === "resultado" ? numero : null} {...cabecas[passo]} lado={passo === "resultado" && partilha && <Partilhar pedido={partilha} consulta={atual} />}>
       {passo === "resultado" && !aAbrir && <ConsultaAberta consulta={consulta} visto={visto} />}
       {aAbrir ? <AbrirConsulta /> : passo === "resultado" && vista ? (
-        <ResultadoAvaliacao vista={vista} notaCarros={visto ? "Estavam à venda no dia da consulta. Podem já ter saído do site." : undefined} acoes={
+        <ResultadoAvaliacao vista={vista} notaCarros={visto ? "Estavam à venda no dia da consulta. Podem já não estar disponíveis." : undefined} acoes={
           <>
             <Button className="h-11 bg-sol px-5 text-base text-marinho hover:bg-sol/85" onClick={recomecar}>Avaliar outro carro</Button>
             <Button className="h-11 border-white/40 bg-transparent px-5 text-base text-white hover:bg-white/10" onClick={() => ir("carro")}>Alterar dados</Button>

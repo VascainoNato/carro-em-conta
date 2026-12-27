@@ -37,7 +37,7 @@ export function MenuConta() {
             </Menu.Group>
             <Menu.Separator className="mx-3 my-1.5 h-px bg-border" />
             {/* Fica aberto enquanto sai, para se ver se falhou. */}
-            <Menu.Item closeOnClick={false} disabled={aSair} onClick={sair} className={LINHA}><LogOut aria-hidden />{aSair ? "A sair…" : "Sair da conta"}</Menu.Item>
+            <Menu.Item closeOnClick={false} disabled={aSair} onClick={sair} className={LINHA}><LogOut aria-hidden />{aSair ? "A terminar sessão…" : "Terminar sessão"}</Menu.Item>
             {erroSair && <p role="alert" className="px-3 pt-1 pb-2 text-sm text-destructive">{erroSair}</p>}
           </Menu.Popup>
         </Menu.Positioner>

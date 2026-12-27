@@ -12,7 +12,7 @@ export function TabelaVeiculos({ tabela, mudarPagina }: Props) {
         <TableHeader>
           <TableRow>
             <TableHead>Preço</TableHead><TableHead>Ano</TableHead><TableHead>Km</TableHead><TableHead>Versão</TableHead><TableHead>Combustível</TableHead>
-            <TableHead>Caixa</TableHead><TableHead>Dias anunciado</TableHead><TableHead>Fonte</TableHead><TableHead><span className="sr-only">Origem</span></TableHead>
+            <TableHead>Caixa</TableHead><TableHead>Dias em anúncio</TableHead><TableHead>Fonte</TableHead><TableHead><span className="sr-only">Anúncio</span></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -21,7 +21,7 @@ export function TabelaVeiculos({ tabela, mudarPagina }: Props) {
               <TableCell><span className="font-medium">{l.preco}</span>{l.baixou && <span className="block text-xs text-muted-foreground">{l.baixou}</span>}</TableCell>
               <TableCell>{l.ano}</TableCell><TableCell>{l.km}</TableCell><TableCell>{l.versao}</TableCell><TableCell>{l.combustivel}</TableCell>
               <TableCell>{l.caixa}</TableCell><TableCell>{l.dias}</TableCell><TableCell>{l.fonte}</TableCell>
-              <TableCell>{l.url && <a href={l.url} target="_blank" rel="noopener noreferrer nofollow" className="text-xs text-muted-foreground underline underline-offset-4">ver origem</a>}</TableCell>
+              <TableCell>{l.url && <a href={l.url} target="_blank" rel="noopener noreferrer nofollow" className="text-xs text-muted-foreground underline underline-offset-4">ver anúncio</a>}</TableCell>
             </TableRow>
           ))}
         </TableBody>

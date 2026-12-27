@@ -15,16 +15,16 @@ const avaliacao = {
 const contas = { perfil: "lojista", operacao: "vender", objetivo: 1000, reparacao: 0, preco: 7000, iva: true, mediana: null };
 const simulacao = { valor: 8500, rotulo: "Anuncie por", ganho: null, veredicto: null, contas: [], vendaAStand: null, avisos: [] };
 
-let pasta = "", pedidos: { url: string; corpo: unknown; cookie?: string }[] = [], recusar = false, ativos = true;
+let pasta = "", pedidos: { url: string; corpo: unknown; cookie?: string }[] = [], recusar = false, ativos = true, suspensos = false, feitas: object | null = null;
 beforeAll(() => { pasta = mkdtempSync(path.join(tmpdir(), "qc-")); process.env.PASTA_FICHEIROS = pasta; });
 afterAll(() => rmSync(pasta, { recursive: true }));
 beforeEach(() => {
-  pedidos = []; recusar = false; ativos = true; desenharPdf.mockClear();
+  pedidos = []; recusar = false; ativos = true; suspensos = false; feitas = null; desenharPdf.mockClear();
   global.fetch = jest.fn(async (url: string, o: RequestInit) => {
     pedidos.push({ url, corpo: o.body ? JSON.parse(String(o.body)) : null, cookie: (o.headers as Record<string, string>).cookie });
     if (recusar) return Response.json({ sucesso: false, erro: { codigo: "PEDIDO_INVALIDO", mensagem: "O ano não é válido.", pedidoId: "x" } });
-    if (url.endsWith("/partilhas/ativas")) return Response.json({ sucesso: true, dados: ativos ? JSON.parse(String(o.body)).codigos : [] });
-    return Response.json({ sucesso: true, dados: url.includes("/conta/consultas/") ? { tipo: "avaliacao", id: "x", feitaEm: "2026-11-02T10:00:00.000Z", entrada, contas: null, visto: { avaliacao: { ...avaliacao, precos: { ...avaliacao.precos!, mercado: 7777 } }, simulacao: null } } : url.endsWith("/conta") ? { nome: "Ana Silva", stand: null } : url.endsWith("/simulacoes") ? simulacao : avaliacao });
+    if (url.endsWith("/partilhas/ativas")) return Response.json({ sucesso: true, dados: ativos && !suspensos ? JSON.parse(String(o.body)).codigos : [], meta: { suspensos: suspensos ? JSON.parse(String(o.body)).codigos : [] } });
+    return Response.json({ sucesso: true, dados: url.includes("/conta/consultas/") ? { tipo: "avaliacao", id: "x", numero: "TA-7K4M-92QX", nome: "Cliente João", feitaEm: "2026-11-02T10:00:00.000Z", entrada, contas: feitas, visto: { avaliacao: { ...avaliacao, precos: { ...avaliacao.precos!, mercado: 7777 } }, simulacao: null } } : url.endsWith("/conta") ? { nome: "Ana Silva", stand: null } : url.endsWith("/simulacoes") ? simulacao : avaliacao });
   }) as unknown as typeof fetch;
 });
 const enviar = async (qual: "responderPdf" | "responderPartilha", corpo: unknown, cabecalhos: Record<string, string> = {}) =>
@@ -58,7 +58,9 @@ test("de uma consulta já feita, usa os preços guardados nesse dia", async () =
   // Quem recebe o link não precisa de saber qual foi a consulta.
   expect(JSON.stringify(p)).not.toContain(consulta);
   await enviar("responderPdf", { codigo });
-  expect(desenharPdf).toHaveBeenLastCalledWith(expect.anything(), "Ana", "2026-11-02T10:00:00.000Z");
+  expect(desenharPdf).toHaveBeenLastCalledWith(expect.anything(), "Ana", "2026-11-02T10:00:00.000Z", "TA-7K4M-92QX");
+  // O link fica preso à consulta, e o nome que a pessoa lhe deu não sai.
+  expect(pedidos.find((x) => x.url.endsWith("/conta/partilhas"))?.corpo).toMatchObject({ consulta }); expect(JSON.stringify(p)).not.toContain("João");
 });
 test("um link fora do prazo, desconhecido ou estranho não abre nada", async () => {
   const { dados } = await (await enviar("responderPartilha", { pedido: { tipo: "avaliacao", entrada, contas: null } })).json();
@@ -98,6 +100,20 @@ test("um link com dono fica registado na conta e deixa de abrir quando ele o des
   // Sem conta não há dono a quem perguntar: vale só o prazo.
   const { codigo: anonimo } = (await (await enviar("responderPartilha", { pedido: { tipo: "avaliacao", entrada, contas: null } })).json()).dados;
   expect(await lerPartilha(anonimo)).not.toBeNull();
+});
+test("o PDF só leva o número se as contas forem as que ficaram guardadas", async () => {
+  const consulta = "7f1f9a52-6a1c-4c0e-9a59-0d4a3ce0b111", doLojista = { operacao: "vender", objetivo: 1000, reparacao: 0, preco: 7000, iva: true };
+  const numero = async (c: object | null) => { desenharPdf.mockClear(); await enviar("responderPdf", { pedido: { tipo: "avaliacao", consulta, entrada, contas: c } }, { cookie: `s=${JSON.stringify(c)}` }); return (desenharPdf.mock.calls[0] as unknown[] | undefined)?.[3]; };
+  feitas = doLojista;
+  expect(await numero(contas)).toBe("TA-7K4M-92QX"); expect(await numero({ ...contas, objetivo: 2000 })).toBeUndefined(); expect(await numero({ ...contas, mediana: 5000 })).toBeUndefined();
+  feitas = null; expect(await numero({ ...contas, objetivo: 3000 })).toBeUndefined();
+  await enviar("responderPdf", { pedido: { tipo: "avaliacao", entrada: { ...entrada, km: 5 }, contas: null } }); expect(desenharPdf).toHaveBeenLastCalledWith(expect.anything(), null, expect.any(String), undefined);
+});
+test("o link de uma consulta cancelada não abre, mas o ficheiro fica para quando ela for reativada", async () => {
+  const { lerPartilha } = await import("./relatorio"), { codigo } = (await (await enviar("responderPartilha", { pedido: { tipo: "avaliacao", entrada, contas: null } }, { cookie: "s=1" })).json()).dados;
+  suspensos = true; expect(await lerPartilha(codigo)).toBeNull(); expect((await enviar("responderPdf", { codigo })).status).toBe(404); expect(readdirSync(pasta)).toContain(`partilha-${codigo}.json`);
+  suspensos = false; expect((await lerPartilha(codigo))?.codigo).toBe(codigo);
+  ativos = false; expect(await lerPartilha(codigo)).toBeNull(); expect(readdirSync(pasta)).not.toContain(`partilha-${codigo}.json`);
 });
 test("a limpeza apaga PDF com mais de um dia, links fora do prazo e links desativados", async () => {
   const ontem = new Date(Date.now() - 25 * 3_600_000), antigo = new Date(Date.now() - 91 * 86_400_000);

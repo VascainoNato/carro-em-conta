@@ -22,6 +22,7 @@
     "qa:semear": "tsx --env-file=.env.qa src/qa/semear.ts",
     "qa:servidor": "tsx --env-file=.env.qa src/qa/servidor.ts",
     "qa:recolher": "tsx --env-file=.env.qa src/coletor/cli.ts recolher",
+    "qa:e2e": "tsx --env-file=.env.qa src/qa/e2e.ts",
     "qa:dev": "tsx watch --env-file=.env.qa src/server.ts"
   },
   "dependencies": {

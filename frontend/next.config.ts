@@ -13,6 +13,8 @@ const CABECALHOS = [
 ];
 
 const nextConfig: NextConfig = {
+  // Os testes no browser fazem o seu próprio build, sem tocar no do site.
+  distDir: process.env.PASTA_BUILD || ".next",
   // Sem o ícone do Next no canto do ecrã durante o desenvolvimento. Os erros continuam a aparecer.
   devIndicators: false,
   poweredByHeader: false,

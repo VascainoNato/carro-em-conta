@@ -21,7 +21,7 @@ export function Painel() {
   const { conta, aCarregar, erro, repetir, placa } = useConta();
   const aviso = usePartida((s) => s.aviso);
   if (!conta && erro) return <EcraErro referencia={referenciaDe(erro)} tentar={repetir} />;
-  if (!conta) return <SemSessao aCarregar={aCarregar} espera="A abrir o seu painel…" titulo="Entre para ver o seu painel" />;
+  if (!conta) return <SemSessao aCarregar={aCarregar} espera="A carregar o seu painel…" titulo="Inicie sessão para ver o seu painel" />;
   return (
     <>
       <CenaPainel perfil={perfilDe(conta)} placa={placa ?? ""} acoes={

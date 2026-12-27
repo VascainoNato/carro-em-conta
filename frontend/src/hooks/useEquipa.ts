@@ -33,13 +33,13 @@ export function useEquipa() {
   const convite = useMutation({ mutationFn: convidar, meta: { discreto: true }, onSuccess: (c) => { void atualizar(); setAConvidar(false); setEmail(""); setAviso(`Convite enviado para ${c.email}.`); } });
   const cancelamento = useMutation({
     mutationFn: cancelarConvite, meta: { discreto: true }, onSettled: atualizar,
-    onSuccess: (_r, id) => { cliente.setQueryData<Equipa>(queryKey, (e) => e && { ...e, convites: e.convites.filter((c) => c.id !== id) }); setAviso("Convite cancelado. O link já não abre."); },
+    onSuccess: (_r, id) => { cliente.setQueryData<Equipa>(queryKey, (e) => e && { ...e, convites: e.convites.filter((c) => c.id !== id) }); setAviso("Convite cancelado. O link já não funciona."); },
   });
   const acesso = useMutation({
     mutationFn: ({ id, ativo }: { id: string; ativo: boolean }) => mudarAcesso(id, ativo), meta: { discreto: true }, onSettled: atualizar,
     onSuccess: (_r, { id, ativo }) => {
       cliente.setQueryData<Equipa>(queryKey, (e) => e && { ...e, colaboradores: e.colaboradores.map((c) => (c.id === id ? { ...c, suspenso: !ativo } : c)) });
-      setASuspender(null); setAviso(ativo ? "Acesso devolvido." : "Acesso suspenso. A pessoa já saiu da conta.");
+      setASuspender(null); setAviso(ativo ? "Acesso restabelecido." : "Acesso suspenso. A sessão da pessoa foi terminada.");
     },
   });
   // O Next guarda o estado das páginas de onde se sai.

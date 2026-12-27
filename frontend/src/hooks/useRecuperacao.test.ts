@@ -12,5 +12,5 @@ test("o profissional tem de dizer o stand e o NIF", () => {
 });
 test("diz o que falta, e o email novo não pode ser o da conta", () => {
   expect(Object.keys(lerRecuperacao({ ...CERTO, motivo: "", criada: "", mensagem: "curta", confirmo: "" }).erros).sort()).toEqual(["confirmo", "criada", "mensagem", "motivo"]);
-  expect(lerRecuperacao({ ...CERTO, emailNovo: "ANA@antigo.exemplo.pt" }).erros).toEqual({ emailNovo: "Escreva um email diferente do da conta." });
+  expect(lerRecuperacao({ ...CERTO, emailNovo: "ANA@antigo.exemplo.pt" }).erros).toEqual({ emailNovo: "Indique um email diferente do da conta." });
 });

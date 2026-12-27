@@ -22,9 +22,9 @@ export function FormularioEntrada({ email, erro, falhas, aPedir, alterar, confer
               aria-invalid={Boolean(erro)} aria-describedby={erro ? `${id}-nota` : undefined} />
           </div>
         </Campo>
-        <Button type="submit" className="h-13 gap-2.5 text-lg" disabled={aPedir}><KeyRound aria-hidden className="size-5" />{aPedir ? "A enviar…" : "Receber código"}</Button>
+        <Button type="submit" className="h-13 gap-2.5 text-lg" disabled={aPedir}><KeyRound aria-hidden className="size-5" />{aPedir ? "A enviar…" : "Enviar código"}</Button>
       </form>
-      <Link href="/recuperar" className={cn(buttonVariants({ variant: "ghost" }), "mt-2 -ml-3 h-12 px-3 text-base text-primary")}>Não consigo entrar</Link>
+      <Link href="/recuperar" className={cn(buttonVariants({ variant: "ghost" }), "mt-2 -ml-3 h-12 px-3 text-base text-primary")}>Não consegue iniciar sessão?</Link>
       <div className="mt-4 border-t pt-6">
         <p className="mb-3 font-heading text-lg font-semibold">Ainda não tem conta?</p>
         <Link href="/criar-conta" className={cn(buttonVariants({ variant: "outline" }), "h-13 w-full border-primary/50 bg-card text-primary hover:border-primary hover:bg-secondary hover:text-primary text-lg")}>Criar conta</Link>

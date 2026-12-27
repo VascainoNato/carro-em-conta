@@ -1,9 +1,10 @@
 import type { Avaliacao, CodigoPreco, EntradaAvaliacao } from "./avaliacao.types";
 import type { Tom } from "./ecra.types";
 import type { Evolucao, Filtro, Mercado, ModeloComparado, Pagina, Veiculo } from "./mercado.types";
+import type { LinkCriado } from "./partilha.types";
 import type { CodigoVeredicto, EntradaSimulacao, Operacao, Simulacao } from "./simulacao.types";
 
-export type ContasConsulta = Pick<EntradaSimulacao, "operacao" | "objetivo" | "reparacao" | "preco" | "iva">;
+export type ContasConsulta = Pick<EntradaSimulacao, "operacao" | "objetivo" | "objetivoEm" | "reparacao" | "preco" | "iva">;
 /** Todos os campos da calculadora. "mediana" a null usa o preço do mercado. */
 export type ContasCalculadora = Omit<EntradaSimulacao, "mediana"> & { mediana: number | null };
 /** O que a pessoa escreveu em Comprar ou em Vender. "contas" só existe para o lojista. */
@@ -19,12 +20,23 @@ interface ResultadoCarro {
   mercado: number | null; valor: number | null;
   veredicto: { codigo: CodigoPreco | CodigoVeredicto; mensagem: string } | null;
 }
-type Guardada = { id: string; feitaEm: string; /** Quando se criou o primeiro link. */ partilhadaEm: string | null };
+type Guardada = { id: string; /** "TA-7K4M-92QX". */ numero: string; /** O que a pessoa lhe deu. */ nome: string | null; feitaEm: string; /** Quando se criou o primeiro link. */ partilhadaEm: string | null };
 export type ConsultaAvaliacao = Guardada & Extract<PedidoConsulta, { tipo: "avaliacao" }> & ResultadoCarro;
 export type ConsultaCalculadora = Guardada & Extract<PedidoConsulta, { tipo: "calculadora" }> & ResultadoCarro;
 /** Um resultado por modelo, pela mesma ordem. */
 export type ConsultaComparacao = Guardada & Extract<PedidoConsulta, { tipo: "comparacao" }> & { resultados: { anuncios: number; mediana: number | null }[] };
 export type Consulta = ConsultaAvaliacao | ConsultaCalculadora | ConsultaComparacao;
+
+/** Só o que chega para a reconhecer: enquanto está cancelada, não se vê o resultado. */
+export interface ConsultaCancelada { id: string; numero: string; nome: string | null; tipo: Consulta["tipo"]; operacao: Operacao | null; carros: { marca: string; modelo: string; ano: number | null }[]; feitaEm: string; canceladaEm: string }
+/** Quem abre a consulta, além de quem a fez. */
+export interface AcessosConsulta {
+  /** A loja cujo responsável a vê. */ responsavel: string | null;
+  conversas: { id: string; tipo: "geral" | "grupo" | "direta"; nome: string | null; pessoas: string[]; comContas: boolean; enviadaEm: string }[];
+  links: LinkCriado[];
+}
+export type SeparadorConsultas = "ativas" | "canceladas";
+export type JanelaConsulta = "nome" | "acessos" | "cancelar";
 
 interface VistoCarro { avaliacao: Avaliacao; simulacao: Simulacao | null }
 /** O resultado inteiro, como estava no dia da consulta. */
@@ -40,7 +52,8 @@ export type FiltroConsultas = "todas" | TipoConsulta;
 /** O que a consulta respondeu, ou o que se fez com ela. Vai no endereço, em "ver". */
 export type EstadoConsulta = "boas" | "medias" | "mas" | "sem-avaliacao" | "partilhadas" | "por-partilhar" | "semana";
 export interface VistaConsulta {
-  id: string; tipo: TipoConsulta; nome: string;
+  id: string; tipo: TipoConsulta; /** "Compra", "Venda"… */ nome: string; numero: string;
+  /** O nome que a pessoa lhe deu ou, sem ele, o carro. */ titulo: string;
   carro: string; detalhe: string; quando: string;
   rotulo: string; valor: string;
   veredicto: { tom: Tom; mensagem: string } | null;

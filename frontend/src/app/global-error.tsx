@@ -9,7 +9,7 @@ export default function ErroGlobal({ retry }: { error: unknown; retry: () => voi
   return (
     <html lang="pt-PT" className={`${fontes} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        <title>Tivemos uma avaria | TabelAuto</title>
+        <title>Ocorreu um erro | TabelAuto</title>
         <EcraErro tentar={retry} />
       </body>
     </html>

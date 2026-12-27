@@ -13,7 +13,7 @@ import { pode } from "@/lib/permissoes";
 export function Colaboradores() {
   const { conta, aCarregar, erro, repetir } = useConta();
   if (!conta && erro) return <EcraErro referencia={referenciaDe(erro)} tentar={repetir} />;
-  if (!conta) return <SemSessao aCarregar={aCarregar} espera="A abrir a sua equipa…" titulo="Entre para ver a sua equipa" />;
+  if (!conta) return <SemSessao aCarregar={aCarregar} espera="A carregar a sua equipa…" titulo="Inicie sessão para ver a sua equipa" />;
   if (!pode(conta, "colaboradores:gerir")) return <SemAcesso texto="Só o responsável de uma loja gere colaboradores." />;
   return <div className="contentor pt-6 lg:pt-8"><ListaColaboradores />{pode(conta, "consultas:loja") && <ConsultasLoja />}</div>;
 }

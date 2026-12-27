@@ -9,7 +9,7 @@ export function SemSessao({ aCarregar, espera, titulo }: { aCarregar: boolean; e
       {aCarregar ? <p role="status" className="text-lg text-muted-foreground">{espera}</p> : (
         <>
           <h1 className="text-3xl font-bold tracking-tight">{titulo}</h1>
-          <Link href="/entrar" className={cn(buttonVariants(), "h-13 px-6 text-lg")}>Entrar</Link>
+          <Link href="/entrar" className={cn(buttonVariants(), "h-13 px-6 text-lg")}>Iniciar sessão</Link>
         </>
       )}
     </section>

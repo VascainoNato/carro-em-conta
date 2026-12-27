@@ -1,24 +1,20 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { capitalizar, formatarEuros, formatarKm, formatarNumero, formatarQuando, formatarValor, nomeModelo, plural } from "@/lib/formatar";
 import { caminhoDe } from "@/lib/percurso";
-import { apagarConsulta, apagarConsultas } from "@/services/consulta.service";
-import { filtrarConsultas, perguntarApagar, reporConsultas, usePainelStore, verTodas } from "@/stores/painel.store";
-import type { Consulta, ConsultaAvaliacao, ConsultaCalculadora, ConsultaComparacao, EstadoConsulta, FiltroConsultas, TipoConsulta, VistaConsulta } from "@/types/consulta.types";
+import { filtrarConsultas, reporConsultas, usePainelStore, verTodas } from "@/stores/painel.store";
+import type { Consulta, ConsultaAvaliacao, ConsultaCancelada, ConsultaCalculadora, ConsultaComparacao, EstadoConsulta, FiltroConsultas, TipoConsulta, VistaConsulta } from "@/types/consulta.types";
 import type { NumeroPainel, Opcao, Tom, VistaNumeros } from "@/types/ecra.types";
 import type { Filtro } from "@/types/mercado.types";
 import { TONS as TONS_PRECO } from "@/lib/vistaAvaliacao";
 import { useConta } from "./useConta";
-import { chaveConsultas, pedidoConsultas } from "./useConsultaGuardada";
+import { pedidoConsultas } from "./useConsultaGuardada";
 import { TONS as TONS_CONTAS } from "@/lib/vistaSimulacao";
 
 const TONS = { ...TONS_CONTAS, ...TONS_PRECO };
-/** O tempo de a linha sair da lista (ver "consulta" em globals.css). */
-const SAIDA = 250;
-
 const NOMES: Record<TipoConsulta, { nome: string; um: string; varios: string }> = {
   comprar: { nome: "Compra", um: "compra", varios: "compras" }, vender: { nome: "Venda", um: "venda", varios: "vendas" },
   comparar: { nome: "Comparação", um: "comparação", varios: "comparações" }, calculadora: { nome: "Calculadora", um: "cálculo", varios: "cálculos" },
@@ -33,8 +29,8 @@ const comAno = (nome: string, ano?: number | null) => (ano ? `${nome} de ${ano}`
 
 /** O preço de que a pessoa partiu, dito como no formulário. */
 function precoDe({ entrada: e, contas }: ConsultaAvaliacao | ConsultaCalculadora): string | null {
-  if (contas) return contas.preco ? `${contas.operacao === "vender" ? "Pagou" : "Pediam"} ${formatarValor(contas.preco)}` : null;
-  return e.preco ? `${e.operacao === "comprar" ? "Pediam" : "Tinha em mente"} ${formatarValor(e.preco)}` : null;
+  if (contas) return contas.preco ? `${contas.operacao === "vender" ? "Pagou" : "Preço pedido:"} ${formatarValor(contas.preco)}` : null;
+  return e.preco ? `${e.operacao === "comprar" ? "Preço pedido:" : "Tinha em mente"} ${formatarValor(e.preco)}` : null;
 }
 
 function montarDaComparacao(c: ConsultaComparacao) {
@@ -54,15 +50,22 @@ function montarDoCarro(c: ConsultaAvaliacao | ConsultaCalculadora) {
   return {
     carro: comAno(nomeModelo(e), e.ano),
     detalhe: [formatarKm(e.km), e.combustivel && capitalizar(e.combustivel), e.caixa && capitalizar(e.caixa), negocio, precoDe(c)].filter(Boolean).join(" · "),
-    ...(doLucro ?? { rotulo: "Preço do mercado", valor: c.mercado === null ? "Sem carros suficientes" : formatarEuros(c.mercado) }),
+    ...(doLucro ?? { rotulo: "Preço de mercado", valor: c.mercado === null ? "Sem carros suficientes" : formatarEuros(c.mercado) }),
     veredicto: c.veredicto && { tom: TONS[c.veredicto.codigo], mensagem: c.veredicto.mensagem },
     href: c.tipo === "calculadora" ? `/avancado?passo=contas&consulta=${c.id}` : `${caminhoDe(e.operacao, contas ? "lojista" : "particular")}?passo=resultado&consulta=${c.id}`,
   };
 }
 
 export function montarConsulta(c: Consulta, agora: Date): VistaConsulta {
-  const tipo = tipoDe(c);
-  return { id: c.id, tipo, nome: NOMES[tipo].nome, quando: formatarQuando(c.feitaEm, agora), partilhada: c.partilhadaEm !== null, ...(c.tipo === "comparacao" ? montarDaComparacao(c) : montarDoCarro(c)) };
+  const tipo = tipoDe(c), vista = c.tipo === "comparacao" ? montarDaComparacao(c) : montarDoCarro(c);
+  return { id: c.id, tipo, nome: NOMES[tipo].nome, numero: c.numero, titulo: c.nome ?? vista.carro, quando: formatarQuando(c.feitaEm, agora), partilhada: c.partilhadaEm !== null, ...vista,
+    // Com um nome próprio, o carro passa para a linha de baixo.
+    ...(c.nome && { detalhe: `${vista.carro} · ${vista.detalhe}` }) };
+}
+export function montarCancelada(c: ConsultaCancelada, agora: Date) {
+  const tipo: TipoConsulta = c.tipo === "avaliacao" ? c.operacao ?? "comprar" : c.tipo === "comparacao" ? "comparar" : "calculadora";
+  const carro = juntar(c.carros.map((m) => comAno(nomeModelo(m), m.ano)));
+  return { id: c.id, tipo, nome: NOMES[tipo].nome, numero: c.numero, titulo: c.nome ?? carro, carro: c.nome ? carro : null, detalhe: `Feita: ${formatarQuando(c.feitaEm, agora)}. Cancelada: ${formatarQuando(c.canceladaEm, agora)}.` };
 }
 
 const contar = (lista: Consulta[]) => TIPOS.map((tipo) => ({ tipo, ...NOMES[tipo], n: lista.filter((c) => tipoDe(c) === tipo).length })).filter((t) => t.n > 0);
@@ -82,7 +85,7 @@ const ESTADOS: Record<EstadoConsulta, { rotulo: string; serve: (c: Consulta, ago
 };
 const LISTA_ESTADOS = Object.keys(ESTADOS) as EstadoConsulta[];
 const RESPOSTAS: { id: EstadoConsulta; tom: Tom | null; detalhe: string }[] = [
-  { id: "boas", tom: "bom", detalhe: "O preço compensa ou cabe no mercado" }, { id: "medias", tom: "atencao", detalhe: "Só se baixar, ou apertado" },
+  { id: "boas", tom: "bom", detalhe: "O preço compensa ou é adequado ao mercado" }, { id: "medias", tom: "atencao", detalhe: "Só se baixar, ou apertado" },
   { id: "mas", tom: "mau", detalhe: "Caro, ou difícil de vender" }, { id: "sem-avaliacao", tom: null, detalhe: "Só viu preços ou comparou" },
 ];
 
@@ -112,25 +115,14 @@ const ver = (estado: EstadoConsulta | "todas"): void => window.history.replaceSt
 
 /** O histórico de quem tem sessão. "aVista" é quantas se veem antes de pedir mais. */
 export function useConsultas(aVista = 20) {
-  const cliente = useQueryClient();
   const contaId = useConta().conta?.id;
-  const queryKey = chaveConsultas(contaId);
   const { data = [], dataUpdatedAt, isPending, error, refetch } = useQuery(pedidoConsultas(contaId));
-  const { todas, filtro: escolhido, aPerguntar } = usePainelStore();
+  const { todas, filtro: escolhido, aSair, aviso } = usePainelStore();
   // Ao sair da página, a lista volta ao princípio.
   useEffect(() => reporConsultas, []);
-  const mudar = (f: (antes: Consulta[]) => Consulta[]) => cliente.setQueryData<Consulta[]>(queryKey, (antes) => f(antes ?? []));
-
-  const uma = useMutation({
-    // Espera que a linha saia do ecrã, mesmo que a API responda antes.
-    mutationFn: (id: string) => Promise.all([apagarConsulta(id), new Promise((r) => setTimeout(r, SAIDA))]),
-    onSuccess: (_r, id) => mudar((antes) => antes.filter((c) => c.id !== id)),
-    meta: { discreto: true },
-  });
-  const tudo = useMutation({ mutationFn: apagarConsultas, onSuccess: () => { mudar(() => []); reporConsultas(); }, meta: { discreto: true } });
 
   const tipos = contar(data);
-  // Só há o que filtrar com mais de um tipo. Se se apagar a última do tipo escolhido, volta a mostrar tudo.
+  // Só há o que filtrar com mais de um tipo. Se se cancelar a última do tipo escolhido, volta a mostrar tudo.
   const filtros: Opcao<FiltroConsultas>[] = tipos.length > 1 ? [{ valor: "todas", rotulo: `Todas (${data.length})` }, ...tipos.map((t) => ({ valor: t.tipo, rotulo: `${t.nome} (${t.n})` }))] : [];
   const filtro = filtros.some((f) => f.valor === escolhido) ? escolhido : "todas";
   const agora = new Date(dataUpdatedAt), pedido = useSearchParams().get("ver");
@@ -147,9 +139,6 @@ export function useConsultas(aVista = 20) {
     estados, estado, verEstado: ver, tirarFiltros: () => { filtrarConsultas("todas"); ver("todas"); },
     porVer: todas ? 0 : Math.max(0, lista.length - aVista), verTodas,
     aCarregar: isPending, erro: data.length ? null : error?.message ?? null, repetir: () => { void refetch(); },
-    apagar: (id: string) => { if (!uma.isPending) uma.mutate(id); },
-    aSair: uma.isPending ? uma.variables : null,
-    erroApagar: uma.error || tudo.error ? "Não foi possível apagar. Tente outra vez." : null,
-    limpeza: { aberta: aPerguntar, abrir: () => perguntarApagar(true), fechar: () => { perguntarApagar(false); tudo.reset(); }, confirmar: () => tudo.mutate(), aApagar: tudo.isPending },
+    aSair, aviso,
   };
 }

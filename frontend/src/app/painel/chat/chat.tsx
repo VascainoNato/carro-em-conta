@@ -17,8 +17,8 @@ import { pode } from "@/lib/permissoes";
 /** No computador, a lista e a conversa lado a lado. No telemóvel, um ecrã de cada vez. */
 function Conversas() {
   const { aberta, aCarregar, erro, repetir, janela, mudarGrupo, ...lista } = useConversas();
-  if (aCarregar) return <p role="status" className="contentor pt-8 text-lg text-muted-foreground">A abrir o chat…</p>;
-  if (erro) return <div role="alert" className="contentor flex flex-col items-start gap-4 pt-8"><p>{erro}</p><Button variant="outline" className="h-11 px-4 text-base" onClick={repetir}>Tentar de novo</Button></div>;
+  if (aCarregar) return <p role="status" className="contentor pt-8 text-lg text-muted-foreground">A carregar o chat…</p>;
+  if (erro) return <div role="alert" className="contentor flex flex-col items-start gap-4 pt-8"><p>{erro}</p><Button variant="outline" className="h-11 px-4 text-base" onClick={repetir}>Tentar novamente</Button></div>;
   return (
     <div className="flex min-h-0 flex-1" data-enche>
       <section aria-label="Conversas" className={`flex w-full min-w-0 flex-col bg-card lg:w-80 lg:shrink-0 lg:border-r xl:w-96 ${aberta ? "max-lg:hidden" : ""}`}><ListaConversas {...lista} /></section>
@@ -43,7 +43,7 @@ function Conversas() {
 export function Chat() {
   const { conta, aCarregar, erro, repetir } = useConta();
   if (!conta && erro) return <EcraErro referencia={referenciaDe(erro)} tentar={repetir} />;
-  if (!conta) return <SemSessao aCarregar={aCarregar} espera="A abrir o chat…" titulo="Entre para ver as suas conversas" />;
+  if (!conta) return <SemSessao aCarregar={aCarregar} espera="A carregar o chat…" titulo="Inicie sessão para ver as suas conversas" />;
   if (!pode(conta, "chat:usar")) return <SemAcesso texto="O chat é só para quem faz parte de uma loja." />;
   return <Conversas />;
 }

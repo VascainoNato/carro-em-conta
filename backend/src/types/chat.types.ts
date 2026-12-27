@@ -12,8 +12,8 @@ export interface Mensagem {
   autor: string | null;
   texto: string; criadaEm: string; apagada: boolean;
   anexo: AnexoChat | null;
-  /** "id" a null: a consulta já foi apagada, mas o resumo e o PDF ficam. */
-  consulta: { id: string | null; resumo: Consulta } | null;
+  /** "id" a null: a conta de quem a fez já foi apagada, mas o resumo e o PDF ficam. "resumo" a null: está cancelada, e não se vê nada dela. */
+  consulta: { id: string | null; resumo: Consulta | null } | null;
 }
 export interface Conversa {
   id: string; tipo: 'geral' | 'grupo' | 'direta'; nome: string | null;
@@ -26,6 +26,8 @@ export interface Conversa {
 export type Evento =
   | { tipo: 'mensagem'; mensagem: Mensagem }
   | { tipo: 'apagada'; conversa: string; id: number }
+  /** Uma consulta partilhada nesta conversa foi cancelada, reativada ou mudou de nome. */
+  | { tipo: 'consulta'; conversa: string }
   | { tipo: 'lida'; conversa: string; pessoa: string; ate: number }
   | { tipo: 'escrever'; conversa: string; pessoa: string }
   | { tipo: 'presenca'; ligadas: string[] }

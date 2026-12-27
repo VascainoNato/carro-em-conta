@@ -28,10 +28,10 @@ function Anexar({ escolher }: { escolher: (f: File) => void }) {
         <input key={t.rotulo} ref={(e) => { campos.current[i] = e; }} id={`${id}-${i}`} type="file" aria-label={t.rotulo} tabIndex={-1} accept={t.aceita} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) escolher(f); }} />
       ))}
       <Popover.Root open={aberto} onOpenChange={setAberto}>
-        <Popover.Trigger aria-label="Juntar um ficheiro" title="Juntar um ficheiro" className={ICONE}><Paperclip aria-hidden /></Popover.Trigger>
+        <Popover.Trigger aria-label="Anexar ficheiro" title="Anexar ficheiro" className={ICONE}><Paperclip aria-hidden /></Popover.Trigger>
         <Popover.Portal>
           <Popover.Positioner side="top" align="start" sideOffset={8} collisionPadding={12} className="z-30 outline-none">
-            <Popover.Popup aria-label="Juntar um ficheiro" className="rounded-xl border bg-popover p-1.5 shadow-lg transition duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none">
+            <Popover.Popup aria-label="Anexar ficheiro" className="rounded-xl border bg-popover p-1.5 shadow-lg transition duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none">
               {TIPOS.map((t, i) => <button key={t.rotulo} type="button" onClick={() => { campos.current[i]?.click(); setAberto(false); }} className="foco flex min-h-13 w-full cursor-pointer items-center gap-3 rounded-lg px-2.5 pr-5 text-left font-medium hover:bg-secondary"><span className={`flex size-9 items-center justify-center rounded-full text-white [&_svg]:size-5 ${t.cor}`}>{t.icone}</span>{t.rotulo}</button>)}
             </Popover.Popup>
           </Popover.Positioner>
@@ -51,7 +51,7 @@ export function EscritaMensagem({ texto, anexo, aviso, aPreparar, podeEnviar, es
   };
   if (gravador.aGravar) return (
     <div className="flex items-center gap-2 border-t bg-card p-3">
-      <Button variant="ghost" className="size-11 text-destructive" onClick={gravador.cancelar} aria-label="Deitar fora a gravação"><Trash2 aria-hidden className="size-5" /></Button>
+      <Button variant="ghost" className="size-11 text-destructive" onClick={gravador.cancelar} aria-label="Eliminar gravação"><Trash2 aria-hidden className="size-5" /></Button>
       <p role="status" className="flex flex-1 items-center gap-2 font-medium"><span aria-hidden className="size-3 animate-pulse rounded-full bg-destructive motion-reduce:animate-none" />A gravar <span aria-hidden className="tabular-nums">{gravador.tempo}</span></p>
       <Button className="h-11 gap-2 px-4 text-base" onClick={gravador.terminar}><Send aria-hidden className="size-5" />Enviar áudio</Button>
     </div>
@@ -63,7 +63,7 @@ export function EscritaMensagem({ texto, anexo, aviso, aPreparar, podeEnviar, es
       {anexo && (
         <p className="mb-2 flex items-center gap-2 rounded-lg border bg-secondary py-1 pr-1 pl-3">
           <Paperclip aria-hidden className="size-4 shrink-0 text-primary" /><span className="min-w-0 flex-1 truncate">{anexo}</span>
-          <button type="button" onClick={tirarAnexo} aria-label="Tirar o ficheiro" className={ICONE}><X aria-hidden /></button>
+          <button type="button" onClick={tirarAnexo} aria-label="Remover ficheiro" className={ICONE}><X aria-hidden /></button>
         </p>
       )}
       <div className="flex items-end gap-2">

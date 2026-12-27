@@ -8,16 +8,17 @@ export interface Quem { conta: string; loja: string }
 /** A conversa é desta loja e a pessoa está nela. Todas as leituras e escritas passam por aqui. $1 é a conta e $2 a loja. */
 const MINHAS = 'select p.conversa_id, p.desde, p.lida from participante p join conversa v on v.id = p.conversa_id where p.conta_id = $1 and v.loja_id = $2 and p.saiu_em is null';
 
-const MENSAGEM = `m.id, m.conversa_id, m.chave, m.autor_id, m.texto, m.criada_em, m.apagada_em, m.consulta_id, m.consulta, a.id anexo_id, a.tipo, a.nome, a.mime, a.bytes`;
-const DE = 'mensagem m left join anexo a on a.mensagem_id = m.id';
+const MENSAGEM = `m.id, m.conversa_id, m.chave, m.autor_id, m.texto, m.criada_em, m.apagada_em, m.consulta_id, m.consulta, a.id anexo_id, a.tipo, a.nome, a.mime, a.bytes,
+  q.numero consulta_numero, q.nome consulta_nome, q.cancelada_em consulta_cancelada`;
+const DE = 'mensagem m left join anexo a on a.mensagem_id = m.id left join consulta q on q.id = m.consulta_id';
 
-/** De uma mensagem apagada não sai nada do que dizia. */
+/** De uma mensagem apagada não sai nada do que dizia. De uma consulta cancelada não sai o resumo nem o PDF. O nome e o número são os de agora. */
 const tratar = (l: any): Mensagem => {
-  const apagada = l.apagada_em !== null;
+  const apagada = l.apagada_em !== null, cancelada = !!l.consulta_cancelada;
   return {
     id: Number(l.id), conversa: l.conversa_id, chave: l.chave, autor: l.autor_id, texto: apagada ? '' : l.texto, criadaEm: new Date(l.criada_em).toISOString(), apagada,
-    anexo: !apagada && l.anexo_id ? { id: l.anexo_id, tipo: l.tipo, nome: l.nome, mime: l.mime, bytes: Number(l.bytes) } : null,
-    consulta: !apagada && l.consulta ? { id: l.consulta_id, resumo: l.consulta } : null,
+    anexo: !apagada && !cancelada && l.anexo_id ? { id: l.anexo_id, tipo: l.tipo, nome: l.nome, mime: l.mime, bytes: Number(l.bytes) } : null,
+    consulta: !apagada && l.consulta ? { id: l.consulta_id, resumo: cancelada ? null : { ...l.consulta, ...(l.consulta_id && { numero: l.consulta_numero, nome: l.consulta_nome }) } } : null,
   };
 };
 
@@ -80,12 +81,12 @@ export async function listarMensagens(db: Db, q: Quem, conversa: string, antes: 
 }
 
 /** Grava e prende o anexo na mesma instrução. A mesma chave devolve a mensagem que já existe. undefined se a pessoa não puder escrever aqui ou o anexo não for dela. */
-export async function inserirMensagem(db: Db, q: Quem, m: { conversa: string; chave: string; texto: string; anexo?: string; consulta?: Consulta }): Promise<{ mensagem: Mensagem; nova: boolean } | undefined> {
+export async function inserirMensagem(db: Db, q: Quem, m: { conversa: string; chave: string; texto: string; anexo?: string; consulta?: Consulta; comContas?: boolean }): Promise<{ mensagem: Mensagem; nova: boolean } | undefined> {
   const { rows } = await db.query(`with minhas as (${MINHAS}), a as (select id from anexo where id = $6::uuid and autor_id = $1 and loja_id = $2 and mensagem_id is null),
-    m as (insert into mensagem (conversa_id, autor_id, chave, texto, consulta_id, consulta) select conversa_id, $1, $4, $5, $7::uuid, $8::jsonb from minhas where conversa_id = $3 and ($6::uuid is null or exists (select 1 from a))
+    m as (insert into mensagem (conversa_id, autor_id, chave, texto, consulta_id, consulta, com_contas) select conversa_id, $1, $4, $5, $7::uuid, $8::jsonb, $9::boolean from minhas where conversa_id = $3 and ($6::uuid is null or exists (select 1 from a))
       on conflict (autor_id, chave) do nothing returning id),
     u as (update anexo set mensagem_id = (select id from m) where id = (select id from a) and exists (select 1 from m)) select id from m`,
-  [q.conta, q.loja, m.conversa, m.chave, m.texto, m.anexo ?? null, m.consulta?.id ?? null, m.consulta ? JSON.stringify(m.consulta) : null]);
+  [q.conta, q.loja, m.conversa, m.chave, m.texto, m.anexo ?? null, m.consulta?.id ?? null, m.consulta ? JSON.stringify(m.consulta) : null, m.comContas ?? true]);
   const l = (await db.query(`select ${MENSAGEM} from ${DE} where m.autor_id = $1 and m.chave = $2 and m.conversa_id = $3`, [q.conta, m.chave, m.conversa])).rows[0];
   return l && { mensagem: tratar(l), nova: rows.length > 0 };
 }
@@ -95,6 +96,21 @@ export async function apagarMensagem(db: Db, q: Quem, id: number): Promise<{ con
   const l = (await db.query(`with minhas as (${MINHAS}), m as (update mensagem set apagada_em = now(), texto = '', consulta = null, consulta_id = null where id = $3 and autor_id = $1 and apagada_em is null and conversa_id in (select conversa_id from minhas) returning id, conversa_id),
     a as (delete from anexo where mensagem_id in (select id from m) returning id) select m.conversa_id, (select id from a) anexo from m`, [q.conta, q.loja, id])).rows[0];
   return l && { conversa: l.conversa_id, anexo: l.anexo };
+}
+
+/** Retira a consulta de uma conversa: as mensagens com ela e os PDF. Quem a fez pode já não estar na conversa. */
+export async function retirarConsulta(db: Db, contaId: string, consulta: string, conversa: string): Promise<{ id: number; anexo: string | null; loja: string | null }[]> {
+  return (await db.query(`with m as (update mensagem set apagada_em = now(), texto = '', consulta = null, consulta_id = null where consulta_id = $2 and autor_id = $1 and conversa_id = $3 and apagada_em is null returning id),
+    a as (delete from anexo where mensagem_id in (select id from m) returning id, mensagem_id, loja_id) select m.id, a.id anexo, a.loja_id from m left join a on a.mensagem_id = m.id`, [contaId, consulta, conversa])).rows
+    .map((l: any) => ({ id: Number(l.id), anexo: l.anexo, loja: l.loja_id }));
+}
+export async function participantesDe(db: Db, conversa: string): Promise<string[]> {
+  return (await db.query('select conta_id from participante where conversa_id = $1 and saiu_em is null', [conversa])).rows.map((l: any) => l.conta_id);
+}
+/** As conversas onde estas consultas estão, com quem está nelas. */
+export async function conversasCom(db: Db, consulta: string): Promise<{ conversa: string; participantes: string[] }[]> {
+  return (await db.query(`select p.conversa_id conversa, array_agg(p.conta_id) participantes from participante p where p.saiu_em is null
+    and p.conversa_id in (select conversa_id from mensagem where consulta_id = $1) group by p.conversa_id`, [consulta])).rows;
 }
 
 /** Nunca anda para trás nem passa da última mensagem. undefined se nada mudou. */
@@ -111,10 +127,10 @@ export async function inserirAnexo(db: Db, q: Quem, a: { id: string; tipo: TipoA
   await db.query('insert into anexo (id, loja_id, autor_id, tipo, nome, mime, bytes) values ($1, $2, $3, $4, $5, $6, $7)', [a.id, q.loja, q.conta, a.tipo, a.nome, a.mime, a.bytes]);
   return a;
 }
-/** Quem está na conversa e já lá estava quando o ficheiro foi enviado, ou quem o acabou de enviar. */
+/** Quem está na conversa e já lá estava quando o ficheiro foi enviado, ou quem o acabou de enviar. O PDF de uma consulta cancelada não abre. */
 export async function obterAnexo(db: Db, q: Quem, id: string): Promise<AnexoChat | undefined> {
-  const l = (await db.query(`with minhas as (${MINHAS}) select a.id, a.tipo, a.nome, a.mime, a.bytes from anexo a left join mensagem m on m.id = a.mensagem_id left join minhas n on n.conversa_id = m.conversa_id
-    where a.id = $3 and a.loja_id = $2 and ((m.id is null and a.autor_id = $1) or m.id > n.desde)`, [q.conta, q.loja, id])).rows[0];
+  const l = (await db.query(`with minhas as (${MINHAS}) select a.id, a.tipo, a.nome, a.mime, a.bytes from anexo a left join mensagem m on m.id = a.mensagem_id left join minhas n on n.conversa_id = m.conversa_id left join consulta q on q.id = m.consulta_id
+    where q.cancelada_em is null and a.id = $3 and a.loja_id = $2 and ((m.id is null and a.autor_id = $1) or m.id > n.desde)`, [q.conta, q.loja, id])).rows[0];
   return l && { ...l, bytes: Number(l.bytes) };
 }
 export async function apagarAnexosSoltos(db: Db, horas: number): Promise<{ id: string; loja: string }[]> {

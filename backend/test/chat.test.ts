@@ -156,10 +156,70 @@ test('partilhar uma consulta: segue o resumo e o PDF, e quem a recebe pode abri-
   const msg = (await partilhar(m.rita)).json.dados;
   assert.deepEqual([msg.texto, msg.consulta.id, msg.consulta.resumo.entrada.modelo, msg.anexo.nome, 'visto' in msg.consulta.resumo], ['Que achas?', consulta.id, 'clio', 'clio.pdf', false]);
   assert.equal(await abrir(m.rui), 200); assert.equal(await abrir(m.outro), 404);
-  await m.pedir('DELETE', `/conta/consultas/${consulta.id}`, undefined, m.rita.cookie);
-  const depois = (await m.ler(m.rui, id)).json.dados[0]; assert.deepEqual([depois.consulta.id, depois.consulta.resumo.entrada.modelo, depois.anexo.nome], [null, 'clio', 'clio.pdf']);
   falha = true; const outra = (await m.pedir('POST', '/conta/consultas', { entrada }, m.rita.cookie)).json.dados.id;
   assert.equal((await partilhar(m.rita, outra)).estado, 503); assert.equal((await m.ler(m.rui, id)).json.dados.length, 1);
+});
+test('cancelar uma consulta partilhada: fecha o cartão, o PDF e a consulta a toda a gente, e reativar devolve tudo', async () => {
+  const m = await equipa({ relatorios: { criar: async () => ({ nome: 'clio.pdf', titulo: 't', carro: 'c', dados: PDF }) } }), id = await m.direta(m.rita, m.rui), { json } = await m.pedir('POST', '/conta/consultas', { entrada }, m.rita.cookie), c = json.dados.id;
+  const msg = (await m.pedir('POST', `/chat/conversas/${id}/consultas`, { chave: randomUUID(), consulta: c }, m.rita.cookie)).json.dados, rui = ligar(m, m.rui.cookie); assert.equal(await rui.estado, 101);
+  const ver = async (p: P) => [(await m.pedir('GET', `/conta/consultas/${c}`, undefined, p.cookie)).estado, (await m.pedir('GET', `/conta/consultas/numero/${json.dados.numero}`, undefined, p.cookie)).estado, (await m.abrir(p, msg.anexo.id)).status];
+  const naLoja = async () => { const l = await m.pedir('GET', '/loja/consultas', undefined, m.dono.cookie), e = await m.pedir('GET', '/loja/colaboradores', undefined, m.dono.cookie); return [l.json.meta.total, e.json.dados.colaboradores.find((x: any) => x.id === m.rita.id).consultas]; };
+  assert.deepEqual([await ver(m.rui), await ver(m.dono), await naLoja()], [[200, 200, 200], [200, 200, 404], [1, 1]]);
+  await m.pedir('PATCH', `/conta/consultas/${c}`, { nome: 'Do João' }, m.rita.cookie); await rui.ate(e => e.tipo === 'consulta' && e.conversa === id);
+  assert.deepEqual((({ nome, numero }) => [nome, numero])((await m.ler(m.rui, id)).json.dados[0].consulta.resumo), ['Do João', json.dados.numero]);
+  // O responsável abre, mas não gere.
+  for (const p of [m.dono, m.rui]) for (const [metodo, onde, corpo] of [['PATCH', '', { nome: 'x' }], ['DELETE', '', undefined], ['GET', '/acessos', undefined], ['DELETE', `/acessos/${id}`, undefined], ['POST', '/reativar', undefined]] as const) assert.equal((await m.pedir(metodo, `/conta/consultas/${c}${onde}`, corpo, p.cookie)).estado, 404, metodo + onde);
+  rui.recebidos.length = 0; await m.pedir('DELETE', `/conta/consultas/${c}`, undefined, m.rita.cookie); await rui.ate(e => e.tipo === 'consulta');
+  assert.deepEqual([await ver(m.rui), await ver(m.dono), await naLoja()], [[409, 409, 404], [409, 409, 404], [0, 0]]); assert.deepEqual(await ver(m.rita), [409, 409, 404]);
+  // Só quem a fez recebe o código que mostra "Reativar". Quem não tinha acesso não fica a saber que existe.
+  const porque = async (p: P) => (await m.pedir('GET', `/conta/consultas/${c}`, undefined, p.cookie)).json.erro;
+  assert.deepEqual([await porque(m.rita), await porque(m.rui), await porque(m.dono)].map(e => e.codigo), ['CONSULTA_CANCELADA', 'CONSULTA_INDISPONIVEL', 'CONSULTA_INDISPONIVEL']); assert.doesNotMatch(JSON.stringify(await porque(m.rui)), /João|Clio/i);
+  for (const p of [m.dono, m.rui]) assert.equal((await m.pedir('POST', `/conta/consultas/${c}/reativar`, undefined, p.cookie)).estado, 404);
+  for (const x of [(await m.ler(m.rui, id)).json.dados[0], (await m.conversas(m.rui)).find(v => v.id === id).ultima]) assert.deepEqual([x.consulta, x.anexo], [{ id: c, resumo: null }, null]);
+  await m.pedir('POST', `/conta/consultas/${c}/reativar`, undefined, m.rita.cookie); assert.deepEqual([await ver(m.rui), await ver(m.dono), await naLoja()], [[200, 200, 200], [200, 200, 404], [1, 1]]);
+});
+test('quem pode ver: mostra as pessoas de cada conversa, e retirar fecha a consulta e apaga o PDF', async () => {
+  const m = await equipa({ relatorios: { criar: async () => ({ nome: 'clio.pdf', titulo: 't', carro: 'c', dados: PDF }) } }), dele = await m.direta(m.rita, m.rui), grupo = (await m.pedir('POST', '/chat/conversas/grupo', { nome: 'Vendas', pessoas: [m.rita.id, m.rui.id] }, m.dono.cookie)).json.dados.id;
+  const c = (await m.pedir('POST', '/conta/consultas', { entrada }, m.rita.cookie)).json.dados.id, enviar = async (conversa: string, comContas: boolean) => (await m.pedir('POST', `/chat/conversas/${conversa}/consultas`, { chave: randomUUID(), consulta: c, comContas }, m.rita.cookie)).json.dados;
+  const acessos = async () => (await m.pedir('GET', `/conta/consultas/${c}/acessos`, undefined, m.rita.cookie)).json.dados, abre = async (p: P) => (await m.pedir('GET', `/conta/consultas/${c}`, undefined, p.cookie)).estado;
+  assert.deepEqual(await acessos(), { responsavel: 'Auto dono', conversas: [], links: [] });
+  const a = await enviar(dele, true); await enviar(dele, false); await enviar(grupo, false);
+  assert.deepEqual((await acessos()).conversas.map((v: any) => [v.id, v.tipo, v.nome, v.pessoas, v.comContas]), [[grupo, 'grupo', 'Vendas', ['dono', 'rui'], false], [dele, 'direta', null, ['rui'], true]]);
+  const rui = ligar(m, m.rui.cookie); assert.equal(await rui.estado, 101); const antes = (await readdir(path.join(m.pasta, m.dono.loja))).length;
+  const retirar = async (conversa: string) => (await m.pedir('DELETE', `/conta/consultas/${c}/acessos/${conversa}`, undefined, m.rita.cookie)).estado;
+  assert.equal(await retirar(dele), 200); await rui.ate(e => e.tipo === 'apagada' && e.id === a.id);
+  assert.equal((await readdir(path.join(m.pasta, m.dono.loja))).length, antes - 2); assert.equal((await m.abrir(m.rui, a.anexo.id)).status, 404); assert.equal(await abre(m.rui), 200, 'ainda a tem no grupo');
+  // Mesmo depois de sair do grupo, quem a fez retira-a.
+  await m.pedir('PUT', `/chat/conversas/${grupo}/grupo`, { nome: 'Vendas', pessoas: [m.rui.id] }, m.dono.cookie); assert.equal(await retirar(grupo), 200); assert.equal(await abre(m.rui), 404); assert.deepEqual((await acessos()).conversas, []);
+});
+test('partilhar sem as contas: o lucro não chega a quem recebe, nem no cartão, nem no PDF, nem ao abrir', async () => {
+  const pedidos: (boolean | undefined)[] = [];
+  const m = await equipa({ relatorios: { criar: async (_id, _token, comContas) => { if (comContas !== undefined) pedidos.push(comContas); return { nome: 'clio.pdf', titulo: 't', carro: 'c', dados: PDF }; } } });
+  const contas = { operacao: 'comprar', objetivo: 1234, reparacao: 567, preco: 8901, iva: true };
+  const consulta = (await m.pedir('POST', '/conta/consultas', { entrada: { ...entrada, preco: null }, contas }, m.rita.cookie)).json.dados.id, id = await m.direta(m.rita, m.rui);
+  const partilhar = async (comContas?: boolean) => (await m.pedir('POST', `/chat/conversas/${id}/consultas`, { chave: randomUUID(), consulta, ...(comContas !== undefined && { comContas }) }, m.rita.cookie)).json;
+  const abrir = async (p: P) => (await m.pedir('GET', `/conta/consultas/${consulta}`, undefined, p.cookie)).json, escondido = /1234|567|8901|objetivo|"contas":\{|"simulacao":\{/;
+  const msg = (await partilhar(false)).dados;
+  assert.doesNotMatch(JSON.stringify(msg), escondido); assert.deepEqual([msg.consulta.resumo.contas, msg.consulta.resumo.valor, msg.consulta.resumo.veredicto], [null, null, null]);
+  const recebida = await abrir(m.rui); assert.equal(recebida.dados.id, consulta); assert.doesNotMatch(JSON.stringify(recebida), escondido);
+  assert.doesNotMatch(JSON.stringify((await m.ler(m.rui, id)).json), escondido);
+  // Quem a fez e o responsável da loja veem tudo. Quem não está na conversa não a abre.
+  for (const p of [m.rita, m.dono]) assert.equal((await abrir(p)).dados.contas.objetivo, 1234);
+  const maria = await m.vendedor('maria', m.dono); for (const p of [maria, m.outro]) assert.equal((await abrir(p)).erro.codigo, 'NAO_ENCONTRADO');
+  const inteira = (await partilhar()).dados; assert.equal((await abrir(m.rui)).dados.contas.objetivo, 1234); assert.deepEqual(pedidos, [false, true]);
+  await m.pedir('DELETE', `/chat/mensagens/${inteira.id}`, undefined, m.rita.cookie); assert.equal((await abrir(m.rui)).dados.contas, null);
+  await m.pedir('DELETE', `/chat/mensagens/${msg.id}`, undefined, m.rita.cookie); assert.equal((await abrir(m.rui)).erro.codigo, 'NAO_ENCONTRADO');
+  await m.db.query('update consulta set visto = null where id = $1', [consulta]); assert.match((await partilhar(false)).erro.mensagem, /antiga/);
+});
+test('apagar a conta: também quando se partilharam consultas no chat', async () => {
+  const m = await equipa({ relatorios: { criar: async () => ({ nome: 'clio.pdf', titulo: 't', carro: 'c', dados: PDF }) } });
+  for (const [de, para] of [[m.dono, m.rita], [m.rita, m.dono]] as const) {
+    const consulta = (await m.pedir('POST', '/conta/consultas', { entrada }, de.cookie)).json.dados.id, id = await m.direta(de, para);
+    assert.equal((await m.pedir('POST', `/chat/conversas/${id}/consultas`, { chave: randomUUID(), consulta }, de.cookie)).estado, 200);
+  }
+  assert.equal((await m.pedir('DELETE', '/conta', undefined, m.rita.cookie)).estado, 200);
+  assert.equal((await m.pedir('DELETE', '/conta?fecharLoja=sim', undefined, m.dono.cookie)).estado, 200);
+  assert.equal((await m.db.query('select 1 from conversa where loja_id = $1', [m.dono.loja])).rows.length, 0);
 });
 test('ligação: recusa outro site, quem não tem sessão, o particular e outro caminho', async () => {
   const m = await equipa(), ana = await m.conta('ana'), ver = (c: string, o = {}) => ligar(m, c, o).estado;

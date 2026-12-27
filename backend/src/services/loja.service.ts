@@ -14,7 +14,7 @@ import { abrirSessao } from './sessao.service.ts';
 
 const POR_PAGINA = 20;
 const noEmail = (mensagem: string) => new ErroApi(400, 'PEDIDO_INVALIDO', 'Há campos por corrigir.', [{ campo: 'email', mensagem }]);
-const semConvite = () => new ErroApi(404, 'NAO_ENCONTRADO', 'Este convite já não serve. Peça outro ao responsável da loja.');
+const semConvite = () => new ErroApi(404, 'NAO_ENCONTRADO', 'Este convite já não é válido. Peça outro ao responsável da loja.');
 const semColaborador = () => new ErroApi(404, 'NAO_ENCONTRADO', 'Este colaborador não existe.');
 
 export async function equipa(db: Db, lojaId: string): Promise<Equipa> {
@@ -39,7 +39,7 @@ export async function convidar({ db, correio, siteUrl }: ContextoContas, quem: C
     console.error('Falha ao enviar o convite:', e?.code ?? 'desconhecida', e?.responseCode ?? '');
     await cancelarConvite(db, loja.id, convite.id);
     // A partir de 500, o serviço de email recusou de vez: repetir não adianta.
-    throw new ErroApi(503, 'SERVICO_INDISPONIVEL', e?.responseCode >= 500 ? 'O nosso serviço de email recusou enviar para este endereço. O convite não ficou criado.' : 'Não foi possível enviar o email agora. O convite não ficou criado. Tente outra vez daqui a pouco.');
+    throw new ErroApi(503, 'SERVICO_INDISPONIVEL', e?.responseCode >= 500 ? 'Não é possível enviar emails para este endereço. O convite não foi criado.' : 'Não foi possível enviar o email agora. O convite não foi criado. Tente novamente daqui a pouco.');
   }
   return convite;
 }

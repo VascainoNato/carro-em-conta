@@ -2,14 +2,15 @@
 
 import { usePathname } from "next/navigation";
 import { noPainel } from "@/lib/sentido";
+import { useCabecalhoStore } from "@/stores/cabecalho.store";
 import { useConta } from "./useConta";
 import { usePorLer } from "./useLigacaoChat";
 
 /** Onde se está e o que o cabeçalho e os menus mostram a quem tem, ou não tem, sessão. */
 export function useNavegacao() {
   const caminho = usePathname();
-  const { conta } = useConta();
-  /** A conta, quando se está dentro do painel. */
-  const painel = conta && noPainel(caminho) ? conta : null;
-  return { caminho, comSessao: conta !== null, painel, lateral: painel !== null, /** Mensagens do chat por ler. */ porLer: usePorLer() };
+  const { conta } = useConta(), semMenu = useCabecalhoStore((s) => s.semMenu);
+  /** A conta, quando se está dentro do painel. Os avisos que ocupam o ecrã todo ficam de fora (ver SemMenu.tsx). */
+  const painel = conta && noPainel(caminho) && !semMenu ? conta : null;
+  return { caminho, comSessao: conta !== null, painel, lateral: painel !== null, semMenu, /** Mensagens do chat por ler. */ porLer: usePorLer() };
 }

@@ -6,7 +6,7 @@ const ABERTO = 'usado_em is null and cancelado_em is null';
 
 /** O dono vem primeiro. */
 export async function listarColaboradores(db: Db, lojaId: string): Promise<Colaborador[]> {
-  return (await db.query(`select c.id, c.nome, c.email, c.tipo, c.suspensa_em, c.criada_em, (select count(*)::int from consulta q where q.loja_id = $1 and q.conta_id = c.id) consultas
+  return (await db.query(`select c.id, c.nome, c.email, c.tipo, c.suspensa_em, c.criada_em, (select count(*)::int from consulta q where q.loja_id = $1 and q.conta_id = c.id and q.cancelada_em is null) consultas
     from conta c where c.loja_id = $1 order by c.tipo <> 'lojista', c.suspensa_em is not null, unaccent(lower(c.nome)), c.id`, [lojaId])).rows
     .map((l: any) => ({ id: l.id, nome: l.nome, email: l.email, funcao: l.tipo, suspenso: l.suspensa_em !== null, desde: data(l.criada_em), consultas: l.consultas }));
 }

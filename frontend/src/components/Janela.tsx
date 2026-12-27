@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 import type { ReactNode } from "react";
 
 /** Janela por cima da página. Fecha com Esc, no X ou ao clicar fora. "larga" é para documentos: ocupa o ecrã todo no telemóvel, e quem a usa trata do scroll. */
-export function Janela({ aberta, larga, titulo, texto, fechar, children }: { aberta: boolean; larga?: boolean; titulo: string; texto: string; fechar: () => void; children: ReactNode }) {
+export function Janela({ aberta, larga, titulo, texto, fechar, children }: { aberta: boolean; larga?: boolean; titulo: string; texto: ReactNode; fechar: () => void; children: ReactNode }) {
   return (
     <Dialog.Root open={aberta} onOpenChange={(abrir) => { if (!abrir) fechar(); }}>
       <Dialog.Portal>

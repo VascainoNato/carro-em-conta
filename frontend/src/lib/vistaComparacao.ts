@@ -56,7 +56,7 @@ export function montarComparacao(modelos: ModeloComparado[]): VistaComparacao {
     })),
     avisos: [
       ...(semAno > 0 && semAno < modelos.length ? ["Só alguns modelos têm o ano escolhido. Para uma comparação mais justa, use o mesmo ano em todos."] : []),
-      ...modelos.filter((m) => m.meta.qualidade === "poucos-dados").map((m) => `Há poucos ${nomeUnico(m)} à venda. Use o preço com cuidado.`),
+      ...modelos.filter((m) => m.meta.qualidade === "poucos-dados").map((m) => `Há poucos ${nomeUnico(m)} à venda. Use este preço com cautela.`),
     ],
   };
 }

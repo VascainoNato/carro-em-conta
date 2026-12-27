@@ -9,15 +9,15 @@ import type { Db } from '../types/db.types.ts';
 import { lerDistancias } from './mercado.service.ts';
 import { aosCentimos, avaliarVenda } from './simulacao.service.ts';
 
-const AVISO_POUCOS = 'Há poucos carros parecidos à venda. Use este preço só como orientação.';
+const AVISO_POUCOS = 'Há poucos carros semelhantes à venda. Use este preço só como orientação.';
 const AVISO_DISPERSO = 'Os preços destes carros são muito diferentes entre si. Pode haver versões que não se comparam, por isso veja a lista antes de decidir.';
 const AVISO_ALARGADO = 'Alargámos o ano e os quilómetros para encontrar carros suficientes.';
-const ORDEM_PARECIDOS = ' Os mais parecidos com o seu aparecem primeiro na lista.';
+const ORDEM_PARECIDOS = ' Os mais semelhantes ao seu aparecem primeiro na lista.';
 const AVISO_SEM_VERSAO = 'Há muito poucos carros desta versão à venda. Escolha “Não sei a versão” para comparar com todas.';
 const avisoJuntas = (versao: string, juntas: string[]) => `Há poucos ${versao} à venda. Juntámos ${juntas.length > 1 ? 'as versões mais próximas' : 'a versão mais próxima'}: ${juntas.join(', ')}.`;
-const AVISO_MENOS_KM = 'Todos os carros parecidos têm menos quilómetros do que este. O preço certo pode ser um pouco mais baixo.';
-const AVISO_MAIS_KM = 'Todos os carros parecidos têm mais quilómetros do que este. O preço certo pode ser um pouco mais alto.';
-const AVISO_BARATO = 'É mais barato do que todos os carros parecidos. Confirme o estado, o histórico e os documentos antes de pagar.';
+const AVISO_MENOS_KM = 'Todos os carros semelhantes têm menos quilómetros do que este. O preço certo pode ser um pouco mais baixo.';
+const AVISO_MAIS_KM = 'Todos os carros semelhantes têm mais quilómetros do que este. O preço certo pode ser um pouco mais alto.';
+const AVISO_BARATO = 'É mais barato do que todos os carros semelhantes. Confirme o estado, o histórico e os documentos antes de pagar.';
 
 export const catalogo = async (db: Db): Promise<MarcaCatalogo[]> => agruparCatalogo(await listarCatalogo(db));
 

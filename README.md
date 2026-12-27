@@ -80,6 +80,19 @@ A morada a partir do código postal vem da [GEO API PT](https://geoapi.pt), grat
 
 Em cada pasta: `npm test`, `npm run tipos` e `npm run lint`. No frontend, também `npm run build`.
 
+### No browser
+
+```bash
+cd frontend && npm run test:e2e                      # tudo, em telemóvel e em computador
+npm run test:e2e -- partilha --project=computador    # só um ficheiro, num só tamanho
+```
+
+Precisa do Google Chrome, do Docker ligado (`docker compose up -d --wait`), de `backend/.env.qa` e do banco de QA com carros (`npm run qa:semear`).
+
+O comando compila o site e liga uma API e um site só para os testes, nas portas 3444 e 3101. Usa o banco `carros_qa`, os emails ficam no Mailpit e os ficheiros vão para uma pasta temporária. Recusa outro banco. No fim apaga as contas que criou, que começam todas por `e2e-`. Os servidores de desenvolvimento podem ficar ligados.
+
+Os testes estão em `frontend/e2e`. Quando um falha, a imagem do ecrã fica em `frontend/test-results`.
+
 ## Camadas
 
 - Backend: `routes → services → models`. Só os models têm SQL. Os `hooks` são funções puras que tratam os dados.

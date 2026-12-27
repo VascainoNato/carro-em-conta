@@ -6,8 +6,8 @@ const MAXIMO_EUROS = 5_000_000;
 const numero = (ler: (texto: string) => number | null, mensagem: string) => z.string().transform(ler).pipe(z.number(mensagem));
 const euros = z.number().max(MAXIMO_EUROS, "O valor máximo é 5.000.000 €.");
 
-const ANO = "Escreva o ano com 4 algarismos, por exemplo 2009.";
-const KM = "Escreva os quilómetros, por exemplo 206.000.";
+const ANO = "Indique o ano com 4 dígitos, por exemplo 2009.";
+const KM = "Indique os quilómetros, por exemplo 206.000.";
 
 /** Confere o último algarismo, que se calcula a partir dos outros. Não prova a quem pertence o NIF. */
 export function nifValido(nif: string) {
@@ -19,11 +19,13 @@ export function nifValido(nif: string) {
 export const regras = {
   /** Uma linha de texto, como um nome ou uma rua. */
   texto: (min: number, max: number, mensagem: string) => z.string().trim().min(min, mensagem).max(max, `Use até ${max} caracteres.`),
-  nif: z.string().transform((t) => t.replace(/\D/g, "")).refine(nifValido, "O NIF não está certo. Confirme os 9 algarismos."),
-  codigoPostal: z.string().regex(/^\d{4}-\d{3}$/, "Escreva o código postal completo, por exemplo 1000-001."),
-  codigo: z.string().regex(/^\d{6}$/, "Escreva os 6 algarismos do código."),
+  /** Um texto que pode ficar vazio. */
+  textoOpcional: (max: number) => z.string().trim().max(max, `Use até ${max} caracteres.`),
+  nif: z.string().transform((t) => t.replace(/\D/g, "")).refine(nifValido, "O NIF não é válido. Confirme os 9 dígitos."),
+  codigoPostal: z.string().regex(/^\d{4}-\d{3}$/, "Indique o código postal completo, por exemplo 1000-001."),
+  codigo: z.string().regex(/^\d{6}$/, "Introduza os 6 dígitos do código."),
   obrigatorio: (mensagem: string) => z.string().min(1, mensagem),
-  email: z.string().trim().pipe(z.email("Escreva o email completo, por exemplo nome@exemplo.pt.")),
+  email: z.string().trim().pipe(z.email("Indique o email completo, por exemplo nome@exemplo.pt.")),
   opcional: z.string().transform((t) => t || null),
   ano: numero(lerInteiro, ANO).refine((n) => n >= 1950 && n <= 2039, ANO),
   anoOpcional: z.string().transform(lerInteiro).pipe(z.number().min(1950, ANO).max(2039, ANO).nullable()),
@@ -33,6 +35,8 @@ export const regras = {
   /** Um valor obrigatório que pode ser zero, como o lucro. */
   euros: (mensagem: string) => numero(lerEuros, mensagem).pipe(euros),
   eurosOpcional: z.string().transform(lerEuros).pipe(euros.nullable()),
+  /** Um lucro em percentagem, que pode ter casas decimais. */
+  percentagem: (mensagem: string, maximo: number) => numero(lerEuros, mensagem).pipe(z.number().max(maximo, `A percentagem não pode passar de ${maximo}%.`)),
   desconto: z.string().transform((t) => lerInteiro(t) ?? 0).pipe(z.number().max(50, "O desconto de negociação não pode passar de 50%.")),
 };
 

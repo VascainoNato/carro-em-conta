@@ -45,7 +45,7 @@ export function useCalculadora() {
   const escolhido = useCarroEscolhido();
   /** As últimas contas guardadas, para não repetir o pedido. */
   const guardado = useRef("");
-  const { escolhida, atual, aProcurar, guardar } = useConsultaGuardada("calculadora", { pronto: !consulta.isPending, abrir: (c) => {
+  const { escolhida, atual, numero, recusa, aProcurar, guardar } = useConsultaGuardada("calculadora", { pronto: !consulta.isPending, abrir: (c) => {
     limpar(); setPreenchido(null);
     setEscrito(valoresDe({ entrada: c.entrada, contas: null }, catalogo));
     if (c.contas) reporSimulador(c.contas); else limparSimulador();
@@ -109,7 +109,7 @@ export function useCalculadora() {
   });
 
   return {
-    loja, passo, ir, simulador, mercado, aAbrir, consulta: escolhida, atual, visto: visto !== undefined && visto !== null,
+    loja, passo, ir, simulador, mercado, aAbrir, consulta: escolhida, atual, numero, recusa, visto: visto !== undefined && visto !== null,
     grupos: gruposDoCarro(v, catalogo, erros),
     resumo: montarResumo(v, catalogo),
     pesquisa: { ...pesquisa, mensagem: mensagem ?? preenchido },

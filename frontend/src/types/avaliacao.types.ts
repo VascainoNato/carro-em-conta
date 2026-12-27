@@ -37,6 +37,7 @@ export interface VistaAvaliacao {
   /** Diz em que preço de venda assenta a conta de quem ainda não comprou. */
   nota: string | null;
   contas: VistaResposta["contas"];
+  lucro: string | null;
   graficos: { precos: VistaGrafico | null; anos: VistaGrafico | null; km: VistaGrafico | null };
   carros: CarroParecido[];
   avisos: string[];

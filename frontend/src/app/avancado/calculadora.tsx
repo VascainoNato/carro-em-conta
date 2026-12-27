@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Avisos } from "@/components/Avisos";
 import { Cartao } from "@/components/Cartao";
 import { AbrirConsulta, ConsultaAberta } from "@/components/ConsultaAberta";
+import { ConsultaRecusada } from "@/components/ConsultaRecusada";
 import { EcraPasso } from "@/components/EcraPasso";
 import { FormularioPasso } from "@/components/FormularioPasso";
 import { FormularioSimulacao } from "@/components/FormularioSimulacao";
@@ -26,22 +27,23 @@ import { mudarSimulador } from "@/stores/simulador.store";
 import { Partilhar } from "../partilhar";
 
 const CABECAS = {
-  carro: { titulo: "Para que carro quer fazer as contas?", texto: "Quanto mais certo, melhor a comparação." },
-  contas: { titulo: "As contas do negócio", texto: "Mude os valores à vontade. O resultado atualiza-se sozinho." },
+  carro: { titulo: "Para que carro quer fazer as contas?", texto: "Quanto mais pormenores indicar, melhor será a comparação." },
+  contas: { titulo: "As contas do negócio", texto: "Altere os valores como quiser. O resultado atualiza-se sozinho." },
 };
-const RECEBE = ["O preço do mercado para este carro", "Até quanto pagar, ou por quanto anunciar", "As contas linha a linha, com IVA"];
+const RECEBE = ["O preço de mercado para este carro", "Até quanto pagar, ou por quanto anunciar", "O cálculo detalhado, com IVA"];
 
 export function Calculadora() {
-  const { passo, aAbrir, consulta, atual, visto, partilha, vista: v, ir, recomecar, resumo, pesquisa, simulador: s, mercado: m, ...formulario } = useCalculadora();
+  const { passo, aAbrir, consulta, atual, numero, recusa, visto, partilha, vista: v, ir, recomecar, resumo, pesquisa, simulador: s, mercado: m, ...formulario } = useCalculadora();
   const inicio = useInicio();
+  if (recusa) return <ConsultaRecusada {...recusa} />;
   return (
-    <EcraPasso etapas={etapasCalculadora(passo)} passo={passo} {...CABECAS[passo]} lado={passo === "contas" && partilha && <Partilhar pedido={partilha} consulta={atual} />}>
+    <EcraPasso etapas={etapasCalculadora(passo)} passo={passo} numero={passo === "contas" ? numero : null} {...CABECAS[passo]} lado={passo === "contas" && partilha && <Partilhar pedido={partilha} consulta={atual} />}>
       {passo === "contas" && !aAbrir && <ConsultaAberta consulta={consulta} visto={visto} nota="Pode experimentar outros valores, mas aqui não ficam guardados." />}
       {aAbrir ? <AbrirConsulta /> : passo === "contas" && v ? (
         <div className="flex flex-col gap-6">
           <div className="grid items-start gap-6 lg:grid-cols-2">
             <section aria-label="Os seus valores" className="cartao flex flex-col gap-6">
-              <Seletor nome="perfil" legenda="Faz as contas como" legendaVisivel opcoes={PERFIS} valor={s.perfil} mudar={(perfil) => mudarSimulador({ perfil })} />
+              <Seletor nome="perfil" legenda="Calcular como" legendaVisivel opcoes={PERFIS} valor={s.perfil} mudar={(perfil) => mudarSimulador({ perfil })} />
               <Seletor nome="operacao" legenda="O que vai fazer" legendaVisivel opcoes={OPERACOES} valor={s.operacao} mudar={(operacao) => mudarSimulador({ operacao })} />
               <div>
                 <h2 className="mb-3 text-lg font-semibold">Os seus valores</h2>
@@ -67,7 +69,7 @@ export function Calculadora() {
               <p className="mb-5 text-muted-foreground">Carros deste modelo e deste ano, com qualquer quilometragem.</p>
               <div className="flex flex-col gap-7">
                 <Indicadores itens={m.indicadores} />
-                {m.evolucao && <GraficoLinha titulo="Como tem mudado o preço" linha={m.evolucao} />}
+                {m.evolucao && <GraficoLinha titulo="Evolução do preço" linha={m.evolucao} />}
                 {m.tabela && m.tabela.linhas.length > 0 && (
                   <details className="min-w-0 border-t pt-3">
                     <summary className="foco w-fit cursor-pointer rounded-sm py-2 font-medium text-primary hover:underline">Ver os carros à venda</summary>
@@ -80,7 +82,7 @@ export function Calculadora() {
         </div>
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[2fr_1fr] lg:gap-8">
-          <FormularioPasso {...formulario} botao="Fazer as contas"
+          <FormularioPasso {...formulario} botao="Calcular"
             voltar={<Link href={inicio} className={buttonVariants({ variant: "ghost", className: "h-12 px-4 text-base" })}><ArrowLeft aria-hidden />Voltar</Link>} />
           <div className="flex flex-col gap-6">
             <ResumoPercurso percurso="Calculadora de lucro" linhas={resumo} recebe={RECEBE} />

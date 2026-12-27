@@ -47,8 +47,8 @@ test('guarda o pedido com o resultado calculado no servidor', async () => {
   const { pedir } = await montar();
   const r = await pedir('ana', 'POST', { entrada, mercado: 1, valor: 1, veredicto: { codigo: 'caro', mensagem: 'x' } });
   assert.equal(r.estado, 200);
-  const { id, feitaEm, ...resto } = r.dados; assert.ok(id && feitaEm);
-  assert.deepEqual(resto, { tipo: 'avaliacao', partilhadaEm: null, entrada, contas: null, mercado: 10450, valor: null, veredicto: { codigo: 'bom-preco', mensagem: 'Bom preço' } });
+  const { id, numero, feitaEm, ...resto } = r.dados; assert.ok(id && feitaEm); assert.match(numero, /^TA-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/);
+  assert.deepEqual(resto, { nome: null, tipo: 'avaliacao', partilhadaEm: null, entrada, contas: null, mercado: 10450, valor: null, veredicto: { codigo: 'bom-preco', mensagem: 'Bom preço' } });
   assert.deepEqual((await pedir('ana', 'GET')).dados, [r.dados]);
 });
 test('o lojista guarda também a conta do lucro', async () => {
@@ -65,19 +65,18 @@ test('sem carros parecidos não inventa preço', async () => {
 test('repetir no mesmo dia atualiza a mesma linha e passa-a para cima', async () => {
   const { db, pedir } = await montar();
   const a = await pedir('ana', 'POST', { entrada }), b = await pedir('ana', 'POST', { entrada: { ...entrada, km: 90000 } });
-  await db.query('update anuncio set preco_atual = preco_atual - 2000');
+  await pedir('ana', 'PATCH', { nome: 'Clio do João' }, a.dados.id); await db.query('update anuncio set preco_atual = preco_atual - 2000');
   const c = await pedir('ana', 'POST', { entrada });
-  assert.equal(c.dados.id, a.dados.id); assert.equal(c.dados.mercado, 8450);
+  assert.deepEqual([c.dados.id, c.dados.numero, c.dados.nome], [a.dados.id, a.dados.numero, 'Clio do João']); assert.notEqual(b.dados.numero, a.dados.numero); assert.equal(c.dados.mercado, 8450);
   assert.deepEqual((await pedir('ana', 'GET')).dados.map((x: any) => x.id), [a.dados.id, b.dados.id]);
 });
-test('cada um só vê e apaga as suas', async () => {
+test('cada um só vê e cancela as suas', async () => {
   const { pedir } = await montar();
   const { dados } = await pedir('ana', 'POST', { entrada }); await pedir('rui', 'POST', { entrada });
-  await pedir('rui', 'DELETE', undefined, dados.id); assert.equal((await pedir('ana', 'GET')).dados.length, 1);
+  assert.equal((await pedir('rui', 'DELETE', undefined, dados.id)).estado, 404); assert.equal((await pedir('ana', 'GET')).dados.length, 1);
   assert.equal((await pedir('ana', 'DELETE', undefined, 'abc')).estado, 400);
   await pedir('ana', 'DELETE', undefined, dados.id); assert.equal((await pedir('ana', 'GET')).dados.length, 0);
-  await pedir('ana', 'POST', { entrada }); await pedir('ana', 'DELETE');
-  assert.equal((await pedir('ana', 'GET')).dados.length, 0); assert.equal((await pedir('rui', 'GET')).dados.length, 1);
+  assert.equal((await pedir('ana', 'DELETE')).estado, 404, 'cancela-se uma de cada vez'); assert.equal((await pedir('rui', 'GET')).dados.length, 1);
 });
 test('ficam todas, sem limite de número nem de tempo, e saem com a conta', async () => {
   const { db, pedir } = await montar(), quantas = async () => (await db.query('select count(*)::int n from consulta')).rows[0].n;
@@ -160,7 +159,7 @@ test('cada consulta envia o PDF para o email da conta, e abri-la outra vez não'
 function envios(falhas: object[] = [], existe = true) {
   const enviados: string[] = [];
   const e = criarEnvios({ pausa: 0.05, repetir: [0.02, 0.02], correio: { enviar: async m => { const f = falhas.shift(); if (f) throw f; enviados.push(m.para); } }, relatorios: { criar: async () => existe ? { nome: 'x.pdf', titulo: 't', carro: 'c', dados: Buffer.from('') } : null } });
-  return { enviados, pedir: (id: string, tipo: 'avaliacao' | 'calculadora') => e.pedir({ id, tipo }, { id: 'conta', email: 'ana@exemplo.pt' } as Parameters<typeof e.pedir>[1], 't') };
+  return { enviados, pedir: (id: string, tipo: 'avaliacao' | 'calculadora') => e.pedir({ id, numero: 'TA-7K4M-92QX', tipo }, { id: 'conta', email: 'ana@exemplo.pt' } as Parameters<typeof e.pedir>[1], 't') };
 }
 test('a calculadora espera que a pessoa pare e envia um só PDF', async () => {
   const { enviados, pedir } = envios();
@@ -188,4 +187,46 @@ test('partilhar marca a consulta uma vez, só na própria conta, e repetir não 
   const a = (await pedir('ana', 'POST', undefined, `${id}/partilha`)).dados, b = (await pedir('ana', 'POST', undefined, `${id}/partilha`)).dados;
   assert.ok(a.partilhadaEm); assert.deepEqual(b, a);
   assert.equal((await pedir('ana', 'POST', { entrada })).dados.partilhadaEm, a.partilhadaEm);
+});
+test('renomear: só quem a fez, com limite, e vazio volta ao nome do carro', async () => {
+  const { pedir } = await montar(), { id } = (await pedir('ana', 'POST', { entrada })).dados, dar = async (quem: string, nome: unknown) => pedir(quem, 'PATCH', { nome }, id);
+  assert.equal((await dar('ana', '  Clio do João ')).dados.nome, 'Clio do João'); assert.equal((await pedir('ana', 'GET', undefined, id)).dados.nome, 'Clio do João');
+  assert.equal((await dar('ana', 'x'.repeat(61))).erro.campos[0].campo, 'nome'); assert.equal((await dar('ana', undefined)).estado, 400);
+  assert.equal((await dar('rui', 'Meu')).estado, 404); assert.equal((await dar('ninguem', 'Meu')).estado, 401);
+  assert.equal((await pedir('ana', 'GET')).dados[0].nome, 'Clio do João'); assert.equal((await dar('ana', '  ')).dados.nome, null);
+});
+test('procurar pelo número: com ou sem traços, só quem a pode abrir', async () => {
+  const { pedir } = await montar(), { id, numero } = (await pedir('ana', 'POST', { entrada })).dados, por = (quem: string, n: string) => pedir(quem, 'GET', undefined, `numero/${encodeURIComponent(n)}`);
+  for (const n of [numero, numero.toLowerCase().replaceAll('-', ''), numero.replaceAll('-', ' ')]) assert.equal((await por('ana', n)).dados.id, id);
+  assert.ok(!('visto' in (await por('ana', numero)).dados));
+  const alheia = await por('rui', numero), falsa = await por('rui', 'TA-2222-2222');
+  assert.deepEqual([alheia.estado, alheia.erro.codigo, alheia.erro.mensagem], [falsa.estado, falsa.erro.codigo, falsa.erro.mensagem]); assert.equal(alheia.estado, 404);
+  assert.equal((await por('ana', 'TA-0000-IIII')).estado, 400); assert.equal((await por('ninguem', numero)).estado, 401);
+});
+test('se o número sorteado já existir, tenta outro', async () => {
+  const { db, pedir } = await montar(), a = (await pedir('ana', 'POST', { entrada })).dados;
+  await db.query('create sequence vez'); await db.query(`create or replace function numero_consulta() returns text language sql volatile as $$ select case when nextval('vez') = 1 then '${a.numero}' else 'TA-2222-2222' end $$`);
+  assert.equal((await pedir('rui', 'POST', { entrada })).dados.numero, 'TA-2222-2222');
+});
+test('cancelar: sai da lista e não abre, fica nas canceladas sem preços, e reativar devolve-a igual', async () => {
+  const { db, pedir } = await montar(), a = (await pedir('ana', 'POST', { entrada: { ...entrada, preco: 9876 } })).dados, canceladas = async (quem = 'ana') => (await pedir(quem, 'GET', undefined, '?estado=canceladas')).dados;
+  await pedir('ana', 'DELETE', undefined, a.id); assert.deepEqual((await pedir('ana', 'GET')).dados, []);
+  const { canceladaEm, ...cancelada } = (await canceladas())[0]; assert.ok(canceladaEm);
+  assert.deepEqual(cancelada, { id: a.id, numero: a.numero, nome: null, tipo: 'avaliacao', operacao: 'comprar', carros: [{ marca: 'Renault', modelo: 'clio', ano: 2018 }], feitaEm: a.feitaEm });
+  assert.doesNotMatch(JSON.stringify(await canceladas()), /9876|10450|veredicto/); assert.deepEqual(await canceladas('rui'), []);
+  assert.deepEqual([(await pedir('ana', 'GET', undefined, a.id)).erro.codigo, (await pedir('rui', 'GET', undefined, a.id)).erro.codigo], ['CONSULTA_CANCELADA', 'NAO_ENCONTRADO']);
+  for (const [m, c, onde] of [['PATCH', { nome: 'x' }, ''], ['POST', undefined, '/partilha'], ['GET', undefined, '/acessos']] as const) assert.equal((await pedir('ana', m, c, a.id + onde)).estado, 404, m);
+  assert.equal((await pedir('ana', 'DELETE', undefined, a.id)).estado, 200, 'cancelar novamente não é um erro');
+  assert.equal((await pedir('rui', 'POST', undefined, `${a.id}/reativar`)).estado, 404);
+  const volta = (await pedir('ana', 'POST', undefined, `${a.id}/reativar`)).dados; assert.deepEqual(volta, a); assert.deepEqual(await canceladas(), []);
+  // Sem outra igual pelo meio, repetir continua a ser a mesma consulta.
+  assert.equal((await pedir('ana', 'POST', { entrada: { ...entrada, preco: 9876 } })).dados.numero, a.numero);
+  await pedir('ana', 'DELETE', undefined, a.id); assert.equal((await canceladas()).length, 1); assert.equal((await db.query('select 1 from consulta')).rows.length, 1);
+});
+test('repetir uma consulta cancelada cria outra, com outro número, e as duas podem ficar ativas', async () => {
+  const { pedir } = await montar(), a = (await pedir('ana', 'POST', { entrada })).dados;
+  await pedir('ana', 'DELETE', undefined, a.id); const b = (await pedir('ana', 'POST', { entrada })).dados;
+  assert.notEqual(b.numero, a.numero); assert.equal((await pedir('ana', 'POST', undefined, `${a.id}/reativar`)).estado, 200);
+  assert.equal((await pedir('ana', 'GET')).dados.length, 2); assert.equal((await pedir('ana', 'POST', { entrada })).dados.id, b.id);
+  for (const id of [a.id, b.id]) { await pedir('ana', 'DELETE', undefined, id); assert.equal((await pedir('ana', 'POST', undefined, `${id}/reativar`)).estado, 200); }
 });

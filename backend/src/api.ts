@@ -31,7 +31,7 @@ export function criarApp(db: Db, ambiente: Ambiente = 'real', contas?: Contas) {
   app.use('/api/avaliacoes', avaliacaoRoutes(db));
   app.use('/api/comparacoes', comparacaoRoutes(db));
   app.use('/api/simulacoes', simulacaoRoutes());
-  if (contas) app.use('/api/conta/consultas', consultaRoutes(db, criarEnvios(contas)));
+  if (contas) app.use('/api/conta/consultas', consultaRoutes({ db, ...contas }, criarEnvios(contas)));
   if (contas) app.use('/api/conta/partilhas', partilhaRoutes(db));
   if (contas) app.use('/api/partilhas', linkRoutes(db));
   if (contas) app.use('/api/loja', lojaRoutes({ db, ...contas }));

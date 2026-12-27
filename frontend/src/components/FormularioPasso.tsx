@@ -27,7 +27,7 @@ export function FormularioPasso({ loja, grupos, botao, voltar, aEnviar, erro, an
         {grupos.map((g) => (
           <fieldset key={g.titulo} className="relative min-w-0">
             {g.titulo && <legend className="mb-3 font-heading text-lg font-semibold">{g.titulo}</legend>}
-            {g.retirar && <Button type="button" variant="ghost" aria-label={`Retirar o ${g.titulo}`} className="absolute -top-12 right-0 h-11 px-3 text-base" onClick={g.retirar}><X aria-hidden />Retirar</Button>}
+            {g.retirar && <Button type="button" variant="ghost" aria-label={`Remover o ${g.titulo}`} className="absolute -top-12 right-0 h-11 px-3 text-base" onClick={g.retirar}><X aria-hidden />Remover</Button>}
             <div className="grid items-start gap-x-5 gap-y-4 sm:grid-cols-2">
               <ListaCampos campos={g.campos} />
             </div>

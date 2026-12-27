@@ -19,7 +19,7 @@ export function useLinks() {
   });
   return {
     links: data.map((l) => ({ id: l.id, titulo: l.titulo, detalhe: `Criado a ${formatarData(l.criadaEm.slice(0, 10))}. Funciona até ${formatarData(l.expiraEm.slice(0, 10))}.` })),
-    erro: fim.error ? "Não foi possível desativar o link. Tente outra vez." : error ? "Não foi possível ver os seus links partilhados." : null,
+    erro: fim.error ? "Não foi possível desativar o link. Tente novamente." : error ? "Não foi possível ver os seus links partilhados." : null,
     aDesativar: fim.isPending ? fim.variables : null, desativar: (id: string) => { if (!fim.isPending) fim.mutate(id); },
   };
 }

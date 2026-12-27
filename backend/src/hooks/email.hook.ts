@@ -35,7 +35,7 @@ const matricula = (codigo: string) => `
 </tr>
 </table>`;
 
-const ESTADO = { sim: { texto: 'Bate certo', cor: COR.certo }, nao: { texto: 'Diferente', cor: COR.errado }, nada: { texto: 'Sem comparação', cor: COR.suave } };
+const ESTADO = { sim: { texto: 'Coincide', cor: COR.certo }, nao: { texto: 'Diferente', cor: COR.errado }, nada: { texto: 'Sem comparação', cor: COR.suave } };
 const estado = (c: Comparacao) => ESTADO[c.certo === null ? 'nada' : c.certo ? 'sim' : 'nao'];
 
 const quadro = (linhas: Comparacao[]) => {
@@ -98,13 +98,13 @@ ${p('TabelAuto: quanto custa um carro usado em Portugal.', `padding-top:8px;font
 
 /** Sem nada escrito por quem pediu: o email pode ser de outra pessoa. */
 export const emailCodigo = (codigo: string, registo: boolean): Email => montarEmail({
-  assunto: `${codigo} é o seu código do TabelAuto`,
-  previa: `Escreva-o no site para ${registo ? 'criar a conta' : 'entrar'}. Vale ${CODIGO_MINUTOS} minutos.`,
-  titulo: registo ? 'Falta só o código' : 'A chave da sua garagem',
-  intro: registo ? 'Escreva este código no site para criar a sua conta.' : 'Escreva este código no site para entrar.',
+  assunto: `${codigo} é o seu código de confirmação do TabelAuto`,
+  previa: `Introduza-o no site para ${registo ? 'criar a conta' : 'iniciar sessão'}. É válido durante ${CODIGO_MINUTOS} minutos.`,
+  titulo: registo ? 'Falta só o código' : 'O seu código de confirmação',
+  intro: registo ? 'Introduza este código no site para criar a sua conta.' : 'Introduza este código no site para iniciar sessão.',
   codigo,
-  notas: [`Vale ${CODIGO_MINUTOS} minutos e só pode ser usado uma vez.`, 'Não o partilhe com ninguém. Nunca lho vamos pedir por telefone ou por mensagem.'],
-  motivo: 'Recebeu este email porque alguém pediu um código com este endereço. Se não foi você, pode ignorá-lo.',
+  notas: [`É válido durante ${CODIGO_MINUTOS} minutos e só pode ser usado uma vez.`, 'Não o partilhe com ninguém. Nunca lho pediremos por telefone ou por mensagem.'],
+  motivo: 'Recebeu este email porque alguém pediu um código com este endereço. Se não fez este pedido, ignore este email.',
 });
 
 /** Para quem trata dos pedidos. Traz dados da conta: não pode seguir na resposta. */
@@ -112,14 +112,14 @@ export function emailRecuperacao(p: PedidoRecuperacao, comparacoes: Comparacao[]
   const certas = comparacoes.filter(c => c.certo).length, comparadas = comparacoes.filter(c => c.certo !== null).length;
   return montarEmail({
     assunto: `Recuperar conta: ${p.emailConta}`,
-    previa: existe ? `${certas} de ${comparadas} respostas batem certo.` : 'Não existe conta com este email.',
+    previa: existe ? `${certas} de ${comparadas} respostas coincidem.` : 'Não existe conta com este email.',
     titulo: 'Pedido para recuperar uma conta',
-    intro: existe ? `${certas} de ${comparadas} respostas batem certo com a conta ${p.emailConta}.` : `Não existe nenhuma conta com o email ${p.emailConta}.`,
+    intro: existe ? `${certas} de ${comparadas} respostas coincidem com a conta ${p.emailConta}.` : `Não existe nenhuma conta com o email ${p.emailConta}.`,
     comparacoes,
     citacao: { titulo: `Motivo: ${MOTIVOS[p.motivo]}`, texto: p.mensagem },
     notas: [
       ...(novoTemConta ? [`Atenção: o email novo, ${p.emailNovo}, já tem outra conta. Cada email só pode ter uma.`] : []),
-      `Ao responder, a mensagem vai para ${p.emailNovo}. Apague o texto citado: traz dados da conta, e quem pediu pode não ser o dono.`,
+      `Ao responder, a mensagem vai para ${p.emailNovo}. Elimine o texto citado: traz dados da conta, e quem pediu pode não ser o dono.`,
       'As respostas ajudam, mas não provam quem é a pessoa. Nada foi mudado na conta.',
     ],
     motivo: 'Recebeu este email porque trata dos pedidos de recuperação do TabelAuto.',
@@ -130,18 +130,18 @@ export function emailRecuperacao(p: PedidoRecuperacao, comparacoes: Comparacao[]
 export const emailAvisoRecuperacao = (): Email => montarEmail({
   assunto: 'Pediram para recuperar a sua conta do TabelAuto',
   previa: 'Nada mudou na sua conta.',
-  titulo: 'Alguém pediu a sua conta',
+  titulo: 'Pedido de recuperação da sua conta',
   intro: 'Recebemos um pedido para passar a sua conta do TabelAuto para outro email.',
-  notas: ['Nada mudou na sua conta. O pedido vai ser visto por uma pessoa antes de qualquer decisão.', 'Se foi você, não precisa de fazer nada. A resposta vai para o email novo que indicou.', 'Nunca partilhe os códigos que recebe neste email.'],
+  notas: ['Nada mudou na sua conta. O pedido será analisado por uma pessoa antes de qualquer decisão.', 'Se fez este pedido, não precisa de fazer nada. A resposta vai para o email novo que indicou.', 'Nunca partilhe os códigos que recebe neste email.'],
   motivo: 'Recebeu este email porque este endereço tem uma conta no TabelAuto.',
 });
 
 /** Segue com o PDF da consulta em anexo. Os valores ficam só no PDF. */
-export const emailRelatorio = ({ titulo, carro }: Pick<Relatorio, 'titulo' | 'carro'>): Email => montarEmail({
+export const emailRelatorio = ({ titulo, carro, numero }: Pick<Relatorio, 'titulo' | 'carro'> & { numero: string }): Email => montarEmail({
   assunto: `${titulo}: ${carro}`,
   previa: 'O resultado da sua consulta segue em PDF.',
   titulo: 'O resultado da sua consulta',
-  intro: `${titulo}: ${carro}. Segue em anexo, em PDF.`,
+  intro: `${titulo}: ${carro}. Consulta n.º ${numero}. Segue em anexo, em PDF.`,
   notas: ['Os preços são os do momento da consulta. É uma comparação com carros à venda, não uma recomendação.', 'A consulta também fica guardada no painel da sua conta.'],
   motivo: 'Recebeu este email porque fez uma consulta com a sua conta do TabelAuto.',
 });
@@ -149,10 +149,10 @@ export const emailRelatorio = ({ titulo, carro }: Pick<Relatorio, 'titulo' | 'ca
 /** O nome da loja e o do dono são escritos por pessoas: ficam à vista como tal. Diz logo o que o lojista vai poder ver. */
 export const emailConvite = ({ loja, dono, url }: { loja: string; dono: string; url: string }): Email => montarEmail({
   assunto: `Convite para a loja ${loja} no TabelAuto`,
-  previa: `Enviado por ${dono}. Vale ${CONVITE_DIAS} dias.`,
+  previa: `Enviado por ${dono}. É válido durante ${CONVITE_DIAS} dias.`,
   titulo: 'Convite para uma loja',
   intro: `${dono} enviou-lhe um convite para vender na loja ${loja}. Abra o convite e configure a sua conta: só precisa do nome e da morada.`,
   botao: { texto: 'Aceitar convite', url },
-  notas: [`O convite vale ${CONVITE_DIAS} dias e só serve uma vez. Não reencaminhe este email: quem abrir o link entra em seu nome.`, 'As consultas que fizer com esta conta ficam visíveis para o responsável da loja. As suas conversas a dois no chat não.'],
-  motivo: 'Recebeu este email porque o responsável desta loja escreveu este endereço. Se não conhece a loja, ignore-o: sem aceitar, não se cria nenhuma conta.',
+  notas: [`O convite é válido durante ${CONVITE_DIAS} dias e só pode ser usado uma vez. Não reencaminhe este email: quem abrir o link acede em seu nome.`, 'As consultas que fizer com esta conta ficam visíveis para o responsável da loja. As suas conversas privadas no chat não ficam visíveis.'],
+  motivo: 'Recebeu este email porque o responsável desta loja escreveu este endereço. Se não conhece a loja, ignore este email: só é criada uma conta se aceitar o convite.',
 });

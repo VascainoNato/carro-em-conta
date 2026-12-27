@@ -34,12 +34,12 @@ export function PanoramaMercado() {
           </div>
         )}
         {erro ? (
-          <div role="alert" className="flex flex-col items-start gap-4 p-5 md:p-6"><p>Não foi possível abrir os preços do mercado. {erro}</p><Button variant="outline" className="h-11 px-4 text-base" onClick={repetir}><RotateCw aria-hidden />Tentar outra vez</Button></div>
+          <div role="alert" className="flex flex-col items-start gap-4 p-5 md:p-6"><p>Não foi possível carregar os preços de mercado. {erro}</p><Button variant="outline" className="h-11 px-4 text-base" onClick={repetir}><RotateCw aria-hidden />Tentar novamente</Button></div>
         ) : incompleto ? (
           <p role="status" className="p-5 text-muted-foreground md:p-6">Escolha o modelo para ver os preços.</p>
         ) : !v ? (
           <div role="status" className="p-5 md:p-6">
-            <span className="sr-only">A abrir os preços do mercado…</span>
+            <span className="sr-only">A carregar os preços de mercado…</span>
             <div aria-hidden className="flex flex-col gap-6 motion-safe:animate-pulse"><span className={`h-7 w-48 ${osso}`} /><span className={`h-16 ${osso}`} /><span className={`h-56 ${osso}`} /></div>
           </div>
         ) : (

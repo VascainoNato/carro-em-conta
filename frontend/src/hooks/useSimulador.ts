@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 import { z } from "zod";
 import { lerEuros } from "@/lib/formatar";
+import { campoLucro, comUnidade, regraLucro, unidadeDe } from "@/lib/objetivo";
 import { regras, validar } from "@/lib/regras";
 import { montarResposta } from "@/lib/vistaSimulacao";
 import { simular } from "@/services/simulacao.service";
@@ -26,7 +27,7 @@ const TEXTOS: Record<Cenario, { objetivo: string; preco?: string; precoObrigator
 export function montarCampos(c: Cenario, v: ValoresSimulador): CampoFormulario[] {
   const t = TEXTOS[c];
   return [
-    { id: "objetivo", rotulo: t.objetivo, valor: v.objetivo, mascara: "euros" as const },
+    c.startsWith("lojista") ? campoLucro(v, c === "lojista-vender" ? "vender" : "comprar") : { id: "objetivo", rotulo: t.objetivo, valor: v.objetivo, mascara: "euros" as const },
     { id: "reparacao", rotulo: "Reparações e despesas", valor: v.reparacao, mascara: "euros" as const },
     ...(t.preco ? [{ id: "preco", rotulo: t.preco, valor: v.preco, mascara: "euros" as const }] : []),
     ...(t.desconto ? [{ id: "desconto", rotulo: "Desconto de negociação", valor: v.desconto, mascara: "percentagem" as const }] : []),
@@ -35,15 +36,15 @@ export function montarCampos(c: Cenario, v: ValoresSimulador): CampoFormulario[]
 
 /** Monta o pedido, ou diz o que falta preencher. */
 export function montarEntrada(perfil: Perfil, operacao: Operacao, v: ValoresSimulador, iva: boolean, mediana: number | null): { entrada: EntradaSimulacao } | { falta: string } {
-  const t = TEXTOS[`${perfil}-${operacao}`];
+  const t = TEXTOS[`${perfil}-${operacao}`], em = perfil === "lojista" ? unidadeDe(v, operacao) : "euros";
   const falta = (campo: string) => `Preencha "${campo}" para ver as contas.`;
-  if (!mediana) return { falta: "Não há carros parecidos suficientes. Escreva em \"Usar outro preço do mercado\" o valor que quer usar." };
+  if (!mediana) return { falta: "Não há carros semelhantes suficientes. Indique em \"Usar outro preço de mercado\" o valor que quer usar." };
   const { dados: d, erros } = validar(z.object({
-    objetivo: regras.euros(falta(t.objetivo)), preco: t.preco && t.precoObrigatorio ? regras.preco(falta(t.preco)) : regras.eurosOpcional,
+    objetivo: regraLucro(em, falta(t.objetivo)), preco: t.preco && t.precoObrigatorio ? regras.preco(falta(t.preco)) : regras.eurosOpcional,
     reparacao: regras.eurosOpcional, desconto: regras.desconto,
   }), v);
   if (!d) return { falta: Object.values(erros)[0] };
-  return { entrada: { perfil, operacao, mediana, objetivo: d.objetivo, reparacao: d.reparacao ?? 0, preco: t.preco ? d.preco : null, desconto: d.desconto / 100, iva: perfil === "lojista" && iva } };
+  return { entrada: { perfil, operacao, mediana, objetivo: d.objetivo, ...comUnidade(em), reparacao: d.reparacao ?? 0, preco: t.preco ? d.preco : null, desconto: d.desconto / 100, iva: perfil === "lojista" && iva } };
 }
 
 export function useSimulador(medianaMercado: number | null) {
@@ -72,7 +73,7 @@ export function useSimulador(medianaMercado: number | null) {
     mostrarIva: perfil === "lojista",
     campos: [
       ...montarCampos(cenario, atuais),
-      { id: "mediana", rotulo: "Usar outro preço do mercado (opcional)", valor: s.mediana, mascara: "euros" as const, ajuda: "Só para estas contas." },
+      { id: "mediana", rotulo: "Usar outro preço de mercado (opcional)", valor: s.mediana, mascara: "euros" as const, ajuda: "Só para estas contas." },
     ],
     resposta,
     contas: valida ? { ...pedido.entrada, mediana: propria || null } : null,

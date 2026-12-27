@@ -38,7 +38,7 @@ export async function alterar(db: Db, id: string, m: { nome?: string; morada?: M
 async function fecharLojaDe({ db, avisos, ficheiros }: ContextoContas, { id, loja, tipo }: Conta, confirmado: boolean, fechar: () => Promise<void>) {
   if (!loja || tipo !== 'lojista') return fechar();
   const vendedores = await vendedoresDa(db, loja.id);
-  if (vendedores.length && !confirmado) throw new ErroApi(409, 'LOJA_COM_EQUIPA', 'A loja tem vendedores. Se continuar, a loja e o chat são apagados.');
+  if (vendedores.length && !confirmado) throw new ErroApi(409, 'LOJA_COM_EQUIPA', 'A loja tem vendedores. Se continuar, a loja e o chat são eliminados.');
   await fechar();
   for (const c of [id, ...vendedores]) avisos.fecharConta(c);
   await ficheiros.apagarLoja(loja.id);
@@ -51,7 +51,7 @@ export async function mudarTipo(ctx: ContextoContas, conta: Conta, t: MudancaTip
     return ler(db, id);
   }
   // Quem já tem loja está a mudar os dados dela.
-  if (conta.loja && !pode(conta.tipo, 'loja:editar')) throw new ErroApi(403, 'SEM_PERMISSAO', 'Só o responsável pode mudar os dados da loja.');
+  if (conta.loja && !pode(conta.tipo, 'loja:editar')) throw new ErroApi(403, 'SEM_PERMISSAO', 'Só o responsável pode alterar os dados da loja.');
   await atualizarStand(db, id, t).catch(e => {
     if (e?.code !== '23505') throw e;
     throw new ErroApi(400, 'PEDIDO_INVALIDO', 'Há campos por corrigir.', [{ campo: 'nif', mensagem: 'Já existe uma conta com este NIF.' }]);

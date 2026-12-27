@@ -100,7 +100,7 @@ describe("convite", () => {
     aContas.obterConta.mockResolvedValue(null);
     aLoja.verConvite.mockResolvedValue({ loja: "Auto Silva", convidadoPor: "Rui Costa", email: "novo@exemplo.pt", expiraEm: "" });
     montar(<AceitarConvite />);
-    expect(await screen.findByRole("heading", { name: "Entre na loja Auto Silva" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Junte-se à loja Auto Silva" })).toBeInTheDocument();
     expect(aLoja.verConvite.mock.calls[0][0]).toBe("segredo");
     expect(window.location.hash).toBe("");
     expect(screen.getByText("novo@exemplo.pt")).toBeInTheDocument();
@@ -114,14 +114,14 @@ describe("chat", () => {
     const cliente = montar(<Chat />);
     expect(await screen.findByText("Bom dia", { selector: "p" })).toBeInTheDocument();
     await waitFor(() => expect(aChat.marcarLida).toHaveBeenCalledWith("c1", 1));
-    aChat.enviarMensagem.mockRejectedValueOnce(new ErroHttp("API_INDISPONIVEL", "Não foi possível falar com o servidor.")).mockResolvedValue(m(2, "eu", "<b>Olá</b>"));
+    aChat.enviarMensagem.mockRejectedValueOnce(new ErroHttp("API_INDISPONIVEL", "Não foi possível contactar o servidor.")).mockResolvedValue(m(2, "eu", "<b>Olá</b>"));
     const caixa = screen.getByRole("textbox", { name: "Mensagem" });
     fireEvent.change(caixa, { target: { value: "<b>Olá</b>" } });
     fireEvent.keyDown(caixa, { key: "Enter" });
     expect(caixa).toHaveValue("");
-    fireEvent.click(await screen.findByRole("button", { name: "Tentar de novo" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Tentar novamente" }));
     // O texto nunca é lido como HTML.
-    expect(await screen.findByRole("button", { name: /Apagar a mensagem/ })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Eliminar a mensagem/ })).toBeInTheDocument();
     expect(screen.getByText("<b>Olá</b>", { selector: "p" })).toBeInTheDocument();
     expect(aChat.enviarMensagem.mock.calls.map(([, x]) => x.chave)).toEqual(["chave", "chave"]);
     expect(useChatStore.getState().envios).toEqual([]);
@@ -131,20 +131,28 @@ describe("chat", () => {
     expect(screen.getAllByText("<b>Olá</b>", { selector: "p" })).toHaveLength(1);
     expect(screen.getAllByText("a escrever…").length).toBeGreaterThan(0);
   });
-  test("o particular não entra no chat nem vê a opção de partilhar nele", async () => {
+  test("o particular não entra no chat", async () => {
     aContas.obterConta.mockResolvedValue(PARTICULAR);
-    montar(<><Chat /><EnviarParaChat consulta="x" /></>);
+    montar(<Chat />);
     expect(await screen.findByText("O chat é só para quem faz parte de uma loja.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Chat" })).toBeNull();
     expect(aChat.obterConversas).not.toHaveBeenCalled();
   });
-  test("partilha uma consulta só com o número dela", async () => {
-    aContas.obterConta.mockResolvedValue(VENDEDOR); aChat.enviarConsulta.mockResolvedValue(m(4, "eu", ""));
-    montar(<EnviarParaChat consulta="consulta-1" />);
-    fireEvent.click(await screen.findByRole("button", { name: "Chat" }));
-    await screen.findByRole("option", { name: "Ana Silva" });
+  test("partilha com os colegas que se marcam, um a um, e repete só os que falharam", async () => {
+    const outro = { ...PESSOAS[1], id: "ze", nome: "Zé Lima", suspensa: false };
+    aContas.obterConta.mockResolvedValue(VENDEDOR); aChat.obterPessoas.mockResolvedValue([...PESSOAS, outro]);
+    aChat.abrirDireta.mockImplementation(async (p) => ({ id: `com-${p}` }));
+    aChat.enviarConsulta.mockResolvedValueOnce(m(4, "eu", "")).mockRejectedValueOnce(new ErroHttp("SERVICO_INDISPONIVEL", "Sem PDF.")).mockResolvedValue(m(5, "eu", ""));
+    montar(<EnviarParaChat consulta="consulta-1" comContas={false} />);
+    // Ninguém vem marcado: nada segue para toda a gente por engano.
+    const botao = await screen.findByRole("button", { name: "Enviar" });
+    expect(botao).toBeDisabled(); expect(screen.queryByText("Toda a loja")).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Ana Silva/ })); fireEvent.click(screen.getByRole("checkbox", { name: /Zé Lima/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Enviar a 2 pessoas" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível enviar a Zé Lima.");
+    expect(screen.getByRole("link", { name: "Abrir a conversa" })).toHaveAttribute("href", "/painel/chat?conversa=com-ana");
     fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
-    expect(await screen.findByRole("link", { name: "Abrir a conversa" })).toHaveAttribute("href", "/painel/chat?conversa=c1");
-    expect(aChat.enviarConsulta).toHaveBeenCalledWith("c1", { chave: "chave", consulta: "consulta-1", texto: "" });
+    await waitFor(() => expect(screen.getAllByText("Enviado")).toHaveLength(2));
+    const envio = { chave: "chave", consulta: "consulta-1", texto: "", comContas: false };
+    expect(aChat.enviarConsulta.mock.calls).toEqual([["com-ana", envio], ["com-ze", envio], ["com-ze", envio]]);
   });
 });
