@@ -1,8 +1,8 @@
 import { linhaDaPessoa, linhaDoConvite, montarEquipa } from "./equipa";
 
-const pessoa = (id: string, nome: string, consultas = 0, resto = {}) => linhaDaPessoa({ id, nome, email: `${id}@exemplo.pt`, funcao: "vendedor", suspenso: false, desde: `2026-01-${String(consultas + 1).padStart(2, "0")}T00:00:00Z`, consultas, ...resto });
+const pessoa = (id: string, nome: string, consultas = 0, resto = {}) => linhaDaPessoa({ id, nome, email: `${id}@exemplo.pt`, funcao: "vendedor", suspenso: false, desde: `2026-01-${String(consultas + 1).padStart(2, "0")}T00:00:00Z`, consultas, limiteCompra: null, ...resto });
 const EQUIPA = [
-  linhaDoConvite({ id: "c1", email: "aa@exemplo.pt", enviadoEm: "2026-12-26T10:00:00Z", expiraEm: "2027-01-02T10:00:00Z", expirado: false }, new Date("2026-12-26T12:00:00Z")),
+  linhaDoConvite({ id: "c1", email: "aa@exemplo.pt", funcao: "vendedor", enviadoEm: "2026-12-26T10:00:00Z", expiraEm: "2027-01-02T10:00:00Z", expirado: false }, new Date("2026-12-26T12:00:00Z")),
   pessoa("ze", "Zé Lima", 9), pessoa("rui", "Rui Dono", 2, { funcao: "lojista" }), pessoa("ana", "Ána Silva", 5, { suspenso: true }),
 ];
 const VISTA = { procura: "", filtro: "todos" as const, ordem: null, pagina: 1, porPagina: 10 };

@@ -35,5 +35,5 @@ export function textoPartilha(p: PedidoPartilha): string {
 }
 
 /** "tabelauto-bmw-serie-3-de-2020". Só letras sem acentos, algarismos e hífenes. */
-export const nomeFicheiro = (v: Pick<VistaPartilha, "carro">) =>
-  `tabelauto-${v.carro.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 60).replace(/^-+|-+$/g, "")}`;
+export const nomeFicheiro = (v: Pick<VistaPartilha, "carro">, inicio = "tabelauto") =>
+  `${inicio}-${v.carro.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 60).replace(/^-+|-+$/g, "")}`;

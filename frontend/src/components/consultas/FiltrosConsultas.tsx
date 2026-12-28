@@ -1,6 +1,7 @@
-import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
+import { Search } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 import { useStore } from "zustand";
+import { BarraFiltros } from "@/components/campos/BarraFiltros";
 import { ListaCampos } from "@/components/campos/ListaCampos";
 import { Button } from "@/components/ui/button";
 import { useFiltrosConsultas } from "@/hooks/useFiltrosConsultas";
@@ -18,18 +19,9 @@ export function FiltrosConsultas({ emUso, filtrar, encontradas, aProcurar }: Pro
   useEffect(() => { if (falhas) form.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus(); }, [falhas]);
   return (
     <div className="flex w-full flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" className="h-11 gap-2 bg-card px-4 text-base" aria-expanded={aberto} aria-controls={id} onClick={alternar}>
-          <SlidersHorizontal aria-hidden />Filtros avançados
-          {etiquetas.length > 0 && <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 text-sm font-semibold text-primary-foreground tabular-nums"><span aria-hidden>{etiquetas.length}</span><span className="sr-only">({etiquetas.length} em uso)</span></span>}
-          <ChevronDown aria-hidden className={`transition-transform motion-reduce:transition-none ${aberto ? "rotate-180" : ""}`} />
-        </Button>
-        {etiquetas.map((e) => (
-          <button key={e.id} type="button" onClick={() => remover(e)} aria-label={`Remover o filtro ${e.texto}`}
-            className="foco flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-lg bg-secondary px-3 text-left text-sm font-medium text-secondary-foreground transition-colors hover:bg-primary/15"><span className="wrap-anywhere">{e.texto}</span><X aria-hidden className="size-4 shrink-0" /></button>
-        ))}
+      <BarraFiltros painel={id} aberto={aberto} alternar={alternar} etiquetas={etiquetas} remover={remover}>
         {etiquetas.length > 0 && <p role="status" className="text-muted-foreground">{aProcurar ? "A procurar…" : plural(encontradas, "consulta encontrada", "consultas encontradas")}</p>}
-      </div>
+      </BarraFiltros>
       <div id={id} hidden={!aberto}>
         <FormularioAtual value={loja}>
           <form ref={form} noValidate aria-label="Filtros avançados" className="flex flex-col gap-5 rounded-xl border bg-card p-4 md:p-5" onSubmit={(e) => { e.preventDefault(); loja.getState().avancar(); }}>

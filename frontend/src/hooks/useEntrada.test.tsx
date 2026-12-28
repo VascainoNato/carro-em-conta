@@ -6,6 +6,7 @@ import * as servico from "@/services/conta.service";
 import type { Conta } from "@/types/conta.types";
 import { limparCodigo } from "./useCodigo";
 import { useConta } from "./useConta";
+import { FECHO, useSaida } from "./useSaida";
 import { guardarEmail } from "@/stores/acesso.store";
 import { guardarTentativa, querReenvio } from "@/stores/acesso.store";
 import { TAPAR, usePartida } from "@/stores/partida.store";
@@ -111,10 +112,13 @@ test("com o código certo, o carro sai e só depois muda de página", async () =
 
 test("sair da conta fecha a sessão e volta ao início", async () => {
   api.obterConta.mockResolvedValue(CONTA);
-  const { result, cliente } = montar(useConta);
+  const { result, cliente } = montar(() => ({ ...useConta(), ...useSaida() }));
   await waitFor(() => expect(result.current.conta).toEqual(CONTA));
-  await act(async () => result.current.sair());
-  await waitFor(() => expect(push).toHaveBeenCalledWith("/"));
+  act(() => result.current.terminar());
+  // Primeiro o portão desce; só depois se muda de página.
+  await waitFor(() => expect(result.current.fechada).toBe(true));
+  expect(push).not.toHaveBeenCalled();
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/"), { timeout: 2 * FECHO });
   expect([api.fecharSessao.mock.calls.length, cliente.getQueryData(["conta"])]).toEqual([1, null]);
 });
 

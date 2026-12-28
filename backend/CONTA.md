@@ -34,7 +34,7 @@ As respostas têm o formato habitual: `{ sucesso, dados }` ou `{ sucesso, erro }
 | `GET /api/conta/consultas/resumo` | | `ResumoConsultas`: quantas há de cada tipo e resposta, quantas canceladas e os últimos carros. Com filtros avançados, conta só as que os cumprem |
 | `GET /api/conta/consultas/pesquisa?q=` | | Até 20 consultas ativas com todas as palavras, por carro, nome, número, km ou preço. `meta.total` diz quantas há. Sem `q`, as 5 últimas |
 | `GET /api/conta/consultas/numero/:numero` | | A consulta com este número, com ou sem traços. As mesmas regras de acesso |
-| `GET /api/conta/consultas/:id` | | `Consulta & { visto }`: o resultado inteiro, como se viu nesse dia. `NAO_ENCONTRADO` se não existir ou não a puder ver. Abre para o dono, para o lojista da loja e para quem a recebeu no chat |
+| `GET /api/conta/consultas/:id` | | `Consulta & { visto }`: o resultado inteiro, como se viu nesse dia. `NAO_ENCONTRADO` se não existir ou não a puder ver. Abre para o dono, para o lojista e os gerentes da loja e para quem a recebeu no chat |
 | `POST /api/conta/consultas` | `PedidoConsulta`, conforme o `tipo` (ver abaixo) | `Consulta`. Envia também o PDF para o email da conta |
 | `POST /api/conta/consultas/:id/partilha` | | `Consulta`. Marca que se criou um link; `partilhadaEm` fica com a data da primeira vez |
 | `PATCH /api/conta/consultas/:id` | `{ nome }`, até 60 caracteres. Vazio tira o nome | `Consulta` |
@@ -42,7 +42,7 @@ As respostas têm o formato habitual: `{ sucesso, dados }` ou `{ sucesso, erro }
 | `POST /api/conta/consultas/:id/reativar` | | `Consulta` |
 | `GET /api/conta/consultas/:id/acessos` | | `AcessosConsulta`: responsável, conversas e links |
 | `DELETE /api/conta/consultas/:id/acessos/:conversa` | | `null`. Apaga dessa conversa a mensagem e o PDF |
-| `DELETE /api/conta?fecharLoja=sim` | | `null`. Apaga a conta e não tem volta: pedir confirmação. `fecharLoja` só é preciso numa loja com vendedores |
+| `DELETE /api/conta?fecharLoja=sim` | | `null`. Apaga a conta e não tem volta: pedir confirmação. `fecharLoja` só é preciso numa loja com equipa |
 | `GET /api/conta/partilhas` | | Uma página dos links criados com sessão, que ainda abrem |
 | `DELETE /api/conta/partilhas/:id` | | `null`. O link deixa de abrir |
 
@@ -60,11 +60,11 @@ As respostas têm o formato habitual: `{ sucesso, dados }` ou `{ sucesso, erro }
 interface PedidoCodigo { entradaId: string; expiraEmSegundos: number; reenviarEmSegundos: number }
 interface MoradaEntrada { rua: string; codigoPostal: string; localidade: string; concelho: string } // rua com número, "4050-262", código do concelho
 interface Conta {
-  id: string; email: string; nome: string; tipo: "particular" | "lojista" | "vendedor";
-  loja: { id: string; nome: string } | null; // a do lojista ou do vendedor
+  id: string; email: string; nome: string; tipo: "particular" | "lojista" | "gerente" | "vendedor";
+  loja: { id: string; nome: string } | null; // a do lojista e da equipa dele
   permissoes: string[]; // o que pode fazer: ver "Loja e permissões"
   morada: { rua: string; codigoPostal: string; localidade: string; concelho: { codigo: string; nome: string; distrito: string } };
-  stand: { nome: string; nif: string; verificado: boolean } | null; // null no particular e no vendedor
+  stand: { nome: string; nif: string; verificado: boolean } | null; // só no lojista
   criadaEm: string;
 }
 ```
@@ -142,7 +142,7 @@ Na `calculadora`, a resposta traz `entrada.preco` a null e `entrada.reparacao` a
 | `SEM_SESSAO` | 401 | Levar para `/entrar` |
 | `SEM_PERMISSAO` | 403 | A função da pessoa não permite isto |
 | `ACESSO_SUSPENSO` | 403 | O lojista tirou o acesso. Só aparece depois do código certo |
-| `LOJA_COM_EQUIPA` | 409 | A loja tem vendedores: avisar o que se perde e repetir com `fecharLoja` |
+| `LOJA_COM_EQUIPA` | 409 | A loja tem equipa: avisar o que se perde e repetir com `fecharLoja` |
 | `SERVICO_INDISPONIVEL` | 503 | Falhou a procura do código postal (deixar escrever à mão) ou o envio do pedido de recuperação (deixar repetir). Mostrar a `mensagem` |
 | `DEMASIADOS_PEDIDOS` | 429 | Mostrar a `mensagem`. `tentarEmSegundos` traz o tempo real que falta, para uma contagem |
 
@@ -221,40 +221,99 @@ proximidade: { distrito: string; noDistrito: number; fora: number; semDistrito: 
 
 ## Loja e permissões
 
-O lojista tem uma loja, criada quando passa a profissional, e convida vendedores para ela. Cada pessoa está numa só loja.
+O lojista tem uma loja, criada quando passa a profissional, e convida vendedores e gerentes para ela. Só ele nomeia, convida e suspende gerentes; o gerente convida e suspende vendedores, e nunca mexe noutro gerente nem no dono. Cada pessoa está numa só loja.
 
-| Permissão | Particular | Vendedor | Lojista |
-|---|---|---|---|
-| `consultas:proprias` | Sim | Sim | Sim |
-| `conta:editar` | Sim | Sim | Sim |
-| `conta:tipo` | Sim | Não | Sim |
-| `loja:editar` | Não | Não | Sim |
-| `colaboradores:gerir` | Não | Não | Sim |
-| `consultas:loja` | Não | Não | Sim |
-| `chat:usar` | Não | Sim | Sim |
-| `chat:grupos` | Não | Não | Sim |
+| Permissão | Particular | Vendedor | Gerente | Lojista |
+|---|---|---|---|---|
+| `consultas:proprias` | Sim | Sim | Sim | Sim |
+| `conta:editar` | Sim | Sim | Sim | Sim |
+| `garagem:usar` | Sim | Sim | Sim | Sim |
+| `conta:tipo` | Sim | Não | Não | Sim |
+| `chat:usar` | Não | Sim | Sim | Sim |
+| `processos:usar` | Não | Sim | Sim | Sim |
+| `chat:grupos` | Não | Não | Sim | Sim |
+| `colaboradores:gerir` | Não | Não | Sim | Sim |
+| `consultas:loja` | Não | Não | Sim | Sim |
+| `processos:decidir` | Não | Não | Sim | Sim |
+| `mercado:ver` | Não | Não | Sim | Sim |
+| `stock:gerir` | Não | Não | Sim | Sim |
+| `loja:editar` | Não | Não | Não | Sim |
+| `colaboradores:funcoes` | Não | Não | Não | Sim |
+| `quadro:editar` | Não | Não | Não | Sim |
+
+A garagem e o ficheiro do stock estão em [GARAGEM.md](GARAGEM.md).
 
 A tabela está em `src/config/permissoes.ts`. Para reservar uma rota, juntar `exigirPermissao('...')` depois de `exigirSessao`. A loja vem sempre da sessão (`lojaDe(res)`), nunca do pedido. No site, `pode(conta, '...')` escolhe o que se mostra, mas quem recusa é a API.
 
 | Pedido | Corpo | `dados` |
 |---|---|---|
 | `GET /api/loja/colaboradores` | | `{ colaboradores, convites }` |
-| `POST /api/loja/convites` | `{ email }` | O convite. Repetir reenvia com um link novo, e o anterior deixa de abrir |
+| `PUT /api/loja/colaboradores/:id/funcao` | `{ funcao: "vendedor" \| "gerente" }` | `null`. Só o lojista. A pessoa recebe um aviso no site e por email |
+| `POST /api/loja/convites` | `{ email, funcao? }`. Sem `funcao`, é vendedor | O convite, com `funcao`. Repetir reenvia com um link novo, e o anterior deixa de abrir |
 | `DELETE /api/loja/convites/:id` | | `null` |
 | `PUT /api/loja/colaboradores/:id/acesso` | `{ ativo }` | `null`. `false` suspende |
+| `PUT /api/loja/colaboradores/:id/limite` | `{ limite: number \| null }` | `null`. O limite de compra da pessoa. Avisa, não impede |
 | `GET /api/loja/consultas?colaborador=&pagina=` | | `(Consulta & { autor: { id, nome } })[]`, 20 por página, com `meta: { total, pagina, paginas }` |
-| `POST /api/convites/ver` | `{ token }` | `{ loja, convidadoPor, email, expiraEm }`. Sem sessão |
+| `POST /api/convites/ver` | `{ token }` | `{ loja, convidadoPor, email, funcao, expiraEm }`. Sem sessão |
 | `POST /api/convites/aceitar` | `{ token, nome, morada, aceitaTermos: true }` | `Conta`, com o cookie da sessão. Não pede código: o link só foi para o email convidado |
 
 - **Convite:** só para emails sem conta. Vale 7 dias e serve uma vez. O link é `SITE_URL/convite#token`: o que vem depois do `#` não chega aos registos do servidor. Reenviar só ao fim de um minuto; até 30 por dia e 50 pessoas por loja.
 - **Suspender** fecha logo as sessões e o chat. Os dados ficam, e reativar devolve o acesso. Uma pessoa suspensa que queira apagar a conta tem de o pedir pelo contacto do site.
-- **Consultas:** o lojista vê as feitas dentro da loja. As de antes de a pessoa entrar são privadas, e só quem as fez as pode renomear, partilhar, cancelar ou reativar.
-- **Fechar a loja** (apagar a conta do lojista, ou voltar a particular) apaga o chat, os ficheiros e os convites. Os vendedores passam a particulares e ficam com as suas consultas.
+- **Consultas:** o lojista e os gerentes veem as feitas dentro da loja. As de antes de a pessoa entrar são privadas, e só quem as fez as pode renomear, partilhar, cancelar ou reativar.
+- **Fechar a loja** (apagar a conta do lojista, ou voltar a particular) apaga o chat, os ficheiros e os convites. Os vendedores e gerentes passam a particulares e ficam com as suas consultas.
 
-O chat da loja está em [CHAT.md](CHAT.md).
+O chat da loja está em [CHAT.md](CHAT.md). O quadro, as colunas à medida e o desempenho estão em [PROCESSOS.md](PROCESSOS.md).
+
+## Preferências e stands da zona
+
+Um particular pode dar os seus contactos a stands perto de si, consulta a consulta. **Fechado ao público por omissão:** fora deste computador só funciona com `PARTILHA_STANDS=sim`, e antes disso os textos de `/privacidade` e `/termos` têm de ser validados por um jurista.
+
+| Pedido | Corpo | `dados` |
+|---|---|---|
+| `GET /api/conta/preferencias` | | `{ stands: "perguntar" \| "sempre" \| "nunca" \| null, resumo: boolean \| null }`. `null`: não se aplica a esta conta. `resumo` é o de [MERCADO.md](MERCADO.md) |
+| `PATCH /api/conta/preferencias` | `{ stands?, resumo? }` | O mesmo |
+| `GET /api/conta/consultas/:id/stands` | | `{ preferencia, stands: [{ id, nome, concelho, distanciaKm, enviadoEm }] }`. Lista vazia: o site não mostra nada |
+| `POST /api/conta/consultas/:id/stands` | `{ stands: id[] }`, os escolhidos | O mesmo, já com `enviadoEm` |
+
+- **Quais:** até 3, a 100 km ou menos. Primeiro os do mesmo distrito com um carro semelhante na garagem (modelo, ano ±2, `margemKm`), depois os mais próximos. As regras estão em `src/config/stands.ts`.
+- **O que segue:** nome, email, concelho, carro e se quer comprar ou vender. Nunca os preços, as contas nem a morada.
+- **"Sempre"** envia ao guardar uma compra ou venda. Comparações e calculadora nunca seguem sozinhas. A data da escolha fica em `conta.partilha_stands_em`.
+- A mesma pessoa e o mesmo modelo não repetem para a mesma loja durante 7 dias. No máximo, 15 envios por pessoa e por dia. Os registos (`pedido_stand`) são apagados ao fim de 90 dias.
+- O NIF de uma loja só é validado na forma: ninguém confirma que o stand existe.
+
+## Notificações
+
+O sino do site do site, para todas as contas. Cada uma só vê as suas.
+
+| Pedido | Corpo | `dados` |
+|---|---|---|
+| `GET /api/notificacoes` | | As 20 mais recentes, com `meta: { porLer }` |
+| `PUT /api/notificacoes/lidas` | `{ ate }`, o `id` da mais recente que se viu | `null`. As que chegaram entretanto ficam por ler |
+| `DELETE /api/notificacoes/:id` | | `null`. Só elimina as próprias |
+| `DELETE /api/notificacoes?ate=` | `ate` obrigatório, o `id` da mais recente que se viu | `null`. As que chegaram entretanto ficam |
+
+| `tipo` | Quem recebe | Email |
+|---|---|---|
+| `convite-aceite` | O dono da loja e quem convidou | Não |
+| `funcao` | A pessoa a quem mudaram a função | Sim |
+| `avaliacao-pedida` | O lojista e os gerentes | Só aos gerentes ou, se não houver, ao lojista |
+| `avaliacao-decidida` | Quem fez a consulta | Sim |
+| `processo-mudou` | Quem fez a consulta ou, se foi essa pessoa a mudá-la, o lojista e os gerentes | Não |
+| `mensagem` | Os outros da conversa. Um por conversa, com o total por ler e sem o texto. Sai ao ler | Não |
+| `garagem-valor` | O dono do carro ou, numa loja, quem gere o stock | Sim |
+| `garagem-parado` | Quem gere o stock da loja | Sim |
+| `stock-estado` | Quem gere o stock da loja | Só quando fica concluído |
+| `mercado-aviso` | Quem criou o aviso | Não |
+| `resumo-semanal` | O lojista e os gerentes que o querem | Sim |
+| `pedido-cliente` | O lojista | Sim. Responder ao email escreve ao cliente |
+
+- **Criar um aviso novo:** juntar o assunto em `types/notificacao.types.ts` e em `notificacao_tipo` (`schema.sql`), e gravá-lo dentro de `comAvisos`, na mesma transação do que aconteceu.
+- O email segue pela fila `aviso`, tratada por `npm run fila`. Na fila só fica o `id` do aviso.
+- Quem está ligado ao chat recebe `{ tipo: "notificacao", assunto }`, sem dados, e pede a lista. Os outros veem ao abrir ou voltar à página.
+- São apagados ao fim de 90 dias, com a loja, ou com a conta da pessoa de quem falam.
 
 ## Emails
 
-Todos os emails usam o modelo `montarEmail` em `src/hooks/email.hook.ts`: topo com o stand, título, código opcional numa matrícula, notas e rodapé. Para um email novo, criar uma função como `emailCodigo` e não escrever HTML à parte. As cores são as de `frontend/src/app/globals.css`; se mudarem no site, mudar também lá.
+Todos os emails usam o modelo `montarEmail` em `src/hooks/email.hook.ts`: topo com o stand (ou `topo: 'garagem'` e `'mercado'`), título, código opcional numa matrícula, `ficha` opcional com os dados de um carro, notas e rodapé. Para um email novo, criar uma função como `emailCodigo` e não escrever HTML à parte. As cores são as de `frontend/src/app/globals.css`; se mudarem no site, mudar também lá.
 
 As imagens estão em `src/correio/imagens/` e vão dentro do email. Os `.svg` são os originais; depois de os alterar, é preciso exportar de novo os `.png`.

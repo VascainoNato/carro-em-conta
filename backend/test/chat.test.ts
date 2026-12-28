@@ -159,7 +159,7 @@ test('ficheiros: recusa o que não aceita sem deixar restos, e limpa os que nunc
 });
 test('partilhar uma consulta: segue o resumo e o PDF, e quem a recebe pode abri-la', async () => {
   let falha = false;
-  const m = await equipa({ relatorios: { criar: async () => { if (falha) throw new Error('x'); return { nome: 'clio.pdf', titulo: 't', carro: 'c', dados: PDF }; } } });
+  const m = await equipa({ relatorios: { proposta: async () => null, criar: async () => { if (falha) throw new Error('x'); return { nome: 'clio.pdf', titulo: 't', carro: 'c', dados: PDF }; } } });
   const consulta = (await m.pedir('POST', '/conta/consultas', { entrada }, m.rita.cookie)).json.dados, id = await m.direta(m.rita, m.rui);
   const partilhar = (p: P, q = consulta.id) => m.pedir('POST', `/chat/conversas/${id}/consultas`, { chave: randomUUID(), consulta: q, texto: 'Que achas?' }, p.cookie);
   const abrir = async (p: P) => (await m.pedir('GET', `/conta/consultas/${consulta.id}`, undefined, p.cookie)).estado;
@@ -171,7 +171,7 @@ test('partilhar uma consulta: segue o resumo e o PDF, e quem a recebe pode abri-
   assert.equal((await partilhar(m.rita, outra)).estado, 503); assert.equal((await m.ler(m.rui, id)).json.dados.length, 1);
 });
 test('cancelar uma consulta partilhada: fecha o cartão, o PDF e a consulta a toda a gente, e reativar devolve tudo', async () => {
-  const m = await equipa({ relatorios: { criar: async () => ({ nome: 'clio.pdf', titulo: 't', carro: 'c', dados: PDF }) } }), id = await m.direta(m.rita, m.rui), { json } = await m.pedir('POST', '/conta/consultas', { entrada }, m.rita.cookie), c = json.dados.id;
+  const m = await equipa({ relatorios: { proposta: async () => null, criar: async () => ({ nome: 'clio.pdf', titulo: 't', carro: 'c', dados: PDF }) } }), id = await m.direta(m.rita, m.rui), { json } = await m.pedir('POST', '/conta/consultas', { entrada }, m.rita.cookie), c = json.dados.id;
   const msg = (await m.pedir('POST', `/chat/conversas/${id}/consultas`, { chave: randomUUID(), consulta: c }, m.rita.cookie)).json.dados, rui = ligar(m, m.rui.cookie); assert.equal(await rui.estado, 101);
   const ver = async (p: P) => [(await m.pedir('GET', `/conta/consultas/${c}`, undefined, p.cookie)).estado, (await m.pedir('GET', `/conta/consultas/numero/${json.dados.numero}`, undefined, p.cookie)).estado, (await m.abrir(p, msg.anexo.id)).status];
   const naLoja = async () => { const l = await m.pedir('GET', '/loja/consultas', undefined, m.dono.cookie), e = await m.pedir('GET', '/loja/colaboradores', undefined, m.dono.cookie); return [l.json.meta.total, e.json.dados.colaboradores.find((x: any) => x.id === m.rita.id).consultas]; };
@@ -190,7 +190,7 @@ test('cancelar uma consulta partilhada: fecha o cartão, o PDF e a consulta a to
   await m.pedir('POST', `/conta/consultas/${c}/reativar`, undefined, m.rita.cookie); assert.deepEqual([await ver(m.rui), await ver(m.dono), await naLoja()], [[200, 200, 200], [200, 200, 404], [1, 1]]);
 });
 test('quem pode ver: mostra as pessoas de cada conversa, e retirar fecha a consulta e apaga o PDF', async () => {
-  const m = await equipa({ relatorios: { criar: async () => ({ nome: 'clio.pdf', titulo: 't', carro: 'c', dados: PDF }) } }), dele = await m.direta(m.rita, m.rui), grupo = (await m.pedir('POST', '/chat/conversas/grupo', { nome: 'Vendas', pessoas: [m.rita.id, m.rui.id] }, m.dono.cookie)).json.dados.id;
+  const m = await equipa({ relatorios: { proposta: async () => null, criar: async () => ({ nome: 'clio.pdf', titulo: 't', carro: 'c', dados: PDF }) } }), dele = await m.direta(m.rita, m.rui), grupo = (await m.pedir('POST', '/chat/conversas/grupo', { nome: 'Vendas', pessoas: [m.rita.id, m.rui.id] }, m.dono.cookie)).json.dados.id;
   const c = (await m.pedir('POST', '/conta/consultas', { entrada }, m.rita.cookie)).json.dados.id, enviar = async (conversa: string, comContas: boolean) => (await m.pedir('POST', `/chat/conversas/${conversa}/consultas`, { chave: randomUUID(), consulta: c, comContas }, m.rita.cookie)).json.dados;
   const acessos = async () => (await m.pedir('GET', `/conta/consultas/${c}/acessos`, undefined, m.rita.cookie)).json.dados, abre = async (p: P) => (await m.pedir('GET', `/conta/consultas/${c}`, undefined, p.cookie)).estado;
   assert.deepEqual(await acessos(), { responsavel: 'Auto dono', conversas: [], links: [] });
@@ -205,7 +205,7 @@ test('quem pode ver: mostra as pessoas de cada conversa, e retirar fecha a consu
 });
 test('partilhar sem as contas: o lucro não chega a quem recebe, nem no cartão, nem no PDF, nem ao abrir', async () => {
   const pedidos: (boolean | undefined)[] = [];
-  const m = await equipa({ relatorios: { criar: async (_id, _token, comContas) => { if (comContas !== undefined) pedidos.push(comContas); return { nome: 'clio.pdf', titulo: 't', carro: 'c', dados: PDF }; } } });
+  const m = await equipa({ relatorios: { proposta: async () => null, criar: async (_id, _token, comContas) => { if (comContas !== undefined) pedidos.push(comContas); return { nome: 'clio.pdf', titulo: 't', carro: 'c', dados: PDF }; } } });
   const contas = { operacao: 'comprar', objetivo: 1234, reparacao: 567, preco: 8901, iva: true };
   const consulta = (await m.pedir('POST', '/conta/consultas', { entrada: { ...entrada, preco: null }, contas }, m.rita.cookie)).json.dados.id, id = await m.direta(m.rita, m.rui);
   const partilhar = async (comContas?: boolean) => (await m.pedir('POST', `/chat/conversas/${id}/consultas`, { chave: randomUUID(), consulta, ...(comContas !== undefined && { comContas }) }, m.rita.cookie)).json;
@@ -223,7 +223,7 @@ test('partilhar sem as contas: o lucro não chega a quem recebe, nem no cartão,
   await m.db.query('update consulta set visto = null where id = $1', [consulta]); assert.match((await partilhar(false)).erro.mensagem, /antiga/);
 });
 test('apagar a conta: também quando se partilharam consultas no chat', async () => {
-  const m = await equipa({ relatorios: { criar: async () => ({ nome: 'clio.pdf', titulo: 't', carro: 'c', dados: PDF }) } });
+  const m = await equipa({ relatorios: { proposta: async () => null, criar: async () => ({ nome: 'clio.pdf', titulo: 't', carro: 'c', dados: PDF }) } });
   for (const [de, para] of [[m.dono, m.rita], [m.rita, m.dono]] as const) {
     const consulta = (await m.pedir('POST', '/conta/consultas', { entrada }, de.cookie)).json.dados.id, id = await m.direta(de, para);
     assert.equal((await m.pedir('POST', `/chat/conversas/${id}/consultas`, { chave: randomUUID(), consulta }, de.cookie)).estado, 200);

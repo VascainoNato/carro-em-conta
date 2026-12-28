@@ -4,10 +4,11 @@ import { Info } from "lucide-react";
 import { cn } from "cn";
 import Link from "next/link";
 import { CenaPainel } from "@/components/cenas/CenaPainel";
-import { EcraErro } from "@/components/ecras/EcraErro";
+import { ErroNaPagina } from "@/components/ecras/ErroNaPagina";
 import { FaixaEstrada } from "@/components/cenas/FaixaEstrada";
 import { ConsultasRecentes } from "@/components/consultas/HistoricoConsultas";
 import { IconeComprar, IconeVender } from "@/components/base/IconesFerramenta";
+import { CartaoMercado } from "@/components/mercado/CartaoMercado";
 import { NumerosPainel } from "@/components/painel/NumerosPainel";
 import { PanoramaMercado } from "@/components/painel/PanoramaMercado";
 import { SemSessao } from "@/components/ecras/SemSessao";
@@ -22,7 +23,7 @@ import { perfilDe } from "@/lib/permissoes";
 export function Painel() {
   const { conta, aCarregar, erro, repetir, placa } = useConta();
   const aviso = usePartida((s) => s.aviso);
-  if (!conta && erro) return <EcraErro referencia={referenciaDe(erro)} tentar={repetir} />;
+  if (!conta && erro) return <ErroNaPagina referencia={referenciaDe(erro)} tentar={repetir} />;
   if (!conta) return <SemSessao aCarregar={aCarregar} espera="A carregar o seu painel…" titulo="Inicie sessão para ver o seu painel" />;
   return (
     <>
@@ -37,6 +38,7 @@ export function Painel() {
       <div className="contentor flex flex-col gap-20 pt-6 lg:pt-8">
         {aviso && <p role="status" className="flex items-start gap-3 rounded-xl border border-primary/40 bg-secondary p-4"><Info aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />{aviso}</p>}
         <NumerosPainel />
+        <CartaoMercado />
         <div className="relative">
           <FaixaEstrada veiculos={["mota", "camiao"]} tempo={57} inicio={0.62} />
           <ConsultasRecentes />

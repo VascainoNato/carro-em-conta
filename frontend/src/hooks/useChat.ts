@@ -4,6 +4,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClie
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { montarConversa, montarMensagens, nomeDaConversa, porOrdem, recusaDe, tipoDoFicheiro, tomDe } from "@/lib/chat";
+import { FUNCOES } from "@/lib/equipa";
 import { iniciaisDe, plural } from "@/lib/formatar";
 import { refazerImagem } from "@/lib/imagem";
 import { pode } from "@/lib/permissoes";
@@ -59,7 +60,7 @@ export function useConversas() {
     mudarGrupo: (id: string) => { const c = lista.find((x) => x.id === id); if (c) abrirJanela({ modo: "grupo", id, nome: c.nome ?? "", escolhidas: c.participantes.map((p) => p.id).filter((p) => p !== eu) }); },
     janela: {
       aberta: janela !== null, modo: janela?.modo ?? "pessoas", nova: !janela?.id, fechar: () => setJanela(null), nome: janela?.nome ?? "", ocupada: direta.isPending || grupo.isPending, erro: mensagemDe(direta.error ?? grupo.error),
-      pessoas: equipa.filter((p) => p.id !== eu && (!p.suspensa || janela?.escolhidas.includes(p.id))).map((p) => ({ id: p.id, nome: p.nome, iniciais: iniciaisDe(p.nome), tom: tomDe(p.id), detalhe: p.suspensa ? "Sem acesso" : p.ligada ? "Online" : p.funcao === "lojista" ? "Responsável" : "Vendedor", ligada: p.ligada, escolhida: !!janela?.escolhidas.includes(p.id) })),
+      pessoas: equipa.filter((p) => p.id !== eu && (!p.suspensa || janela?.escolhidas.includes(p.id))).map((p) => ({ id: p.id, nome: p.nome, iniciais: iniciaisDe(p.nome), tom: tomDe(p.id), detalhe: p.suspensa ? "Sem acesso" : p.ligada ? "Online" : FUNCOES[p.funcao], ligada: p.ligada, escolhida: !!janela?.escolhidas.includes(p.id) })),
       escreverNome: (nome: string) => setJanela((j) => j && { ...j, nome }),
       escolher: (id: string) => setJanela((j) => j && { ...j, escolhidas: j.escolhidas.includes(id) ? j.escolhidas.filter((x) => x !== id) : [...j.escolhidas, id] }),
       conversar: (id: string) => direta.mutate(id),
@@ -181,8 +182,8 @@ export function useEnviarConsulta(consulta: string | null, comContas: boolean) {
   const colegas = equipa.filter((p) => p.id !== eu && !p.suspensa), porEnviar = colegas.filter((p) => !feitas[p.id]), escolhidas = porEnviar.filter((p) => marcadas.includes(p.id));
   const enviadas = colegas.filter((p) => feitas[p.id]), falhou = escolhidas.filter((p) => falhas[p.id]);
   return {
-    porGuardar: consulta === null, aCarregar: pessoas.isPending, repetir: pessoas.error && !pessoas.data ? () => { void pessoas.refetch(); } : null, nenhuma: !colegas.length, responsavel: conta?.tipo === "lojista",
-    pessoas: colegas.map((p) => ({ id: p.id, nome: p.nome, iniciais: iniciaisDe(p.nome), tom: tomDe(p.id), ligada: p.ligada, detalhe: p.funcao === "lojista" ? "Responsável" : "Vendedor", escolhida: marcadas.includes(p.id), enviada: !!feitas[p.id], erro: falhas[p.id] ?? null })),
+    porGuardar: consulta === null, aCarregar: pessoas.isPending, repetir: pessoas.error && !pessoas.data ? () => { void pessoas.refetch(); } : null, nenhuma: !colegas.length, veTudo: pode(conta, "consultas:loja"),
+    pessoas: colegas.map((p) => ({ id: p.id, nome: p.nome, iniciais: iniciaisDe(p.nome), tom: tomDe(p.id), ligada: p.ligada, detalhe: FUNCOES[p.funcao], escolhida: marcadas.includes(p.id), enviada: !!feitas[p.id], erro: falhas[p.id] ?? null })),
     todas: porEnviar.length > 0 && escolhidas.length === porEnviar.length, marcarTodas: porEnviar.length > 1 ? () => setMarcadas(escolhidas.length === porEnviar.length ? [] : porEnviar.map((p) => p.id)) : null,
     quantas: escolhidas.length, escolher: (id: string) => setMarcadas((x) => (x.includes(id) ? x.filter((m) => m !== id) : [...x, id])),
     nota, escrever: (t: string) => { setNota(t); chaves.current = {}; },

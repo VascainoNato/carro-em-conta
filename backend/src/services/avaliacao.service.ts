@@ -19,6 +19,7 @@ const AVISO_DISPERSO = 'Os preços destes carros são muito diferentes entre si.
 const avisoAlargado = (e: EntradaAvaliacao) => `Alargámos ${e.ano === null ? 'os quilómetros' : e.km === null ? 'o ano' : 'o ano e os quilómetros'} para encontrar carros suficientes.`;
 const AVISO_INTERVALO_CURTO = 'Há poucos carros à venda dentro do intervalo que indicou. Alargue-o para ter um preço mais fiável.';
 const AVISO_VARIOS_MODELOS = 'Este preço junta modelos diferentes. Escolha um modelo para ter um valor mais exato.';
+const AVISO_SEM_KM = 'Este preço junta carros com qualquer quilometragem. Indique os quilómetros para ter um valor mais exato.';
 const ORDEM_PARECIDOS = ' Os mais semelhantes ao seu aparecem primeiro na lista.';
 const AVISO_SEM_VERSAO = 'Há muito poucos carros desta versão à venda. Escolha “Todas as versões” para comparar com todas.';
 const avisoJuntas = (versao: string, juntas: string[]) => `Há poucos ${versao} à venda. Juntámos ${juntas.length > 1 ? 'as versões mais próximas' : 'a versão mais próxima'}: ${juntas.join(', ')}.`;
@@ -35,7 +36,7 @@ function avaliarPedido(total: number, p: Precos): Pick<AnalisePreco, 'codigo' | 
 
 /** Compara o carro do utilizador com os parecidos que estão à venda. */
 export async function avaliar(db: Db, e: EntradaAvaliacao): Promise<Avaliacao> {
-  const maisAnos = PASSOS_PARECIDOS.at(-1)!.anos, comIntervalo = e.ano === null || e.km === null;
+  const maisAnos = PASSOS_PARECIDOS.at(-1)!.anos, comIntervalo = e.ano === null || temIntervalo(e.kmMin, e.kmMax), semKm = e.km === null && !temIntervalo(e.kmMin, e.kmMax);
   const [anoMin, anoMax] = e.ano === null ? [e.anoMin ?? ANO_MINIMO, e.anoMax ?? ANO_MAXIMO] : [e.ano - maisAnos, e.ano + maisAnos];
   const filtro = { marca: e.marca, modelo: e.modelo, combustivel: e.combustivel, caixa: e.caixa };
   const { modelo, variante } = e.modelo === null ? { modelo: null, variante: null } : separarVersao(e.modelo);
@@ -76,6 +77,7 @@ export async function avaliar(db: Db, e: EntradaAvaliacao): Promise<Avaliacao> {
     avisos: [
       ...(largo ? [largo] : []),
       ...(precos && modelo === null ? [AVISO_VARIOS_MODELOS] : []),
+      ...(precos && semKm ? [AVISO_SEM_KM] : []),
       ...(comIntervalo && valores.length < MINIMO_ANUNCIOS ? [AVISO_INTERVALO_CURTO] : []),
       ...(variante && !precos ? [AVISO_SEM_VERSAO] : []),
       ...(variante && precos && juntas.length ? [avisoJuntas(nomeVersao(modelo!, variante), juntas.map(v => nomeVersao(modelo!, v)))] : []),

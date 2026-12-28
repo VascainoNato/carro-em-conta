@@ -71,7 +71,7 @@ const Cena = ({ tema, cor, carros }: { tema: Tema; cor: CorTema; carros: number 
     : <View style={{ flexDirection: "row", gap: 6, alignItems: "flex-end" }}>{CARROS.slice(0, carros).map((c) => <Carro key={c} cor={c} largura={74} />)}</View>
 );
 
-export function Topo({ titulo, carro, autor, data, numero, tema, cor, carros }: { numero?: string; titulo: string; carro: string; autor: string | null; data: string; tema: Tema; cor: CorTema; carros: number }) {
+export function Topo({ selo, titulo, carro, autor, data, numero, tema, cor, carros }: { /** No lugar do nome do relatório. */ selo?: string; numero?: string; titulo: string; carro: string; autor: string | null; data: string; tema: Tema; cor: CorTema; carros: number }) {
   return (
     <View style={e.topo}>
       <View style={{ paddingHorizontal: M, paddingTop: 26, flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
@@ -84,7 +84,7 @@ export function Topo({ titulo, carro, autor, data, numero, tema, cor, carros }: 
       </View>
       <View style={{ paddingHorizontal: M, paddingTop: 12, flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", gap: 16 }}>
         <View style={{ flex: 1, paddingBottom: 14 }}>
-          <Text style={{ alignSelf: "flex-start", backgroundColor: cor.claro, color: COR.marinho, fontWeight: 600, fontSize: 9, borderRadius: 4, paddingHorizontal: 7, paddingTop: 2.5, paddingBottom: 1.5, marginBottom: 5 }}>{NOMES[tema]}</Text>
+          <Text style={{ alignSelf: "flex-start", backgroundColor: cor.claro, color: COR.marinho, fontWeight: 600, fontSize: 9, borderRadius: 4, paddingHorizontal: 7, paddingTop: 2.5, paddingBottom: 1.5, marginBottom: 5 }}>{selo ?? NOMES[tema]}</Text>
           <Text style={e.h1}>{titulo}</Text>
           <Text style={{ color: COR.claro, fontSize: 12, marginTop: 3 }}>{carro}</Text>
         </View>
@@ -98,9 +98,9 @@ export function Topo({ titulo, carro, autor, data, numero, tema, cor, carros }: 
 }
 
 /** Com "bottom", a biblioteca perde o rodapé quando há textos calculados: a posição conta-se a partir do topo da folha A4. */
-export const Rodape = () => (
+export const Rodape = ({ nota = "O TabelAuto compara preços de anúncios e não faz recomendações. Não são preços de venda. As contas são estimativas e não substituem uma inspeção nem aconselhamento fiscal." }: { nota?: string }) => (
   <View style={e.rodape} fixed>
-    <Text style={[e.letraRodape, { width: 430 }]}>O TabelAuto compara preços de anúncios e não faz recomendações. Não são preços de venda. As contas são estimativas e não substituem uma inspeção nem aconselhamento fiscal.</Text>
+    <Text style={[e.letraRodape, { width: 430 }]}>{nota}</Text>
     <Text style={[e.letraRodape, { width: 80, textAlign: "right" }]} render={({ pageNumber, totalPages }) => `Página ${pageNumber} de ${totalPages}`} />
   </View>
 );

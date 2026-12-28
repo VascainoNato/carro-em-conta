@@ -1,4 +1,4 @@
-import { CENARIOS_DE_VENDA, FOLGA_COMPRA, IVA, VENDA_A_STAND } from '../config/regras.ts';
+import { CENARIOS_DE_VENDA, DESCONTO_PADRAO, FOLGA_COMPRA, IVA, VENDA_A_STAND } from '../config/regras.ts';
 import { avaliarVenda, comFolga } from '../hooks/venda.hook.ts';
 import type { EntradaSimulacao, LinhaConta, Simulacao, Veredicto } from '../types/simulacao.types.ts';
 
@@ -166,5 +166,13 @@ const CENARIOS = {
   lojista: { comprar: lojistaCompra, vender: lojistaVende },
   particular: { comprar: particularCompra, vender: particularVende },
 };
+
+/** O lucro de um negócio feito, com o preço final. Ao vender, conta o que se pagou; ao comprar, o que se espera receber ao preço de mercado do dia da consulta. Null se faltar um deles. */
+export function lucroDoNegocio(n: { operacao: 'comprar' | 'vender'; reparacao: number; iva: boolean; pago: number | null; mediana: number | null }, final: number): number | null {
+  const outro = n.operacao === 'vender' ? n.pago : n.mediana;
+  if (!outro) return null;
+  const e: EntradaSimulacao = { perfil: 'lojista', operacao: n.operacao, mediana: n.mediana ?? 0, objetivo: 0, reparacao: n.reparacao, preco: null, desconto: DESCONTO_PADRAO, iva: n.iva };
+  return Math.round(n.operacao === 'vender' ? lucroLojista(e, outro, final) : lucroLojista(e, final));
+}
 
 export const simular = (e: EntradaSimulacao): Simulacao => CENARIOS[e.perfil][e.operacao](e);

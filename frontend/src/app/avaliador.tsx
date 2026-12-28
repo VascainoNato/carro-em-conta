@@ -9,12 +9,16 @@ import { ConfirmarIntervalo } from "@/components/formularios/ConfirmarIntervalo"
 import { ConsultaRecusada } from "@/components/consultas/ConsultaRecusada";
 import { EcraPasso } from "@/components/ecras/EcraPasso";
 import { FormularioPasso } from "@/components/formularios/FormularioPasso";
+import { GuardarNaGaragem } from "@/components/garagem/GuardarNaGaragem";
+import { PartilharStands } from "@/components/stands/PartilharStands";
+import { PainelProcesso } from "@/components/quadro/PainelProcesso";
 import { ResultadoAvaliacao } from "@/components/resultado/ResultadoAvaliacao";
 import { ResumoPercurso } from "@/components/formularios/ResumoPercurso";
 import { Seletor } from "@/components/campos/Seletor";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useAvaliacao } from "@/hooks/useAvaliacao";
 import { PAINEL, useInicio } from "@/hooks/useConta";
+import { NOMES_FERRAMENTA } from "@/lib/ferramentas";
 import { COMPRAR_SEM_PRECO, montarEtapas, PERCURSOS } from "@/lib/percurso";
 import type { Operacao, Perfil } from "@/types/simulacao.types";
 import { Partilhar } from "./partilhar";
@@ -29,12 +33,12 @@ function Percurso({ operacao, perfil }: Props) {
   const cabecas = {
     carro: { titulo: operacao === "vender" ? "Que carro quer vender?" : "Que carro quer comprar?", texto: "Quanto mais pormenores indicar, melhor será a comparação." },
     valores: textos.valores,
-    resultado: { titulo: "O seu resultado", texto: textos.nome },
+    resultado: { titulo: NOMES_FERRAMENTA[operacao].resultado, texto: textos.nome },
   };
   if (recusa) return <ConsultaRecusada {...recusa} />;
   return (
-    <EcraPasso etapas={montarEtapas(passo, operacao, perfil, comSessao)} passo={passo} numero={passo === "resultado" ? numero : null} {...cabecas[passo]} lado={passo === "resultado" && partilha && <Partilhar pedido={partilha} consulta={atual} />}>
-      {passo === "resultado" && !aAbrir && <ConsultaAberta consulta={consulta} visto={visto} />}
+    <EcraPasso etapas={montarEtapas(passo, operacao, perfil, comSessao)} passo={passo} ferramenta={{ tipo: operacao }} numero={passo === "resultado" ? numero : null} {...cabecas[passo]} lado={passo === "resultado" && partilha && <Partilhar pedido={partilha} consulta={atual} />}>
+      {passo === "resultado" && !aAbrir && <><ConsultaAberta consulta={consulta} visto={visto} /><PainelProcesso key={consulta?.id ?? atual} consulta={consulta?.id ?? atual} /></>}
       {aAbrir ? <AbrirConsulta /> : passo === "resultado" && vista ? (
         <ResultadoAvaliacao vista={vista} notaCarros={visto ? "Estavam à venda no dia da consulta. Podem já não estar disponíveis." : undefined} acoes={
           <>
@@ -55,6 +59,8 @@ function Percurso({ operacao, perfil }: Props) {
           <ResumoPercurso percurso={textos.nome} linhas={resumo} recebe={textos.recebe} />
         </div>
       )}
+      {passo === "resultado" && !aAbrir && vista && <GuardarNaGaragem key={`garagem-${consulta?.id ?? atual}`} consulta={consulta?.id ?? atual} carro={partilha?.tipo === "avaliacao" ? partilha.entrada : null} />}
+      {passo === "resultado" && !aAbrir && vista && <PartilharStands key={`stands-${consulta?.id ?? atual}`} consulta={consulta?.id ?? atual} entrada={partilha?.tipo === "avaliacao" ? partilha.entrada : null} />}
       <ConfirmarIntervalo {...confirmacao} />
     </EcraPasso>
   );

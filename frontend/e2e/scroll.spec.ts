@@ -12,7 +12,7 @@ test("depois de passar pelo chat, os relatórios continuam a deslizar", async ({
   const page = await (await abrirComo(browser, vendedor, { ...contextOptions, viewport })).newPage();
   await page.goto(`/painel/chat?conversa=${conversa}`);
   await page.getByRole("link", { name: "Ver análise" }).click();
-  await expect(page.getByRole("heading", { name: "O seu resultado" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Resultado da (compra|venda)$/ })).toBeVisible();
   await confirmarScroll(page);
 
   const doDono = await (await abrirComo(browser, dono, { ...contextOptions, viewport })).newPage();
@@ -21,6 +21,6 @@ test("depois de passar pelo chat, os relatórios continuam a deslizar", async ({
   // Pelo menu, sem voltar a carregar a página.
   await doDono.evaluate(() => (document.querySelector('a[href="/painel/consultas"]') as HTMLAnchorElement).click());
   await doDono.getByRole("link", { name: /Ver o resultado/ }).first().click();
-  await expect(doDono.getByRole("heading", { name: "O seu resultado" })).toBeVisible();
+  await expect(doDono.getByRole("heading", { name: /^Resultado da (compra|venda)$/ })).toBeVisible();
   await confirmarScroll(doDono);
 });

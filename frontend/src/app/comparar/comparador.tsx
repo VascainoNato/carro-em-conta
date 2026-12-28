@@ -13,12 +13,13 @@ import { ResumoPercurso } from "@/components/formularios/ResumoPercurso";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useComparacao } from "@/hooks/useComparacao";
 import { useInicio } from "@/hooks/useConta";
+import { NOMES_FERRAMENTA } from "@/lib/ferramentas";
 import { etapasComparar } from "@/lib/percurso";
 import { Partilhar } from "../partilhar";
 
 const CABECAS = {
   modelos: { titulo: "Que carros quer comparar?", texto: "Escolha dois ou três modelos e veja o preço de cada um no mercado." },
-  resultado: { titulo: "A sua comparação", texto: "Preços dos carros à venda em Portugal." },
+  resultado: { titulo: NOMES_FERRAMENTA.comparar.resultado, texto: "Preços dos carros à venda em Portugal." },
 };
 const RECEBE = ["Qual é o mais barato, e por quanto", "Quanto muda o preço de um ano para o outro", "Os preços de cada ano, lado a lado"];
 
@@ -27,7 +28,7 @@ export function Comparador() {
   const inicio = useInicio();
   if (recusa) return <ConsultaRecusada {...recusa} />;
   return (
-    <EcraPasso etapas={etapasComparar(passo)} passo={passo} numero={passo === "resultado" ? numero : null} {...CABECAS[passo]} lado={passo === "resultado" && partilha && <Partilhar pedido={partilha} consulta={atual} />}>
+    <EcraPasso etapas={etapasComparar(passo)} passo={passo} ferramenta={{ tipo: "comparar" }} numero={passo === "resultado" ? numero : null} {...CABECAS[passo]} lado={passo === "resultado" && partilha && <Partilhar pedido={partilha} consulta={atual} />}>
       {passo === "resultado" && !aAbrir && <ConsultaAberta consulta={consulta} visto={visto} />}
       {aAbrir ? <AbrirConsulta /> : passo === "resultado" && vista ? (
         <ResultadoComparacao vista={vista} acoes={

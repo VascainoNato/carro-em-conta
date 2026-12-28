@@ -200,18 +200,19 @@ alter table sessao drop column if exists por_codigo;
 alter table conta add column if not exists loja_id uuid references loja on delete set null;
 alter table conta add column if not exists suspensa_em timestamptz;   -- o lojista tirou o acesso; os dados ficam
 alter table conta drop constraint if exists conta_tipo_check;
-alter table conta add constraint conta_tipo_check check (tipo in ('particular', 'lojista', 'vendedor'));
+alter table conta add constraint conta_tipo_check check (tipo in ('particular', 'lojista', 'gerente', 'vendedor'));
 alter table conta drop constraint if exists conta_check;
 alter table conta drop constraint if exists conta_funcao;
 alter table conta add constraint conta_funcao check (case tipo
   when 'lojista' then nome_stand is not null and nif is not null and suspensa_em is null
+  when 'gerente' then loja_id is not null and nome_stand is null and nif is null
   when 'vendedor' then loja_id is not null and nome_stand is null and nif is null
   else loja_id is null and suspensa_em is null end);
 create index if not exists conta_loja on conta (loja_id) where loja_id is not null;
 insert into loja (dono_id) select id from conta where tipo = 'lojista' on conflict (dono_id) do nothing;
 update conta c set loja_id = l.id from loja l where l.dono_id = c.id and c.loja_id is distinct from l.id;
 
-create table if not exists convite (         -- para uma pessoa sem conta entrar numa loja como vendedor
+create table if not exists convite (         -- para uma pessoa sem conta entrar numa loja
   id uuid primary key default gen_random_uuid(),
   loja_id uuid not null references loja on delete cascade,
   email text not null check (email = lower(email)),
@@ -224,6 +225,10 @@ create table if not exists convite (         -- para uma pessoa sem conta entrar
   cancelado_em timestamptz
 );
 create unique index if not exists convite_aberto on convite (loja_id, email) where usado_em is null and cancelado_em is null;
+alter table convite add column if not exists funcao text not null default 'vendedor';
+alter table convite drop constraint if exists convite_funcao;
+alter table convite add constraint convite_funcao check (funcao in ('vendedor', 'gerente'));
+alter table convite add column if not exists convidado_por uuid references conta on delete set null;   -- a null, foi o dono
 
 -- A loja em que a consulta foi feita. A null, é só de quem a fez.
 alter table consulta add column if not exists loja_id uuid references loja on delete set null;
@@ -347,3 +352,194 @@ create table if not exists envio (
   feito_em timestamptz not null default now()
 );
 create index if not exists envio_conta on envio (conta_id, feito_em desc);
+
+-- O que se mostra no sino. Os nomes não ficam cá: leem-se da conta, e um aviso sobre uma pessoa sai com ela. Apagados ao fim de 90 dias.
+create table if not exists notificacao (
+  id bigint generated always as identity primary key,
+  conta_id uuid not null references conta on delete cascade,
+  loja_id uuid references loja on delete cascade,      -- os avisos de uma loja acabam com ela
+  sobre_id uuid references conta on delete cascade,    -- a pessoa de quem se fala
+  tipo text not null,
+  dados jsonb not null default '{}',
+  criada_em timestamptz not null default now(),
+  lida_em timestamptz
+);
+alter table notificacao drop constraint if exists notificacao_tipo;
+alter table notificacao add constraint notificacao_tipo check (tipo in ('convite-aceite', 'funcao', 'avaliacao-pedida', 'avaliacao-decidida', 'alteracoes-aceites', 'garagem-valor', 'garagem-parado', 'stock-estado', 'pedido-cliente', 'mercado-aviso', 'resumo-semanal', 'mensagem', 'processo-mudou'));
+create index if not exists notificacao_conta on notificacao (conta_id, id desc);
+create index if not exists notificacao_sobre on notificacao (sobre_id) where sobre_id is not null;
+create index if not exists notificacao_loja on notificacao (loja_id) where loja_id is not null;
+
+-- O percurso de uma consulta dentro da loja: avaliação do gerente, proposta e negócio. Sem linha, ainda é só uma consulta. O resultado da pesquisa não muda.
+create table if not exists processo (
+  consulta_id uuid primary key references consulta on delete cascade,
+  loja_id uuid not null references loja on delete cascade,
+  estado text not null check (estado in ('avaliacao', 'alteracoes', 'aprovada', 'proposta', 'feito', 'perdido', 'recusada')),
+  contas jsonb,                              -- as corrigidas; a null, valem as da consulta
+  valor numeric check (valor > 0),           -- o máximo a pagar ou o preço a anunciar, depois de corrigido ou aprovado
+  veredicto jsonb,
+  aprovada_em timestamptz,                   -- a null, seguiu sem avaliação do gerente
+  preco_final numeric check (preco_final > 0),
+  motivo text check (motivo in ('preco', 'desistiu', 'outro-lado', 'estado-carro', 'financiamento', 'sem-resposta', 'outro')),
+  versao int not null default 1,             -- sobe a cada mudança: quem decidir sobre uma versão antiga é avisado
+  criado_em timestamptz not null default now(),
+  mudou_em timestamptz not null default now(),
+  check ((estado = 'feito') = (preco_final is not null)),
+  check ((estado = 'perdido') = (motivo is not null))
+);
+create index if not exists processo_loja on processo (loja_id, estado, mudou_em desc);
+create table if not exists processo_evento (
+  id bigint generated always as identity primary key,
+  consulta_id uuid not null references processo on delete cascade,
+  conta_id uuid references conta on delete set null,
+  acao text not null,
+  mensagem text,
+  dados jsonb not null default '{}',         -- os valores antes e depois, o preço final ou o motivo
+  criado_em timestamptz not null default now()
+);
+create index if not exists processo_evento_consulta on processo_evento (consulta_id, id);
+-- Até quanto a pessoa compra sem se sugerir uma avaliação. Avisa, não impede. A null, não há limite.
+alter table conta add column if not exists limite_compra numeric check (limite_compra > 0);
+
+-- As colunas do quadro, como a loja as quer. Sem linhas, valem as seis de origem. Uma de origem que sai fica guardada, para poder voltar.
+create table if not exists quadro_coluna (
+  id uuid primary key default gen_random_uuid(),
+  loja_id uuid not null references loja on delete cascade,
+  chave text check (chave in ('consultas', 'avaliacao', 'alteracoes', 'aprovadas', 'proposta', 'concluidas')),  -- a null, foi criada pela loja
+  nome text not null check (length(nome) between 1 and 30),
+  ordem int not null,
+  ativa boolean not null default true,
+  unique (loja_id, chave)
+);
+alter table loja add column if not exists quadro_versao int not null default 0;  -- sobe a cada mudança das colunas
+alter table processo add column if not exists coluna_id uuid references quadro_coluna;
+create index if not exists processo_coluna on processo (coluna_id) where coluna_id is not null;
+alter table processo drop constraint if exists processo_estado_check;
+alter table processo add constraint processo_estado_check check (estado in ('consulta', 'propria', 'avaliacao', 'alteracoes', 'aprovada', 'proposta', 'feito', 'perdido', 'recusada'));
+alter table processo drop constraint if exists processo_coluna_propria;
+alter table processo add constraint processo_coluna_propria check ((estado = 'propria') = (coluna_id is not null));
+
+-- O preço a apresentar ao cliente. "valor" é o extremo de cima do que foi aprovado; "minimo", o de baixo.
+alter table processo add column if not exists posicao jsonb;    -- o que quem fez a consulta quer apresentar: { de, ate }
+alter table processo add column if not exists pedido jsonb;     -- os pontos que o gerente pediu para alterar, enquanto esperam resposta
+alter table processo add column if not exists minimo numeric;
+alter table processo drop constraint if exists processo_minimo;
+alter table processo add constraint processo_minimo check (minimo is null or (minimo > 0 and valor is not null and minimo < valor));
+
+-- As propostas que uma loja envia a um cliente. Ficam no banco, e não em ficheiros, para o link abrir em qualquer servidor. O preço máximo, o lucro e o número da consulta nunca saem daqui.
+create table if not exists proposta (
+  id uuid primary key default gen_random_uuid(),
+  consulta_id uuid not null references consulta on delete cascade,
+  codigo text not null unique,               -- longo e ao acaso: quem o tem abre a proposta. Fica à vista porque o link se volta a copiar e segue por email
+  operacao text not null check (operacao in ('comprar', 'vender')),   -- do lado da loja
+  carro jsonb not null,                      -- o que o cliente vê do carro, tal como estava nesse dia
+  preco numeric not null check (preco > 0),
+  cliente text not null,
+  cliente_email text,                        -- apagado 90 dias depois do fim da validade
+  mensagem text,
+  valida_ate date not null,
+  criada_em timestamptz not null default now(),
+  enviada_em timestamptz,                    -- quando seguiu por email
+  desativada_em timestamptz
+);
+create index if not exists proposta_consulta on proposta (consulta_id, criada_em desc);
+
+-- Minha Garagem: os carros de uma pessoa ou de uma loja, para seguir quanto valem. Ou é de uma, ou é da outra. Sem matrículas nem fotografias.
+create table if not exists viatura (
+  id uuid primary key default gen_random_uuid(),
+  conta_id uuid references conta on delete cascade,
+  loja_id uuid references loja on delete cascade,
+  consulta_id uuid references consulta on delete set null,   -- de onde veio, se veio de uma consulta
+  referencia text,                           -- a do stand, para carregar o ficheiro outra vez sem repetir carros
+  nome text check (length(nome) between 1 and 60),
+  marca text not null, modelo text not null, ano int not null, km int, combustivel text, caixa text,
+  aviso text check (aviso in ('semanal', 'mensal', 'trimestral')),   -- de quanto em quanto tempo se diz o valor; a null, nunca
+  proximo_aviso date,
+  avisado numeric,                           -- o valor que se disse no último aviso, para dizer quanto mudou
+  criada_em timestamptz not null default now(),
+  -- Só da loja:
+  entrada_em date,
+  preco_compra numeric check (preco_compra > 0),
+  despesas numeric check (despesas >= 0),    -- a null, o stand não sabe: não entram nas contas
+  objetivo numeric check (objetivo >= 0),    -- o lucro pretendido
+  objetivo_em text not null default 'euros' check (objetivo_em in ('euros', 'percentagem', 'percentagem-venda')),
+  iva boolean not null default true,
+  custo_dia numeric check (custo_dia >= 0),
+  anunciado numeric check (anunciado > 0),   -- a quanto o stand o anuncia hoje
+  marco int not null default 0,              -- o último dos 30, 60 e 90 dias que já se avisou
+  constraint viatura_dono check ((conta_id is null) <> (loja_id is null)),
+  constraint viatura_loja check (loja_id is null or entrada_em is not null)
+);
+-- Antes, o que não se sabia ficava a zero.
+alter table viatura alter column despesas drop not null, alter column despesas drop default, alter column custo_dia drop not null, alter column custo_dia drop default;
+-- Quem não sabe o ano certo indica um intervalo, com um lado ou com os dois.
+alter table viatura alter column ano drop not null, add column if not exists ano_min int, add column if not exists ano_max int;
+alter table viatura drop constraint if exists viatura_ano;
+alter table viatura add constraint viatura_ano check ((ano is null) = (coalesce(ano_min, ano_max) is not null) and (ano_min is null or ano_max is null or ano_min <= ano_max));
+create index if not exists viatura_conta on viatura (conta_id) where conta_id is not null;
+create index if not exists viatura_da_loja on viatura (loja_id) where loja_id is not null;
+create unique index if not exists viatura_referencia on viatura (loja_id, referencia) where referencia is not null;
+create unique index if not exists viatura_consulta on viatura (consulta_id, coalesce(loja_id, conta_id)) where consulta_id is not null;
+-- O preço de mercado de cada carro, dia a dia. A null: nesse dia não havia carros suficientes para dar um preço.
+create table if not exists viatura_valor (
+  viatura_id uuid not null references viatura on delete cascade,
+  dia date not null,
+  mercado numeric check (mercado > 0),
+  anuncios int not null,
+  primary key (viatura_id, dia)
+);
+
+-- Os ficheiros com o stock que uma loja envia. O ficheiro segue por email para quem o trata e nunca fica aqui.
+create table if not exists stock_envio (
+  id uuid primary key default gen_random_uuid(),
+  loja_id uuid not null references loja on delete cascade,
+  conta_id uuid references conta on delete set null,
+  nome text not null,
+  tamanho int not null,
+  estado text not null default 'recebido' check (estado in ('recebido', 'tratamento', 'concluido')),
+  criado_em timestamptz not null default now(),
+  mudou_em timestamptz not null default now()
+);
+create index if not exists stock_envio_loja on stock_envio (loja_id, criado_em desc);
+
+-- Partilhar com stands da zona. É a pessoa que decide: consulta a consulta, sempre ou nunca.
+alter table conta add column if not exists partilha_stands text not null default 'perguntar';
+alter table conta add column if not exists partilha_stands_em timestamptz;   -- quando escolheu
+alter table conta drop constraint if exists conta_partilha_stands;
+alter table conta add constraint conta_partilha_stands check (partilha_stands in ('perguntar', 'sempre', 'nunca'));
+create table if not exists pedido_stand (     -- a que loja seguiu o contacto de um particular. O que seguiu está no aviso da loja, não aqui
+  id uuid primary key default gen_random_uuid(),
+  conta_id uuid not null references conta on delete cascade,
+  loja_id uuid not null references loja on delete cascade,
+  consulta_id uuid references consulta on delete set null,
+  marca text not null, modelo text not null,
+  sozinho boolean not null default false,    -- seguiu porque a pessoa escolheu "sempre"
+  criado_em timestamptz not null default now()
+);
+create index if not exists pedido_stand_conta on pedido_stand (conta_id, criado_em desc);
+create index if not exists pedido_stand_loja on pedido_stand (loja_id);
+
+-- Mercado da zona: as contas por modelo em cada distrito, no Continente e em Portugal inteiro, refeitas no fim de cada recolha.
+create table if not exists mercado_zona (
+  zona text not null, marca text not null, modelo text not null,
+  dias int not null,                         -- a janela: 30 ou 90
+  anuncios int not null, mediana int,        -- à venda hoje
+  antes int,                                 -- o preço mediano no início da janela
+  saidas int not null, dias_sair int,        -- saíram do mercado durante a janela. Não quer dizer vendidos
+  parado int,                                -- há quantos dias, pelo menos, está à venda metade deles
+  primary key (zona, dias, marca, modelo)
+);
+-- Avisar quando aparecem anúncios de um modelo numa zona. No máximo um por dia.
+create table if not exists mercado_aviso (
+  id uuid primary key default gen_random_uuid(),
+  conta_id uuid not null references conta on delete cascade,
+  zona text not null, marca text not null, modelo text,
+  ano_min int, ano_max int, km_max int, preco_max int, combustivel text, caixa text,
+  ultimo_anuncio bigint not null default 0,  -- os anúncios até este já se viram
+  avisado_em date,
+  criado_em timestamptz not null default now()
+);
+create index if not exists mercado_aviso_conta on mercado_aviso (conta_id);
+-- O resumo de segunda-feira, para quem gere uma loja.
+alter table conta add column if not exists resumo_semanal boolean not null default true;
+alter table conta add column if not exists resumo_em date;

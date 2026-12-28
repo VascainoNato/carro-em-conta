@@ -13,8 +13,21 @@ export const CORES_FERRAMENTA: Record<TipoConsulta, { destaque: string; texto: s
   calculadora: { destaque: "#b06ae8", texto: "#7a34b0", fundo: "#f3e8fd" },
 };
 
+/** As outras páginas do menu. Nenhuma repete a cor de uma ferramenta. O vermelho de sair é só da porta: o texto ao lado fica na cor normal, para não parecer um erro. */
+export const CORES_PAGINA = {
+  painel: { destaque: "#ffc933", texto: "#0f2747", fundo: "#e8eef7" },
+  consultas: { destaque: "#1e9bd1", texto: "#075f87", fundo: "#e0f2fa" },
+  quadro: { destaque: "#f0812b", texto: "#94400a", fundo: "#fdeadb" },
+  garagem: { destaque: "#b5764a", texto: "#7a4520", fundo: "#f6e9df" },
+  mercado: { destaque: "#93a31f", texto: "#56600f", fundo: "#f2f5d8" },
+  equipa: { destaque: "#e0569b", texto: "#a3246a", fundo: "#fce7f1" },
+  chat: { destaque: "#7b8cf0", texto: "#4350b8", fundo: "#e9ebfd" },
+  conta: { destaque: "#6f9bd8", texto: "#1f4068", fundo: "#e8eef7" },
+  sair: { destaque: "#e5484d", texto: "#a81e24", fundo: "#fdebec" },
+};
+const variaveis = (c: { destaque: string; texto: string; fundo: string }) =>
+  ({ "--f-destaque": c.destaque, "--f-texto": c.texto, "--f-fundo": c.fundo, "--f-forca": 0.45 }) as CSSProperties;
 /** As cores de uma ferramenta em variáveis de CSS, para quem está dentro: text-(--f-texto), bg-(--f-fundo)… */
-export function estiloFerramenta(tipo: TipoConsulta): CSSProperties {
-  const c = CORES_FERRAMENTA[tipo];
-  return { "--f-destaque": c.destaque, "--f-texto": c.texto, "--f-fundo": c.fundo, "--f-forca": 0.45 } as CSSProperties;
-}
+export const estiloFerramenta = (tipo: TipoConsulta) => variaveis(CORES_FERRAMENTA[tipo]);
+/** Para dar a um ícone do menu. */
+export const estiloPagina = (pagina: keyof typeof CORES_PAGINA): CSSProperties => ({ ...variaveis(CORES_PAGINA[pagina]), color: "var(--f-texto)" });

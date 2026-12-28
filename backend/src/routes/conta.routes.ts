@@ -4,9 +4,10 @@ import { limitarIp } from '../middlewares/limitarIp.ts';
 import { responder } from '../middlewares/resposta.ts';
 import { contaDe, exigirPermissao, exigirSessao, lerToken, porCookie, semCache, tirarCookie } from '../middlewares/sessao.ts';
 import { validar } from '../middlewares/validar.ts';
-import { alterarContaSchema, apagarContaSchema, codigoPostalSchema, codigoSchema, contaSchema, disponibilidadeSchema, recuperacaoSchema, sessaoSchema, tipoSchema } from '../schemas/conta.schema.ts';
+import { alterarContaSchema, apagarContaSchema, codigoPostalSchema, codigoSchema, contaSchema, disponibilidadeSchema, preferenciasSchema, recuperacaoSchema, sessaoSchema, tipoSchema } from '../schemas/conta.schema.ts';
 import { alterar, apagar, concelhos, disponibilidade, mudarTipo, registar } from '../services/conta.service.ts';
 import { pedirRecuperacao } from '../services/recuperacao.service.ts';
+import { mudarPreferencias, verPreferencias } from '../services/preferencias.service.ts';
 import { entrar, pedirCodigo, sair } from '../services/sessao.service.ts';
 import { procurarCodigoPostal } from '../services/morada.service.ts';
 import type { ContextoContas } from '../types/sessao.types.ts';
@@ -40,6 +41,8 @@ export function contaRoutes(ctx: ContextoContas) {
     })
     .get('/conta', comSessao, (_req, res) => responder(res, contaDe(res)))
     .patch('/conta', comSessao, exigirPermissao('conta:editar'), async (req, res) => responder(res, await alterar(db, contaDe(res).id, validar(alterarContaSchema, req, 'body'))))
+    .get('/conta/preferencias', comSessao, async (_req, res) => responder(res, await verPreferencias(ctx, contaDe(res))))
+    .patch('/conta/preferencias', comSessao, exigirPermissao('conta:editar'), async (req, res) => responder(res, await mudarPreferencias(ctx, contaDe(res), validar(preferenciasSchema, req, 'body'))))
     .put('/conta/tipo', comSessao, exigirPermissao('conta:tipo'), async (req, res) => responder(res, await mudarTipo(ctx, contaDe(res), validar(tipoSchema, req, 'body'))))
     .delete('/conta', comSessao, async (req, res) => {
       await apagar(ctx, contaDe(res), validar(apagarContaSchema, req, 'query').fecharLoja === 'sim');

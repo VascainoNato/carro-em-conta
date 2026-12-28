@@ -54,9 +54,9 @@ test("quem não foi escolhido vê o aviso, e cancelar fecha a consulta a todos a
   await semScrollHorizontal(pAna);
 
   const abrem = async () => {
-    await Promise.all([pBruno, pDono].map(async (p) => { await p.goto(endereco(consulta.id)); await expect(p.getByRole("heading", { name: "O seu resultado" })).toBeVisible(); }));
+    await Promise.all([pBruno, pDono].map(async (p) => { await p.goto(endereco(consulta.id)); await expect(p.getByRole("heading", { name: /^Resultado da (compra|venda)$/ })).toBeVisible(); }));
     await visitante.goto(link);
-    await expect(visitante.getByRole("heading", { name: "O preço deste carro" })).toBeVisible();
+    await expect(visitante.getByText("O preço deste carro", { exact: true })).toBeVisible();
   };
   await abrem();
 
@@ -77,7 +77,7 @@ test("quem não foi escolhido vê o aviso, e cancelar fecha a consulta a todos a
   await pBruno.getByRole("link", { name: "Voltar ao painel" }).click();
   await expect(pBruno).toHaveURL(/\/painel$/);
   await visitante.goto(link);
-  await expect(visitante.getByRole("heading", { name: "O preço deste carro" })).toHaveCount(0);
+  await expect(visitante.getByText("O preço deste carro", { exact: true })).toHaveCount(0);
   await pAna.goto(endereco(consulta.id));
   await expect(pAna.getByRole("heading", { name: "Esta consulta está cancelada" })).toBeVisible();
   await expect(pAna.getByRole("main")).not.toContainText("€");

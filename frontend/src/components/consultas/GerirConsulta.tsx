@@ -2,6 +2,7 @@ import { Link2, Link2Off, UserPlus, Users, UserX } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Campo } from "@/components/campos/Campo";
 import { EnviarParaChat } from "@/components/partilha/EnviarParaChat";
+import { BotoesJanela } from "@/components/base/BotoesJanela";
 import { Janela } from "@/components/base/Janela";
 import { Paginacao } from "@/components/base/Paginacao";
 import { Seletor } from "@/components/campos/Seletor";
@@ -22,10 +23,10 @@ function Renomear({ consulta, fechar }: Props) {
       <Campo id="nome-consulta" rotulo="Nome" erro={erro} ajuda={`Até ${NOME_MAXIMO} caracteres. Se ficar vazio, volta a ser “${carro}”.`}>
         <Input id="nome-consulta" autoComplete="off" className="h-12 text-base" value={nome} placeholder={carro} aria-invalid={!!erro} aria-describedby="nome-consulta-nota" onChange={(e) => escrever(e.target.value)} disabled={aGravar} />
       </Campo>
-      <div className="flex flex-wrap gap-3">
+      <BotoesJanela>
+        <Button variant="discreto" className={BOTAO} onClick={fechar}>Voltar</Button>
         <Button type="submit" className={BOTAO} disabled={aGravar}>{aGravar ? "A guardar…" : "Guardar"}</Button>
-        <Button variant="outline" className={BOTAO} onClick={fechar}>Voltar</Button>
-      </div>
+      </BotoesJanela>
     </form>
   );
 }
@@ -44,10 +45,10 @@ function Acesso({ icone, nome, detalhe, selo, aConfirmar, aTirar, ocupado, acao,
       {aConfirmar && (
         <div className="mt-3 flex flex-col gap-3 rounded-lg bg-muted p-3">
           <p>{aviso}</p>
-          <div className="flex flex-wrap gap-2">
-            <Button autoFocus variant="destructive" className="h-11 px-4 text-base" onClick={tirar} disabled={ocupado}>{aTirar ? "A remover…" : "Remover acesso"}</Button>
-            <Button variant="outline" className="h-11 px-4 text-base" onClick={desistir} disabled={ocupado}>Manter</Button>
-          </div>
+          <BotoesJanela>
+            <Button variant="discreto" className="h-11 px-4 text-base" onClick={desistir} disabled={ocupado}>Manter</Button>
+            <Button autoFocus variant="perigo" className="h-11 px-4 text-base" onClick={tirar} disabled={ocupado}>{aTirar ? "A remover…" : "Remover acesso"}</Button>
+          </BotoesJanela>
         </div>
       )}
     </li>
@@ -64,8 +65,8 @@ function Acessos({ consulta }: Pick<Props, "consulta">) {
   const ninguem = !a.conversas.length && !a.links.length;
   return (
     <div className="flex flex-col gap-6">
-      {ninguem && <p>{a.responsavel ? "Ainda não a partilhou. O responsável da loja vê sempre todas as consultas." : "Ainda não a partilhou com ninguém."}</p>}
-      {!ninguem && a.responsavel && <p className="text-muted-foreground">O responsável da loja vê sempre todas as consultas.</p>}
+      {ninguem && <p>{a.responsavel ? "Ainda não a partilhou. O responsável e os gerentes da loja veem sempre todas as consultas." : "Ainda não a partilhou com ninguém."}</p>}
+      {!ninguem && a.responsavel && <p className="text-muted-foreground">O responsável e os gerentes da loja veem sempre todas as consultas.</p>}
       {a.erroTirar && <p role="alert" className="text-destructive">{a.erroTirar}</p>}
       {a.conversas.length > 0 && (
         <section aria-labelledby="acessos-pessoas">
@@ -102,10 +103,10 @@ function Cancelar({ consulta, fechar }: Props) {
     <div className="flex flex-col gap-5">
       {perdem && <p className="wrap-anywhere">{perdem}</p>}
       {erro && <p role="alert" className="text-destructive">{erro}</p>}
-      <div className="flex flex-wrap gap-3">
-        <Button variant="destructive" className={BOTAO} onClick={confirmar} disabled={aCancelar}>{aCancelar ? "A cancelar…" : "Cancelar consulta"}</Button>
-        <Button variant="outline" className={BOTAO} onClick={fechar} disabled={aCancelar}>Voltar</Button>
-      </div>
+      <BotoesJanela>
+        <Button variant="discreto" className={BOTAO} onClick={fechar} disabled={aCancelar}>Voltar</Button>
+        <Button variant="perigo" className={BOTAO} onClick={confirmar} disabled={aCancelar}>{aCancelar ? "A cancelar…" : "Cancelar consulta"}</Button>
+      </BotoesJanela>
     </div>
   );
 }

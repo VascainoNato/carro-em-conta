@@ -13,6 +13,9 @@ import { FormularioSimulacao } from "@/components/formularios/FormularioSimulaca
 import { GraficoBarras } from "@/components/graficos/GraficoBarras";
 import { GraficoLinha } from "@/components/graficos/GraficoLinha";
 import { Indicadores } from "@/components/resultado/Indicadores";
+import { GuardarNaGaragem } from "@/components/garagem/GuardarNaGaragem";
+import { PartilharStands } from "@/components/stands/PartilharStands";
+import { PainelProcesso } from "@/components/quadro/PainelProcesso";
 import { ListaPrecos } from "@/components/resultado/ListaPrecos";
 import { PesquisaRapida } from "@/components/formularios/PesquisaRapida";
 import { Resposta } from "@/components/resultado/Resposta";
@@ -25,13 +28,14 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { useCalculadora } from "@/hooks/useCalculadora";
 import { useInicio } from "@/hooks/useConta";
 import { OPERACOES, PERFIS } from "@/hooks/useSimulador";
+import { NOMES_FERRAMENTA } from "@/lib/ferramentas";
 import { etapasCalculadora } from "@/lib/percurso";
 import { mudarSimulador } from "@/stores/simulador.store";
 import { Partilhar } from "../partilhar";
 
 const CABECAS = {
   carro: { titulo: "Para que carro quer fazer as contas?", texto: "Quanto mais pormenores indicar, melhor será a comparação." },
-  contas: { titulo: "As contas do negócio", texto: "Altere os valores como quiser. O resultado atualiza-se sozinho." },
+  contas: { titulo: NOMES_FERRAMENTA.calculadora.resultado, texto: "Altere os valores como quiser. O resultado atualiza-se sozinho." },
 };
 const RECEBE = ["O preço de mercado para este carro", "Até quanto pagar, ou por quanto anunciar", "O cálculo detalhado, com IVA"];
 
@@ -40,8 +44,8 @@ export function Calculadora() {
   const inicio = useInicio();
   if (recusa) return <ConsultaRecusada {...recusa} />;
   return (
-    <EcraPasso etapas={etapasCalculadora(passo)} passo={passo} numero={passo === "contas" ? numero : null} {...CABECAS[passo]} lado={passo === "contas" && partilha && <Partilhar pedido={partilha} consulta={atual} />}>
-      {passo === "contas" && !aAbrir && <ConsultaAberta consulta={consulta} visto={visto} nota="Pode experimentar outros valores, mas aqui não ficam guardados." />}
+    <EcraPasso etapas={etapasCalculadora(passo)} passo={passo} ferramenta={{ tipo: "calculadora", detalhe: NOMES_FERRAMENTA[s.operacao].nome }} numero={passo === "contas" ? numero : null} {...CABECAS[passo]} lado={passo === "contas" && partilha && <Partilhar pedido={partilha} consulta={atual} />}>
+      {passo === "contas" && !aAbrir && <><ConsultaAberta consulta={consulta} visto={visto} nota="Pode experimentar outros valores, mas aqui não ficam guardados." /><PainelProcesso key={consulta?.id ?? atual} consulta={consulta?.id ?? atual} /></>}
       {aAbrir ? <AbrirConsulta /> : passo === "contas" && v ? (
         <div className="flex flex-col gap-6">
           <div className="grid items-start gap-6 lg:grid-cols-2">
@@ -96,6 +100,8 @@ export function Calculadora() {
           </div>
         </div>
       )}
+      {passo === "contas" && !aAbrir && v && <GuardarNaGaragem key={`garagem-${consulta?.id ?? atual}`} consulta={consulta?.id ?? atual} carro={partilha?.tipo === "avaliacao" ? partilha.entrada : null} />}
+      {passo === "contas" && !aAbrir && v && <PartilharStands key={`stands-${consulta?.id ?? atual}`} consulta={consulta?.id ?? atual} entrada={partilha?.tipo === "avaliacao" ? partilha.entrada : null} />}
       <ConfirmarIntervalo {...confirmacao} />
     </EcraPasso>
   );

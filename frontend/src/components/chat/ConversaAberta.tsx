@@ -2,6 +2,7 @@ import { ArrowLeft, Paperclip, RotateCw, Store, UserCog, Users } from "lucide-re
 import { Carro } from "@/components/cenas/Carro";
 import { BolhaMensagem } from "@/components/chat/BolhaMensagem";
 import { EscritaMensagem } from "@/components/chat/EscritaMensagem";
+import { BotoesJanela } from "@/components/base/BotoesJanela";
 import { Janela } from "@/components/base/Janela";
 import { Retrato } from "@/components/chat/Retrato";
 import { Button } from "@/components/ui/button";
@@ -41,10 +42,10 @@ export function ConversaAberta({ id, mudarGrupo }: { id: string; mudarGrupo: () 
       {fechada ? <p className="border-t bg-card p-4 text-center text-muted-foreground">Esta pessoa já não tem acesso à loja. Pode ler a conversa, mas não escrever.</p> : <EscritaMensagem key={id} {...escrita} />}
       <Janela aberta={apagar.aberta} fechar={apagar.fechar} titulo="Eliminar a mensagem?" texto="Desaparece para todos, com o ficheiro que tiver.">
         {apagar.erro && <p role="alert" className="mb-4 text-destructive">{apagar.erro}</p>}
-        <div className="flex flex-wrap gap-3">
-          <Button variant="destructive" className="h-12 px-5 text-base" onClick={apagar.confirmar} disabled={apagar.aApagar}>{apagar.aApagar ? "A eliminar…" : "Eliminar para todos"}</Button>
-          <Button variant="outline" className="h-12 px-5 text-base" onClick={apagar.fechar}>Cancelar</Button>
-        </div>
+        <BotoesJanela>
+          <Button variant="discreto" className="h-12 px-5 text-base" onClick={apagar.fechar}>Cancelar</Button>
+          <Button variant="perigo" className="h-12 px-5 text-base" onClick={apagar.confirmar} disabled={apagar.aApagar}>{apagar.aApagar ? "A eliminar…" : "Eliminar para todos"}</Button>
+        </BotoesJanela>
       </Janela>
     </>
   );

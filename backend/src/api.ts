@@ -11,11 +11,15 @@ import { consultaRoutes } from './routes/consulta.routes.ts';
 import { contaRoutes } from './routes/conta.routes.ts';
 import { chatRoutes } from './routes/chat.routes.ts';
 import { conviteRoutes, lojaRoutes } from './routes/loja.routes.ts';
+import { garagemRoutes } from './routes/garagem.routes.ts';
 import { healthRoutes } from './routes/health.routes.ts';
 import { mercadoRoutes } from './routes/mercado.routes.ts';
+import { notificacaoRoutes } from './routes/notificacao.routes.ts';
+import { processoRoutes, propostaRoutes } from './routes/processo.routes.ts';
 import { linkRoutes, partilhaRoutes } from './routes/partilha.routes.ts';
 import { pesquisaRoutes } from './routes/pesquisa.routes.ts';
 import { simulacaoRoutes } from './routes/simulacao.routes.ts';
+import { zonaRoutes } from './routes/zona.routes.ts';
 import type { Db } from './types/db.types.ts';
 import type { Contas } from './types/sessao.types.ts';
 
@@ -36,7 +40,12 @@ export function criarApp(db: Db, ambiente: Ambiente = 'real', contas?: Contas) {
   if (contas) app.use('/api/conta/partilhas', partilhaRoutes(db));
   if (contas) app.use('/api/partilhas', linkRoutes(db));
   if (contas) app.use('/api/loja', lojaRoutes({ db, ...contas }));
+  if (contas) app.use('/api/processos', processoRoutes({ db, ...contas }));
+  if (contas) app.use('/api/garagem', garagemRoutes({ db, ...contas }));
+  if (contas) app.use('/api/zona', zonaRoutes({ db, ...contas }));
+  if (contas) app.use('/api/propostas', propostaRoutes(db));
   if (contas) app.use('/api/chat', chatRoutes({ db, ...contas }));
+  if (contas) app.use('/api/notificacoes', notificacaoRoutes(db));
   if (contas) app.use('/api/convites', conviteRoutes({ db, ...contas }));
   if (contas) app.use('/api', contaRoutes({ db, ...contas }));
   app.use(naoEncontrado);

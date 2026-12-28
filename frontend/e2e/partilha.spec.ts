@@ -29,7 +29,7 @@ test("enviar a um colega: recebe em privado, sem o lucro, e mais nenhum vendedor
   await deles.goto("/painel/chat");
   await deles.getByRole("button", { name: /Ana Vende/ }).or(deles.getByRole("link", { name: /Ana Vende/ })).first().click();
   await deles.getByRole("link", { name: "Ver análise" }).click();
-  await expect(deles.getByRole("heading", { name: "O seu resultado" })).toBeVisible();
+  await expect(deles.getByRole("heading", { name: /^Resultado da (compra|venda)$/ })).toBeVisible();
   await expect(deles.getByRole("heading", { name: "Preços no mercado" })).toBeVisible();
   await expect(deles.getByRole("heading", { name: "As contas" })).toHaveCount(0);
   await expect(deles.getByRole("main")).not.toContainText(/Lucro|1\.234|567 €|8\.901/);
@@ -66,13 +66,13 @@ test("link para fora: começa sem o lucro, abre sem conta, desliza e pode ser re
 
   const visitante = await (await browser.newContext(opcoes)).newPage();
   await visitante.goto(semLucro);
-  await expect(visitante.getByRole("heading", { name: "O preço deste carro" })).toBeVisible();
+  await expect(visitante.getByText("O preço deste carro", { exact: true })).toBeVisible();
   await expect(visitante.getByRole("main")).not.toContainText("Lucro");
   await confirmarScroll(visitante);
   await visitante.goto(comLucro);
-  await expect(visitante.getByRole("heading", { name: "As contas do negócio" })).toBeVisible();
+  await expect(visitante.getByText("As contas do negócio", { exact: true })).toBeVisible();
 
   for (const l of await dados<{ id: string }[]>(dono.api.get("/api/conta/partilhas"))) await dados(dono.api.delete(`/api/conta/partilhas/${l.id}`));
   await visitante.goto(comLucro);
-  await expect(visitante.getByRole("heading", { name: "As contas do negócio" })).toHaveCount(0);
+  await expect(visitante.getByText("As contas do negócio", { exact: true })).toHaveCount(0);
 });

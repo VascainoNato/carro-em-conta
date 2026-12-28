@@ -18,7 +18,7 @@ export function montarFaixas(faixas: FaixaPreco[], destaque: { nome: string; val
     valor: plural(f.quantos, "carro", "carros"), detalhe: plural(f.quantos, "carro", "carros"), largura: posicao(f.quantos, 0, maximo),
     destaque: destaque !== null && destaque.valor >= f.de && (f.ate === null || destaque.valor < f.ate),
   }));
-  const legenda = destaque && barras.some((b) => b.destaque) ? `A barra mais escura é onde fica ${destaque.nome}: ${formatarEuros(destaque.valor)}.` : "Cada barra mostra quantos carros estão à venda nesse preço.";
+  const legenda = destaque && barras.some((b) => b.destaque) ? `Em destaque, onde fica ${destaque.nome}: ${formatarEuros(destaque.valor)}.` : "Cada barra mostra quantos carros estão à venda nesse preço.";
   return { titulo: "Quantos carros há em cada preço", legenda, barras };
 }
 

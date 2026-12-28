@@ -67,7 +67,7 @@ Avisos que `/avaliacoes` pode devolver em `avisos`:
 **Intervalos e todos os modelos.** Em `/avaliacoes`:
 
 - `modelo: null` são todos os modelos da marca. Tem de vir escrito; a resposta traz `porModelo`, com o preço de cada um.
-- No lugar de `ano` e de `km` podem vir `anoMin`/`anoMax` e `kmMin`/`kmMax`. Basta um dos lados. O valor exato e o intervalo ao mesmo tempo, ou nenhum deles, são `PEDIDO_INVALIDO`.
+- No lugar de `ano` e de `km` podem vir `anoMin`/`anoMax` e `kmMin`/`kmMax`. Basta um dos lados. O valor exato e o intervalo ao mesmo tempo são `PEDIDO_INVALIDO`, tal como um pedido sem ano. Sem `km`, contam todos os quilómetros.
 - Um intervalo nunca se alarga. Só o que é exato alarga quando há poucos carros.
 - `precoMin`/`precoMax`, no lugar de `preco`: o que se pretende receber (vender) ou o orçamento (comprar). A resposta vem em `intervalo`.
 
@@ -79,7 +79,7 @@ Em `/catalogo`, as versões trazem `parte: true`: já estão contadas na linha "
 
 Cria-se conta e entra-se com um código enviado por email. Não há palavra-passe. O contrato da API está em [backend/CONTA.md](backend/CONTA.md).
 
-Um profissional pode convidar vendedores para a sua loja e falar com eles num chat interno. As permissões de cada função estão em [backend/CONTA.md](backend/CONTA.md#loja-e-permissões) e o chat em [backend/CHAT.md](backend/CHAT.md).
+Um profissional pode convidar vendedores e gerentes para a sua loja e falar com eles num chat interno. As permissões de cada função estão em [backend/CONTA.md](backend/CONTA.md#loja-e-permissões) e o chat em [backend/CHAT.md](backend/CHAT.md). O quadro da loja está em [backend/PROCESSOS.md](backend/PROCESSOS.md). A garagem e o ficheiro do stock estão em [backend/GARAGEM.md](backend/GARAGEM.md), e o mercado da zona, os avisos e o resumo semanal em [backend/MERCADO.md](backend/MERCADO.md).
 
 Quem já tinha o projeto: copiar `.env.example` para `.env`, pôr `qa-` no início do `CODIGO_SEGREDO` de `backend/.env.qa`, copiar as variáveis novas de `backend/.env.example` para `backend/.env` e correr `npm run bd`.
 

@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { capitalizar, comAno, formatarEuros, formatarNumero, formatarQuando, formatarValor, nomeModelo, plural, soModelo, textoKm, textoPrecos } from "@/lib/formatar";
+import { NOMES_FERRAMENTA } from "@/lib/ferramentas";
 import { caminhoDe } from "@/lib/percurso";
 import { POR_PAGINA, type PorPagina } from "@/lib/paginas";
 import { lerFiltros } from "@/lib/filtros";
@@ -11,16 +12,13 @@ import { obterConsultas, obterResumo, type PedidoLista } from "@/services/consul
 import { reporConsultas } from "@/stores/painel.store";
 import type { Consulta, ConsultaAvaliacao, ConsultaCancelada, ConsultaCalculadora, ConsultaComparacao, EstadoConsulta, FiltrosAvancados, ResumoConsultas, TipoConsulta, VistaConsulta } from "@/types/consulta.types";
 import type { NumeroPainel, Opcao, Tom, VistaNumeros } from "@/types/ecra.types";
+import { estadoDe } from "@/lib/processos";
 import { TONS } from "@/lib/tons";
 import { useConta } from "./useConta";
 import { chaveConsultas, COMUM_CONSULTAS, pedidoResumo } from "./useConsultaGuardada";
 import { usePaginacao, useRecuarPagina } from "./usePaginacao";
 
-const NOMES: Record<TipoConsulta, { nome: string; um: string; varios: string }> = {
-  comprar: { nome: "Compra", um: "compra", varios: "compras" }, vender: { nome: "Venda", um: "venda", varios: "vendas" },
-  comparar: { nome: "Comparação", um: "comparação", varios: "comparações" }, calculadora: { nome: "Calculadora", um: "cálculo", varios: "cálculos" },
-};
-const TIPOS = Object.keys(NOMES) as TipoConsulta[];
+const TIPOS = Object.keys(NOMES_FERRAMENTA) as TipoConsulta[];
 const tipoDe = (c: Consulta): TipoConsulta => (c.tipo === "avaliacao" ? c.entrada.operacao : c.tipo === "comparacao" ? "comparar" : "calculadora");
 
 const juntar = (partes: string[]) => new Intl.ListFormat("pt-PT").format(partes);
@@ -57,17 +55,17 @@ function montarDoCarro(c: ConsultaAvaliacao | ConsultaCalculadora) {
 
 export function montarConsulta(c: Consulta, agora: Date): VistaConsulta {
   const tipo = tipoDe(c), vista = c.tipo === "comparacao" ? montarDaComparacao(c) : montarDoCarro(c);
-  return { id: c.id, tipo, nome: NOMES[tipo].nome, numero: c.numero, titulo: c.nome ?? vista.carro, quando: formatarQuando(c.feitaEm, agora), partilhada: c.partilhadaEm !== null, ...vista,
+  return { id: c.id, tipo, nome: NOMES_FERRAMENTA[tipo].nome, numero: c.numero, titulo: c.nome ?? vista.carro, quando: formatarQuando(c.feitaEm, agora), partilhada: c.partilhadaEm !== null, estado: c.estado ? estadoDe(c.estado, c.passo) : null, ...vista,
     // Com um nome próprio, o carro passa para a linha de baixo.
     ...(c.nome && { detalhe: `${vista.carro} · ${vista.detalhe}` }) };
 }
 export function montarCancelada(c: ConsultaCancelada, agora: Date) {
   const tipo: TipoConsulta = c.tipo === "avaliacao" ? c.operacao ?? "comprar" : c.tipo === "comparacao" ? "comparar" : "calculadora";
   const carro = juntar(c.carros.map((m) => comAno(nomeModelo(m), m)));
-  return { id: c.id, tipo, nome: NOMES[tipo].nome, numero: c.numero, titulo: c.nome ?? carro, carro: c.nome ? carro : null, detalhe: `Feita: ${formatarQuando(c.feitaEm, agora)}. Cancelada: ${formatarQuando(c.canceladaEm, agora)}.` };
+  return { id: c.id, tipo, nome: NOMES_FERRAMENTA[tipo].nome, numero: c.numero, titulo: c.nome ?? carro, carro: c.nome ? carro : null, detalhe: `Feita: ${formatarQuando(c.feitaEm, agora)}. Cancelada: ${formatarQuando(c.canceladaEm, agora)}.` };
 }
 
-const contar = ({ tipos }: ResumoConsultas) => TIPOS.flatMap((tipo) => { const n = tipos.find((t) => t.tipo === tipo)?.total ?? 0; return n ? [{ tipo, ...NOMES[tipo], n }] : []; });
+const contar = ({ tipos }: ResumoConsultas) => TIPOS.flatMap((tipo) => { const n = tipos.find((t) => t.tipo === tipo)?.total ?? 0; return n ? [{ tipo, ...NOMES_FERRAMENTA[tipo], n }] : []; });
 
 const CONSULTAS = "/painel/consultas";
 const ESTADOS: Record<EstadoConsulta, string> = {

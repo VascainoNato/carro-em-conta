@@ -4,7 +4,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { ErroHttp } from "@/lib/http";
 import { ajudaRua, cortar, juntarMorada, nomeConcelho, sugerirConcelhos } from "@/lib/registo";
-import { perfilDe, pode } from "@/lib/permissoes";
+import { FUNCOES } from "@/lib/equipa";
+import { daEquipa, perfilDe, pode } from "@/lib/permissoes";
 import { validar, type Erros } from "@/lib/regras";
 import { alterarConta, obterConcelhos, passarALojista, passarAParticular } from "@/services/conta.service";
 import { useAcoes, useFormulario } from "@/stores/formulario.store";
@@ -103,7 +104,7 @@ export function useEditarConta() {
     ];
   }
   const linhas = v ? montarLinhas(v) : [];
-  const nomePlaca = v ? (v.tipo === "lojista" ? v.nomeStand : conta?.loja && conta.tipo === "vendedor" ? conta.loja.nome : v.nome.trim().split(" ")[0]) : "";
+  const nomePlaca = v ? (v.tipo === "lojista" ? v.nomeStand : conta?.loja && daEquipa(conta) ? conta.loja.nome : v.nome.trim().split(" ")[0]) : "";
 
   useAcoes(loja, {
     alterar: (id: string, valor: string) => {
@@ -130,12 +131,12 @@ export function useEditarConta() {
 
   return {
     conta, aCarregar, erroConta, repetir,
-    tipo: v?.tipo ?? "particular", tipos: pode(conta, "conta:tipo") ? TIPOS : [], perfil: conta?.tipo === "vendedor" ? perfilDe(conta) : v?.tipo ?? "particular",
-    loja: conta?.tipo === "vendedor" ? conta.loja?.nome ?? null : null, nome: cortar(nomePlaca.trim()),
+    tipo: v?.tipo ?? "particular", tipos: pode(conta, "conta:tipo") ? TIPOS : [], perfil: daEquipa(conta) ? perfilDe(conta) : v?.tipo ?? "particular",
+    loja: conta?.loja && daEquipa(conta) ? { nome: conta.loja.nome, funcao: FUNCOES[conta.tipo].toLowerCase() } : null, nome: cortar(nomePlaca.trim()),
     mudarTipo: (tipo: Perfil) => { mudar({ tipo }); setErros({}); },
     /** Antes de guardar, para ninguém perder os dados do stand sem saber. */
     perdeStand: conta?.tipo === "lojista" && v?.tipo === "particular",
-    /** Só quando a loja tem vendedores: pergunta antes de a fechar. */
+    /** Só quando a loja tem equipa: pergunta antes de a fechar. */
     fecho: { aberta: temEquipa || (envio.isPending && !!envio.variables.fecharLoja), aFechar: envio.isPending, cancelar: reset, confirmar: () => { if (envio.variables) envio.mutate({ ...envio.variables, fecharLoja: true }); } },
     guardado: aviso,
     formulario: {

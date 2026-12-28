@@ -44,6 +44,8 @@ export function Partilhar({ pedido, consulta }: { pedido: PedidoPartilha; /** A 
   );
 }
 
+/** Na página de uma proposta: o cliente já está a ver o que o PDF tem. */
+export const PdfProposta = ({ codigo }: { codigo: string }) => <BotaoPdf {...usePdf({ proposta: codigo })} />;
 /** Na página de um link, o PDF é o do dia em que foi partilhado. */
 export const PdfPartilhado = ({ codigo }: { codigo: string }) => (
   <div className="grid grid-cols-2 items-start gap-3 sm:flex"><VerPdf corpo={{ codigo }} /><BotaoPdf {...usePdf({ codigo })} rotulo="Descarregar" /></div>

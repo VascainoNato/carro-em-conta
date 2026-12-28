@@ -16,7 +16,7 @@ const campos = (x: object) => { const r = le(x); return r.success ? [] : r.error
 test('pedido: valor exato ou intervalo, com um lado em aberto, e nunca os dois', () => {
   assert.deepEqual(campos({}), []);
   assert.deepEqual(campos({ ano: null, anoMin: 2018 }), []); assert.deepEqual(campos({ km: null, kmMax: 100_000 }), []); assert.deepEqual(campos({ modelo: null }), []);
-  assert.deepEqual(campos({ ano: null }), ['ano']); assert.deepEqual(campos({ km: undefined }), ['km']);
+  assert.deepEqual(campos({ ano: null }), ['ano']); assert.deepEqual(campos({ km: undefined }), []); assert.deepEqual(campos({ km: null }), [], 'os km são opcionais');
   assert.deepEqual(campos({ modelo: undefined }), ['modelo'], 'um campo esquecido não alarga a pesquisa');
   assert.deepEqual(campos({ ano: null, anoMin: 2020, anoMax: 2018 }), ['anoMax']); assert.deepEqual(campos({ precoMin: 9, precoMax: 8 }), ['precoMax']);
   assert.deepEqual(campos({ anoMin: 2018 }), ['ano']); assert.deepEqual(campos({ preco: 1, precoMax: 8 }), ['preco']);

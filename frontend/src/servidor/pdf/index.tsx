@@ -5,6 +5,8 @@ import { e, TEMAS } from "./base";
 import { CorpoComparacao } from "./comparacao";
 import { Rodape, Topo } from "./topo";
 
+export { desenharProposta } from "./proposta";
+
 export const desenharPdf = (p: VistaPartilha, autor: string | null, data: string, numero?: string): Promise<Buffer> => {
   const cor = TEMAS[p.tema];
   return renderToBuffer(

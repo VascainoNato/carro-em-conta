@@ -4,18 +4,20 @@ import Link from "next/link";
 import { IconeEditarConta, IconePainel, IconeSair } from "@/components/base/IconesFerramenta";
 import { useConta } from "@/hooks/useConta";
 import { useNavegacao } from "@/hooks/useNavegacao";
+import { estiloPagina } from "@/lib/cores";
+import { pedirSaida } from "@/stores/saida.store";
 
-const LIGACOES = [{ href: "/painel", nome: "O seu painel", icone: <IconePainel /> }, { href: "/painel/conta", nome: "Editar conta", icone: <IconeEditarConta /> }];
+const LIGACOES = [{ href: "/painel", nome: "O seu painel", icone: <IconePainel style={estiloPagina("painel")} /> }, { href: "/painel/conta", nome: "Editar conta", icone: <IconeEditarConta style={estiloPagina("conta")} /> }];
 const LINHA = "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-left font-medium outline-none data-highlighted:bg-secondary data-highlighted:text-primary data-disabled:cursor-default data-disabled:opacity-60 [&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:text-primary";
 
 /** A placa com o nome de quem tem sessão. Abre as opções da conta. */
 export function MenuConta() {
-  const { conta, placa, sair, aSair, erroSair } = useConta();
+  const { conta, placa } = useConta();
   const { caminho } = useNavegacao();
   if (!conta) return null;
   return (
     <Menu.Root modal={false}>
-      <Menu.Trigger aria-label={`A sua conta: ${placa}`} className="foco group flex min-h-11 shrink-0 cursor-pointer items-center rounded-lg font-heading font-bold text-primary-foreground">
+      <Menu.Trigger aria-label={`A sua conta: ${placa}`} className="foco-menu group flex min-h-11 shrink-0 cursor-pointer items-center rounded-lg font-heading font-bold text-primary-foreground">
         <span className="rounded-lg bg-primary p-[3px] shadow-sm transition duration-200 group-hover:-translate-y-0.5 group-hover:shadow-md group-hover:shadow-primary/35 group-active:translate-y-0 group-data-popup-open:translate-y-0 motion-reduce:transform-none">
           <span className="flex items-center gap-2 rounded-[0.4rem] border-2 border-white px-2.5 py-0.5 sm:px-3">
             <UserRound aria-hidden strokeWidth={2.5} className="size-4" />
@@ -37,9 +39,7 @@ export function MenuConta() {
               ))}
             </Menu.Group>
             <Menu.Separator className="mx-3 my-1.5 h-px bg-border" />
-            {/* Fica aberto enquanto sai, para se ver se falhou. */}
-            <Menu.Item closeOnClick={false} disabled={aSair} onClick={sair} className={LINHA}><IconeSair />{aSair ? "A terminar sessão…" : "Terminar sessão"}</Menu.Item>
-            {erroSair && <p role="alert" className="px-3 pt-1 pb-2 text-sm text-destructive">{erroSair}</p>}
+            <Menu.Item onClick={pedirSaida} className={LINHA}><IconeSair style={estiloPagina("sair")} />Terminar sessão</Menu.Item>
           </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>

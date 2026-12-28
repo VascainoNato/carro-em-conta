@@ -3,7 +3,7 @@ import { createTransport } from 'nodemailer';
 import type { Correio } from '../types/email.types.ts';
 
 /** Vão dentro do email: o Gmail e o Outlook não mostram SVG. Os .svg ao lado são os originais dos .png. */
-const IMAGENS = ['stand', 'estrelas'].map(cid => ({
+const IMAGENS = ['stand', 'garagem', 'mercado', 'estrelas'].map(cid => ({
   cid, filename: `${cid}.png`, contentType: 'image/png', contentDisposition: 'inline' as const, path: fileURLToPath(new URL(`./imagens/${cid}.png`, import.meta.url)),
 }));
 

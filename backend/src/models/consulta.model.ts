@@ -1,13 +1,18 @@
 import type { ConsultaLoja } from '../types/loja.types.ts';
+import { passoDe } from '../config/processos.ts';
 import { saltar } from '../hooks/pagina.hook.ts';
 import { palavrasDe } from '../hooks/pesquisa.hook.ts';
 import type { Fatia } from '../types/pagina.types.ts';
 import { VER } from '../types/consulta.types.ts';
 import type { AcessosConsulta, Consulta, ConsultaCancelada, ConsultaVista, FiltroAvancado, FiltroLista, PedidoConsulta, ResultadoConsulta, ResumoConsultas, Ver, VistoConsulta } from '../types/consulta.types.ts';
+import type { TipoConta } from '../types/conta.types.ts';
 import type { Db } from '../types/db.types.ts';
+import { COM_COLUNA } from './quadro.model.ts';
 
-const tratar = (l: any): Consulta => ({ id: l.id, numero: l.numero, nome: l.nome, tipo: 'avaliacao', ...l.pedido, ...l.resultado, feitaEm: new Date(l.feita_em).toISOString(), partilhadaEm: l.partilhada_em && new Date(l.partilhada_em).toISOString() });
+export const tratar = (l: any): Consulta => ({ id: l.id, numero: l.numero, nome: l.nome, tipo: 'avaliacao', ...l.pedido, ...l.resultado, feitaEm: new Date(l.feita_em).toISOString(), partilhadaEm: l.partilhada_em && new Date(l.partilhada_em).toISOString(), ...(l.estado && l.estado !== 'consulta' && { estado: l.estado, ...(passoDe(l.estado, l.passo) && { passo: passoDe(l.estado, l.passo) }) }) });
 
+/** Onde está no quadro da loja, e o nome que ela deu a essa coluna. */
+const NO_QUADRO = `(select p.estado from processo p where p.consulta_id = consulta.id) estado, (select qc.nome from processo p ${COM_COLUNA} where p.consulta_id = consulta.id) passo`;
 const COLUNAS = 'id, numero, nome, pedido, resultado, feita_em, partilhada_em';
 
 /** O que cada escolha da lista quer dizer. */
@@ -44,7 +49,7 @@ function filtrarAtivas(contaId: string, f: FiltroLista): { onde: string; valores
 export async function listarConsultas(db: Db, contaId: string, filtro: FiltroLista, f: Fatia): Promise<{ consultas: Consulta[]; total: number }> {
   const { onde, valores } = filtrarAtivas(contaId, filtro), n1 = valores.length + 1;
   const [linhas, n] = await Promise.all([
-    db.query(`select ${COLUNAS} from consulta where ${onde} order by feita_em desc, id limit $${n1} offset $${n1 + 1}`, [...valores, f.porPagina, saltar(f)]),
+    db.query(`select ${COLUNAS}, ${NO_QUADRO} from consulta where ${onde} order by feita_em desc, id limit $${n1} offset $${n1 + 1}`, [...valores, f.porPagina, saltar(f)]),
     db.query(`select count(*)::int n from consulta where ${onde}`, valores),
   ]);
   return { total: n.rows[0].n, consultas: linhas.rows.map(tratar) };
@@ -107,7 +112,7 @@ export async function obterCancelada(db: Db, { contaId, daLoja, noChat }: QuemAb
 export async function listarConsultasLoja(db: Db, lojaId: string, colaborador: string | undefined, f: Fatia): Promise<{ consultas: ConsultaLoja[]; total: number }> {
   const filtro = 'q.loja_id = $1 and q.cancelada_em is null and ($2::uuid is null or q.conta_id = $2::uuid)', valores = [lojaId, colaborador ?? null];
   const [linhas, n] = await Promise.all([
-    db.query(`select q.id, q.numero, q.nome, q.pedido, q.resultado, q.feita_em, q.partilhada_em, c.id autor_id, c.nome autor from consulta q join conta c on c.id = q.conta_id where ${filtro} order by q.feita_em desc, q.id limit $3 offset $4`, [...valores, f.porPagina, saltar(f)]),
+    db.query(`select q.id, q.numero, q.nome, q.pedido, q.resultado, q.feita_em, q.partilhada_em, c.id autor_id, c.nome autor, p.estado, qc.nome passo from consulta q join conta c on c.id = q.conta_id left join processo p on p.consulta_id = q.id ${COM_COLUNA} where ${filtro} order by q.feita_em desc, q.id limit $3 offset $4`, [...valores, f.porPagina, saltar(f)]),
     db.query(`select count(*)::int n from consulta q where ${filtro}`, valores),
   ]);
   return { total: n.rows[0].n, consultas: linhas.rows.map((l: any) => ({ ...tratar(l), autor: { id: l.autor_id, nome: l.autor } })) };
@@ -164,9 +169,10 @@ export async function listarPartilhadas(db: Db, contaId: string, id: string): Pr
     join conversa v on v.id = x.conversa_id order by x.enviada_em desc`, [contaId, id])).rows
     .map((l: any) => ({ id: l.id, tipo: l.tipo, nome: l.nome, pessoas: l.pessoas, comContas: l.com_contas, enviadaEm: new Date(l.enviada_em).toISOString() }));
 }
-/** A loja cujo responsável a abre, se não for ele que a fez. */
-export async function lojaResponsavel(db: Db, id: string): Promise<string | null> {
-  return (await db.query('select d.nome_stand from consulta c join loja l on l.id = c.loja_id join conta d on d.id = l.dono_id where c.id = $1 and d.id <> c.conta_id', [id])).rows[0]?.nome_stand ?? null;
+/** A loja em que alguém com estas funções a abre, sem contar com quem a fez. */
+export async function lojaQueVe(db: Db, id: string, funcoes: TipoConta[]): Promise<string | null> {
+  return (await db.query(`select d.nome_stand from consulta c join loja l on l.id = c.loja_id join conta d on d.id = l.dono_id where c.id = $1
+    and exists (select 1 from conta p where p.loja_id = l.id and p.id <> c.conta_id and p.suspensa_em is null and p.tipo = any($2::text[]))`, [id, funcoes])).rows[0]?.nome_stand ?? null;
 }
 
 /** Só se for desta conta. Partilhar outra vez não muda a data. */

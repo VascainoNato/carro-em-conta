@@ -8,8 +8,8 @@ import { useMenu } from "@/hooks/useMenu";
 import { PorLer } from "@/components/menu/PorLer";
 import { useNavegacao } from "@/hooks/useNavegacao";
 
-const BOTAO = "foco -mr-2.5 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-muted [&_svg]:size-6";
-const LINHA = "foco flex min-h-13 items-center gap-3 rounded-lg px-3 text-lg font-medium transition-colors hover:bg-muted aria-[current=page]:bg-secondary aria-[current=page]:text-primary [&_svg]:size-6";
+const BOTAO = "foco-menu -mr-2.5 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-muted [&_svg]:size-6";
+const LINHA = "foco-menu flex min-h-13 items-center gap-3 rounded-lg px-3 text-lg font-medium transition-colors hover:bg-muted aria-[current=page]:bg-secondary aria-[current=page]:text-primary [&_svg]:size-6";
 
 /** O menu do telemóvel: um botão que abre um painel à direita. Fecha com Esc, no X, ao tocar fora ou ao escolher uma página. */
 export function MenuMovel() {

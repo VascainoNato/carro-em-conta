@@ -1,8 +1,11 @@
 import { z } from 'zod';
+import { STANDS_POR_PEDIDO } from '../config/stands.ts';
+import { PARTILHAS } from '../types/stands.types.ts';
 import { nifValido } from '../hooks/conta.hook.ts';
 
 const texto = (min: number, max: number, mensagem: string) => z.string(mensagem).trim().min(min, mensagem).max(max, `Use até ${max} caracteres.`);
-const email = z.string('Indique o email.').trim().toLowerCase().max(254).pipe(z.email('Indique o email completo, por exemplo nome@exemplo.pt.'));
+export const emailSchema = z.string('Indique o email.').trim().toLowerCase().max(254).pipe(z.email('Indique o email completo, por exemplo nome@exemplo.pt.'));
+const email = emailSchema;
 const nome = texto(2, 80, 'Indique o seu nome.');
 const codigoPostal = z.string('Indique o código postal.').trim().regex(/^\d{4}-\d{3}$/, 'Indique o código postal completo, por exemplo 1000-001.');
 const nif = z.string('Indique o NIF.').transform(s => s.replace(/\s/g, '')).refine(nifValido, 'O NIF não é válido. Confirme os 9 dígitos.');
@@ -16,6 +19,9 @@ const morada = z.object({
 export const contaSchema = z.object({ email, nome, morada, aceitaTermos: z.literal(true, 'Tem de aceitar os termos para criar conta.') });
 export const alterarContaSchema = z.object({ nome: nome.optional(), morada: morada.optional() })
   .refine(c => c.nome !== undefined || c.morada !== undefined, 'Indique o que quer alterar.');
+export const preferenciasSchema = z.object({ stands: z.enum(PARTILHAS, 'Escolha uma das opções.').optional(), resumo: z.boolean('Escolha uma das opções.').optional() });
+/** Os stands que a pessoa viu e confirmou. */
+export const escolhaStandsSchema = z.object({ stands: z.array(z.uuid('Stand desconhecido.')).min(1, 'Escolha pelo menos um stand.').max(STANDS_POR_PEDIDO) });
 const particular = { tipo: z.literal('particular') };
 const lojista = { tipo: z.literal('lojista'), nomeStand: texto(2, 100, 'Indique o nome do stand.'), nif };
 export const tipoSchema = z.discriminatedUnion('tipo', [z.object({ ...particular, fecharLoja: z.literal(true).optional() }), z.object(lojista)], 'Escolha particular ou profissional.');

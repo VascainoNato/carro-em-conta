@@ -19,6 +19,7 @@
     "tipos": "tsc --noEmit",
     "test": "tsx --test test/*.test.ts",
     "autorizar": "tsx --env-file=.env src/coletor/cli.ts autorizar",
+    "stock": "tsx --env-file=.env src/stock/cli.ts",
     "lint": "eslint src test",
     "qa:semear": "tsx --env-file=.env.qa src/qa/semear.ts",
     "qa:servidor": "tsx --env-file=.env.qa src/qa/servidor.ts",

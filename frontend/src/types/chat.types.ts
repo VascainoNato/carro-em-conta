@@ -1,5 +1,6 @@
 import type { Consulta } from "./consulta.types";
 import type { TipoConta } from "./conta.types";
+import type { TipoAviso } from "./notificacao.types";
 
 export type TipoAnexo = "imagem" | "audio" | "video" | "documento";
 export interface AnexoChat { id: string; tipo: TipoAnexo; nome: string; mime: string; bytes: number }
@@ -19,7 +20,7 @@ export interface PaginaMensagens { mensagens: Mensagem[]; haMais: boolean }
 export type Evento =
   | { tipo: "mensagem"; mensagem: Mensagem } | { tipo: "apagada"; conversa: string; id: number } | { tipo: "consulta"; conversa: string }
   | { tipo: "lida"; conversa: string; pessoa: string; ate: number } | { tipo: "escrever"; conversa: string; pessoa: string }
-  | { tipo: "presenca"; ligadas: string[] } | { tipo: "conversas" };
+  | { tipo: "presenca"; ligadas: string[] } | { tipo: "conversas" } | { tipo: "notificacao"; assunto: TipoAviso; /** Nos avisos de mensagens. */ conversa?: string } | { tipo: "processo"; consulta: string } | { tipo: "quadro" };
 
 export interface FicheiroEscolhido { tipo: TipoAnexo; ficheiro: File }
 /** Uma mensagem que ainda não chegou ao servidor. */

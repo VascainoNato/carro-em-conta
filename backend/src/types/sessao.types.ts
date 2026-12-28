@@ -21,6 +21,10 @@ export interface Contas {
   siteUrl: string;
   /** Quem recebe os pedidos de recuperação de conta. */
   recuperacaoPara: string;
+  /** Quem recebe os ficheiros com o stock das lojas. */
+  stockPara: string;
+  /** Os particulares podem partilhar consultas com stands. */
+  partilhaStands: boolean;
   /** Só com https: o Safari recusa cookies Secure em http://localhost. */
   cookieSeguro: boolean;
   /** Só ligar com um proxy à frente que escreva sempre o X-Forwarded-For. Sem ele, o cliente pode inventar o IP. */

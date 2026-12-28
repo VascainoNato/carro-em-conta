@@ -1,9 +1,10 @@
 import type { Consulta } from './consulta.types.ts';
 import type { TipoConta } from './conta.types.ts';
+import type { TipoAviso } from './notificacao.types.ts';
 
 export type TipoAnexo = 'imagem' | 'audio' | 'video' | 'documento';
 export interface AnexoChat { id: string; tipo: TipoAnexo; nome: string; mime: string; bytes: number }
-/** Sem emails: um vendedor só precisa do nome dos colegas. */
+/** Sem emails: a equipa só precisa do nome dos colegas. */
 export interface Pessoa { id: string; nome: string; funcao: TipoConta; suspensa: boolean }
 
 export interface Mensagem {
@@ -32,7 +33,13 @@ export type Evento =
   | { tipo: 'escrever'; conversa: string; pessoa: string }
   | { tipo: 'presenca'; ligadas: string[] }
   /** A lista de conversas mudou: pedir outra vez. */
-  | { tipo: 'conversas' };
+  | { tipo: 'conversas' }
+  /** Há um aviso novo no sino: pedir a lista outra vez. */
+  | { tipo: 'notificacao'; assunto: TipoAviso; /** Se for de mensagens: quem a tem aberta não precisa do aviso. */ conversa?: string }
+  /** O processo desta consulta mudou de estado. */
+  | { tipo: 'processo'; consulta: string }
+  /** O lojista mudou as colunas do quadro. */
+  | { tipo: 'quadro' };
 
 export interface Avisos {
   enviar(contas: string[], e: Evento): void;

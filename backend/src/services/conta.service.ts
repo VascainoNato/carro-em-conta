@@ -4,7 +4,7 @@ import { tratarConta } from '../hooks/conta.hook.ts';
 import { ErroApi } from '../middlewares/erroApi.ts';
 import { existeConcelho, listarConcelhos } from '../models/concelho.model.ts';
 import { apagarConta, atualizarConta, atualizarStand, contaPorEmail, contaPorId, nifEmUso, passarAParticular } from '../models/conta.model.ts';
-import { criarLoja, vendedoresDa } from '../models/loja.model.ts';
+import { criarLoja, equipaDa } from '../models/loja.model.ts';
 import type { Conta, Disponibilidade, MoradaEntrada, MudancaTipo } from '../types/conta.types.ts';
 import type { Db } from '../types/db.types.ts';
 import type { ContextoContas } from '../types/sessao.types.ts';
@@ -34,13 +34,13 @@ export async function alterar(db: Db, id: string, m: { nome?: string; morada?: M
   return ler(db, id);
 }
 
-/** Fechar a loja não tem volta: com vendedores, tem de ser pedido de propósito. Depois de ela sair do banco, acabam as ligações e os ficheiros do chat. */
+/** Fechar a loja não tem volta: com equipa, tem de ser pedido de propósito. Depois de ela sair do banco, acabam as ligações e os ficheiros do chat. */
 async function fecharLojaDe({ db, avisos, ficheiros }: ContextoContas, { id, loja, tipo }: Conta, confirmado: boolean, fechar: () => Promise<void>) {
   if (!loja || tipo !== 'lojista') return fechar();
-  const vendedores = await vendedoresDa(db, loja.id);
-  if (vendedores.length && !confirmado) throw new ErroApi(409, 'LOJA_COM_EQUIPA', 'A loja tem vendedores. Se continuar, a loja e o chat são eliminados.');
+  const equipa = await equipaDa(db, loja.id);
+  if (equipa.length && !confirmado) throw new ErroApi(409, 'LOJA_COM_EQUIPA', 'A loja tem colaboradores. Se continuar, a loja e o chat são eliminados.');
   await fechar();
-  for (const c of [id, ...vendedores]) avisos.fecharConta(c);
+  for (const c of [id, ...equipa]) avisos.fecharConta(c);
   await ficheiros.apagarLoja(loja.id);
 }
 

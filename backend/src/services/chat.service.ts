@@ -5,10 +5,12 @@ import { semContas } from '../hooks/consulta.hook.ts';
 import { ErroApi } from '../middlewares/erroApi.ts';
 import { abrirDireta, apagarAnexosSoltos, apagarMensagem, bytesDaLoja, garantirGeral, gravarGrupo, inserirAnexo, inserirMensagem, lerConversa, listarConversas, listarMensagens, listarPessoas, marcarLida, mudarParticipantes, obterAnexo, type Quem } from '../models/chat.model.ts';
 import { obterConsulta } from '../models/consulta.model.ts';
+import { acertarAvisosMensagem } from '../models/notificacao.model.ts';
 import type { AnexoChat, Avisos, Conversa, Evento, Ficheiros, Mensagem, Pessoa, TipoAnexo } from '../types/chat.types.ts';
 import type { Consulta } from '../types/consulta.types.ts';
 import type { Db } from '../types/db.types.ts';
 import type { ContextoContas } from '../types/sessao.types.ts';
+import { avisarMensagem } from './notificacao.service.ts';
 
 const falta = (o: string) => new ErroApi(404, 'NAO_ENCONTRADO', o);
 const semConversa = () => falta('Esta conversa não existe.');
@@ -45,6 +47,7 @@ export async function guardarGrupo({ db, avisos }: ContextoContas, q: Quem, { no
   const grupo = await gravarGrupo(db, q, nome, id);
   if (!grupo) throw semConversa();
   await mudarParticipantes(db, q.loja, grupo, [...new Set([q.conta, ...escolhidas])]);
+  await acertarAvisosMensagem(db, q.loja, grupo);
   // Quem saiu também precisa de saber, para a conversa desaparecer.
   avisos.enviar([...new Set([...antes, ...(await daConversa(db, q, grupo)).participantes])], { tipo: 'conversas' });
   return { id: grupo };
@@ -63,7 +66,10 @@ export async function enviar(ctx: ContextoContas, q: Quem, conversa: string, m: 
   if (tipo === 'direta' && ativas < 2) throw invalido('Esta pessoa já não tem acesso à loja.');
   const r = await inserirMensagem(ctx.db, q, { conversa, ...m });
   if (!r) throw invalido('Não foi possível enviar. Escolha o ficheiro novamente.');
-  if (r.nova) ctx.avisos.enviar(participantes, { tipo: 'mensagem', mensagem: r.mensagem });
+  if (r.nova) {
+    ctx.avisos.enviar(participantes, { tipo: 'mensagem', mensagem: r.mensagem });
+    await avisarMensagem(ctx, { loja: q.loja, autor: q.conta, conversa });
+  }
   return r.mensagem;
 }
 
@@ -77,12 +83,16 @@ export async function apagar(ctx: ContextoContas, q: Quem, id: number): Promise<
   const m = await apagarMensagem(ctx.db, q, id);
   if (!m) throw falta('Esta mensagem não existe.');
   if (m.anexo) await ctx.ficheiros.apagar(q.loja, m.anexo);
+  await acertarAvisosMensagem(ctx.db, q.loja, m.conversa);
   await avisar(ctx, q, m.conversa, { tipo: 'apagada', conversa: m.conversa, id });
   return null;
 }
 export async function ler(ctx: ContextoContas, q: Quem, conversa: string, ate: number): Promise<null> {
   const lida = await marcarLida(ctx.db, q, conversa, ate);
-  if (lida !== undefined) await avisar(ctx, q, conversa, { tipo: 'lida', conversa, pessoa: q.conta, ate: lida });
+  if (lida !== undefined) {
+    await acertarAvisosMensagem(ctx.db, q.loja, conversa);
+    await avisar(ctx, q, conversa, { tipo: 'lida', conversa, pessoa: q.conta, ate: lida });
+  }
   return null;
 }
 

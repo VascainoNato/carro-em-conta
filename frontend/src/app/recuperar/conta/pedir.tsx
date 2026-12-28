@@ -2,12 +2,12 @@
 
 import { MailCheck } from "lucide-react";
 import { cn } from "cn";
-import Link from "next/link";
 import { Suspense } from "react";
 import { CenaAvaria } from "@/components/cenas/CenaAvaria";
 import { EcraConta } from "@/components/ecras/EcraConta";
 import { Etapas } from "@/components/formularios/Etapas";
 import { FormularioRegisto } from "@/components/formularios/FormularioRegisto";
+import { LigacaoInicio } from "@/components/menu/LigacaoInicio";
 import { buttonVariants } from "@/components/ui/button";
 import { useRecuperacao } from "@/hooks/useRecuperacao";
 import { CAMINHO_PEDIDO, montarEtapasRecuperacao } from "@/lib/recuperacao";
@@ -23,7 +23,7 @@ function Ecra() {
     <EcraConta fixo icone={<MailCheck />} titulo="Pedido enviado" etapas={<Etapas compacta etapas={montarEtapasRecuperacao("enviado")} />} cena={<CenaAvaria chamado />}
       texto={<>Vamos comparar as suas respostas com os dados da conta. A resposta vai para <strong className="font-semibold wrap-anywhere text-foreground">{emailNovo}</strong>.</>}>
       <p className="mt-4 text-muted-foreground">Nunca lhe pediremos um código nem dados de pagamento.</p>
-      <Link href="/" className={cn(buttonVariants(), "mt-7 h-13 w-full text-lg")}>Voltar ao início</Link>
+      <LigacaoInicio className={cn(buttonVariants(), "mt-7 h-13 w-full text-lg")}>Voltar ao início</LigacaoInicio>
     </EcraConta>
   );
   const { botao, ...textos } = TEXTOS[passo];

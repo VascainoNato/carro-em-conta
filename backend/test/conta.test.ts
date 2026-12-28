@@ -25,7 +25,7 @@ async function escutar(app: express.Express) {
   return `http://127.0.0.1:${(s.address() as AddressInfo).port}`;
 }
 
-const relatorios = { criar: async () => null };
+const relatorios = { proposta: async () => null, criar: async () => null };
 const EMAIL = 'ana@exemplo.pt', EQUIPA = 'equipa@exemplo.pt';
 const morada = { rua: 'Rua das Flores, 10', codigoPostal: '4050-262', localidade: 'Porto', concelho: '1312' };
 const registo = { email: ' Ana@Exemplo.pt ', nome: 'Ana', morada, aceitaTermos: true };
@@ -35,7 +35,7 @@ async function montar({ falha, ...opcoes }: { proxyIndicaIp?: boolean; cookieSeg
   const db = await bd();
   await carregarConcelhos(db);
   const emails: { para: string; responderPara?: string; assunto: string; texto: string; html: string }[] = [];
-  const base = await escutar(criarApp(db, 'real', { correio: { enviar: async m => { if (falha?.(m.para)) throw Object.assign(new Error(`recusado: ${m.para}`), { code: 'EENVELOPE' }); emails.push(m); } }, moradas: { procurar: async () => null }, relatorios, fila: SEM_FILA, segredo: 's'.repeat(32), siteUrl: 'http://localhost:3100', avisos: criarCentral().avisos, ficheiros: criarFicheiros(tmpdir()), recuperacaoPara: EQUIPA, cookieSeguro: false, proxyIndicaIp: false, ...opcoes }));
+  const base = await escutar(criarApp(db, 'real', { correio: { enviar: async m => { if (falha?.(m.para)) throw Object.assign(new Error(`recusado: ${m.para}`), { code: 'EENVELOPE' }); emails.push(m); } }, moradas: { procurar: async () => null }, relatorios, fila: SEM_FILA, segredo: 's'.repeat(32), siteUrl: 'http://localhost:3100', avisos: criarCentral().avisos, ficheiros: criarFicheiros(tmpdir()), recuperacaoPara: EQUIPA, stockPara: 'stock@exemplo.pt', partilhaStands: false, cookieSeguro: false, proxyIndicaIp: false, ...opcoes }));
   const pedir = async (metodo: string, caminho: string, corpo?: unknown, cookie = '', extra: Record<string, string> = {}) => {
     const r = await fetch(`${base}/api${caminho}`, { method: metodo, headers: { ...(corpo !== undefined && { 'content-type': 'application/json' }), cookie, ...extra }, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
     return { estado: r.status, json: await r.json() as any, cookie: r.headers.get('set-cookie') ?? '', cache: r.headers.get('cache-control') };
@@ -72,7 +72,7 @@ test('criar conta: só existe depois de confirmar o código', async () => {
   assert.match(r.cookie, /^sessao=[\w-]{43};/); assert.match(r.cookie, /HttpOnly/); assert.match(r.cookie, /SameSite=Lax/); assert.doesNotMatch(r.cookie, /Secure/);
   const { id, criadaEm, ...conta } = r.json.dados;
   assert.ok(id && criadaEm);
-  assert.deepEqual(conta, { email: EMAIL, nome: 'Ana', tipo: 'particular', stand: null, loja: null, permissoes: ['consultas:proprias', 'conta:editar', 'conta:tipo'], morada: { ...morada, concelho: { codigo: '1312', nome: 'Porto', distrito: 'Porto' } } });
+  assert.deepEqual(conta, { email: EMAIL, nome: 'Ana', tipo: 'particular', stand: null, loja: null, permissoes: ['consultas:proprias', 'conta:editar', 'garagem:usar', 'conta:tipo'], morada: { ...morada, concelho: { codigo: '1312', nome: 'Porto', distrito: 'Porto' } } });
   assert.deepEqual((await m.pedir('GET', '/conta', undefined, r.cookie.split(';')[0])).json.dados, r.json.dados);
   // Nem o código nem o token ficam no banco, e os dados do registo saem do pedido.
   const guardado = JSON.stringify([(await m.db.query('select * from entrada')).rows, (await m.db.query('select * from sessao')).rows]);

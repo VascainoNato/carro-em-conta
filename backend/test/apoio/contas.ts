@@ -20,7 +20,7 @@ const pastas: string[] = [], chats: { fechar: () => void }[] = [];
 after(async () => { for (const c of chats) c.fechar(); for (const s of servidores) { s.close(); s.closeAllConnections(); } for (const p of pastas) await rm(p, { recursive: true, force: true }); });
 
 /** Aceita os pedidos e não faz nada com eles. */
-export const SEM_FILA: Fila = { abrir: async () => async () => {} };
+export const SEM_FILA: Fila = { abrir: async () => async () => {}, abrirEmails: async () => async () => {}, abrirAvisos: async () => async () => {} };
 export const morada = { rua: 'Rua das Flores, 10', codigoPostal: '4050-262', localidade: 'Porto', concelho: '1312' };
 
 /** A API inteira com um banco em memória, um correio falso e contas já com sessão. */
@@ -31,8 +31,8 @@ export async function comContas({ sinal, ...opcoes }: Partial<Contas> & { /** Se
   const pasta = await mkdtemp(path.join(tmpdir(), 'qc-chat-')), central = criarCentral();
   pastas.push(pasta);
   const siteUrl = 'http://localhost:3100', s = criarApp(db, 'real', {
-    correio: { enviar: async m => { emails.push(m as Email & { para: string }); } }, moradas: { procurar: async () => null }, relatorios: { criar: async () => null }, fila: SEM_FILA,
-    segredo: 's'.repeat(32), siteUrl, avisos: central.avisos, ficheiros: criarFicheiros(pasta), recuperacaoPara: 'equipa@exemplo.pt', cookieSeguro: false, proxyIndicaIp: false, ...opcoes,
+    correio: { enviar: async m => { emails.push(m as Email & { para: string }); } }, moradas: { procurar: async () => null }, relatorios: { proposta: async () => null, criar: async () => null }, fila: SEM_FILA,
+    segredo: 's'.repeat(32), siteUrl, avisos: central.avisos, ficheiros: criarFicheiros(pasta), recuperacaoPara: 'equipa@exemplo.pt', stockPara: 'stock@exemplo.pt', partilhaStands: true, cookieSeguro: false, proxyIndicaIp: false, ...opcoes,
   }).listen(0);
   servidores.push(s);
   chats.push(ligarChat(s, { db, central, siteUrl, sinal }));
@@ -62,12 +62,13 @@ export async function comContas({ sinal, ...opcoes }: Partial<Contas> & { /** Se
   /** O token do último convite enviado para este email. */
   const tokenDe = (email: string) => emails.filter(m => m.para === email).map(m => m.texto.match(/\/convite#([\w-]{43})/)?.[1]).filter(Boolean).at(-1)!;
   const codigoDe = (email: string) => emails.filter(m => m.para === email).map(m => m.texto.match(/\b\d{6}\b/)?.[0]).filter(Boolean).at(-1)!;
-  /** Um vendedor que entrou pelo caminho todo: convite e dados. */
-  const vendedor = async (nome: string, dono: { cookie: string }) => {
+  /** Alguém que entrou pelo caminho todo: convite e dados. */
+  const entrar = async (nome: string, dono: { cookie: string }, funcao: 'vendedor' | 'gerente') => {
     const email = `${nome}@exemplo.pt`;
-    await pedir('POST', '/loja/convites', { email }, dono.cookie);
+    await pedir('POST', '/loja/convites', { email, funcao }, dono.cookie);
     const r = await pedir('POST', '/convites/aceitar', { token: tokenDe(email), nome, morada, aceitaTermos: true });
     return { id: r.json.dados.id as string, nome, email, cookie: r.cookie, conta: r.json.dados };
   };
-  return { pasta, siteUrl, lojista, vendedor, tokenDe, codigoDe, db, emails, base, servidor: s, pedir, conta, abrirSessao };
+  const vendedor = (nome: string, dono: { cookie: string }) => entrar(nome, dono, 'vendedor'), gerente = (nome: string, dono: { cookie: string }) => entrar(nome, dono, 'gerente');
+  return { pasta, siteUrl, lojista, vendedor, gerente, tokenDe, codigoDe, db, emails, base, servidor: s, pedir, conta, abrirSessao };
 }

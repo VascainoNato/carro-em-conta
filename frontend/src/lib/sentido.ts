@@ -15,6 +15,8 @@ export const noPainel = (caminho: string) => !ocupaEcra(caminho) && ["painel", "
 
 /** O chat tem a altura do ecrã e desliza por dentro. */
 export const encheEcra = (caminho: string) => caminho === "/painel/chat";
+/** O quadro só o faz no computador. No telemóvel, vê-se uma coluna de cada vez e a página desliza. */
+export const encheNoComputador = (caminho: string) => caminho === "/painel/quadro";
 
 /** O rodapé aparece na página inicial e nas consultas: comprar, vender, comparar e calculadora. */
 export const temRodape = (caminho: string) => ["", "comprar", "vender", "comparar", "avancado"].includes(zonaDe(caminho));

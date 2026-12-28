@@ -20,7 +20,7 @@ const SECCOES: Seccao[] = [
   ] },
   { id: "o-que-nao-fazemos", titulo: "O que não fazemos", paragrafos: ["O TabelAuto é uma ferramenta de informação. Por isso:"], pontos: [
     "não recomendamos que compre, venda ou recuse um carro: indicações como «bom preço» ou «caro» resultam apenas da comparação com o mercado;",
-    "não vendemos nem compramos carros, e não somos intermediários em nenhum negócio;",
+    "não vendemos nem compramos carros, e não somos intermediários em nenhum negócio, mesmo quando envia uma consulta a um stand através do site;",
     "não publicamos anúncios em seu nome;",
     "não verificamos o estado, o histórico, os quilómetros nem os documentos de nenhum carro;",
     "não garantimos que um carro se venda, nem por que valor ou em quanto tempo;",
@@ -50,10 +50,14 @@ const SECCOES: Seccao[] = [
     "enviar no chat conteúdos ilegais, ofensivos ou ficheiros que possam causar danos;",
     "apresentar os resultados como uma avaliação oficial ou certificada.",
   ] },
-  { id: "loja", titulo: "Lojas, vendedores e chat", paragrafos: [
-    "O profissional que cria a loja é responsável por quem convida e pelos acessos que dá. Deve avisar os vendedores de que vê as consultas que eles fazem na loja.",
+  { id: "loja", titulo: "Lojas, colaboradores e chat", paragrafos: [
+    "O profissional que cria a loja é responsável por quem convida e pelos acessos que dá. Pode nomear gerentes. Deve avisar a equipa de que o responsável e os gerentes veem as consultas feitas na loja.",
     "O chat serve para o trabalho da loja. Cada pessoa responde pelo que envia e deve ter o direito de o partilhar.",
-    "Se o responsável fechar a loja, as conversas e os ficheiros são eliminados e os vendedores passam a ter uma conta de particular. Não é possível anular esta ação.",
+    "Se o responsável fechar a loja, as conversas e os ficheiros são eliminados e as pessoas da equipa passam a ter uma conta de particular. Não é possível anular esta ação.",
+  ] },
+  { id: "stands", titulo: "Consultas enviadas a stands", paragrafos: [
+    "Se enviar uma consulta a stands da zona, eles recebem os seus contactos e podem responder-lhe. Mostramos primeiro os que têm na garagem um carro semelhante e depois os mais próximos. A ordem não é uma recomendação, e não verificamos os stands nem o que propõem.",
+    "O stand só pode usar esses contactos para responder ao pedido. Não os pode usar para publicidade nem dar a outras pessoas.",
   ] },
   { id: "responsabilidade", titulo: "Responsabilidade", paragrafos: [
     "Procuramos que a informação esteja certa e atualizada, mas não garantimos que esteja sempre completa, sem erros ou disponível. A decisão de comprar, vender ou anunciar é sua.",
@@ -68,7 +72,7 @@ export default function Termos() {
   return (
     <>
       <TituloPagina titulo="Termos e condições" texto="O que o site faz, o que não faz e as regras para o utilizar." />
-      <Documento atualizado="27 de dezembro de 2026" aviso="Versão provisória. O site ainda está em desenvolvimento e falta identificar o responsável." seccoes={SECCOES} />
+      <Documento atualizado="28 de dezembro de 2026" aviso="Versão provisória. O site ainda está em desenvolvimento e falta identificar o responsável." seccoes={SECCOES} />
     </>
   );
 }

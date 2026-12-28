@@ -10,7 +10,7 @@ const LINHA = "foco flex min-h-14 w-full items-center gap-3 rounded-lg p-2 text-
 
 /** Escolher os colegas que recebem a consulta. Cada um recebe-a na conversa a dois, e mais ninguém a vê. */
 export function EnviarParaChat({ consulta, comContas, legenda = "Quem pode ver" }: { legenda?: string; consulta: string | null; /** Se seguem as contas do lucro. */ comContas: boolean }) {
-  const { porGuardar, aCarregar, repetir, pessoas, nenhuma, responsavel, todas, marcarTodas, escolher, quantas, nota, escrever, aEnviar, erro, aviso, enviar, href } = useEnviarConsulta(consulta, comContas);
+  const { porGuardar, aCarregar, repetir, pessoas, nenhuma, veTudo, todas, marcarTodas, escolher, quantas, nota, escrever, aEnviar, erro, aviso, enviar, href } = useEnviarConsulta(consulta, comContas);
   if (porGuardar) return <p className="text-muted-foreground">Só pode enviar a colegas as consultas guardadas na sua conta. Use um link público.</p>;
   if (aCarregar) return <p role="status" className="text-muted-foreground">A carregar a sua equipa…</p>;
   if (repetir) return <div className="flex flex-col items-start gap-3"><p role="alert" className="text-destructive">{erro}</p><Button variant="outline" className="h-11 px-4 text-base" onClick={repetir}>Tentar novamente</Button></div>;
@@ -19,7 +19,7 @@ export function EnviarParaChat({ consulta, comContas, legenda = "Quem pode ver" 
     <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
       <fieldset className="min-w-0">
         <legend className="font-heading text-lg font-semibold">{legenda}</legend>
-        <p className="mb-2 text-sm text-muted-foreground">Cada pessoa recebe o resultado na conversa privada consigo.{!responsavel && " O responsável da loja vê sempre todas as consultas."}</p>
+        <p className="mb-2 text-sm text-muted-foreground">Cada pessoa recebe o resultado na conversa privada consigo.{!veTudo && " O responsável e os gerentes da loja veem sempre todas as consultas."}</p>
         {marcarTodas && <label className="mb-1 flex min-h-11 w-fit cursor-pointer items-center gap-3 px-2 font-medium"><input type="checkbox" className="size-5 accent-primary" checked={todas} onChange={marcarTodas} disabled={aEnviar} />Selecionar todas</label>}
         <div className="flex max-h-64 flex-col gap-1 overflow-y-auto">
           {pessoas.map((p) => (

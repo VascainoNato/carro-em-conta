@@ -1,12 +1,14 @@
 import { cn } from "cn";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { ResultadoAvaliacao } from "@/components/resultado/ResultadoAvaliacao";
 import { ResultadoComparacao } from "@/components/resultado/ResultadoComparacao";
+import { EtiquetaConsulta } from "@/components/consultas/SeloConsulta";
 import { NumeroConsulta } from "@/components/consultas/NumeroConsulta";
+import { LigacaoInicio } from "@/components/menu/LigacaoInicio";
 import { buttonVariants } from "@/components/ui/button";
 import { formatarData } from "@/lib/formatar";
+import { NOMES_FERRAMENTA } from "@/lib/ferramentas";
 import { montarPartilha } from "@/lib/vistaPartilha";
 import { lerPartilha } from "@/servidor/relatorio";
 import { PdfPartilhado } from "../../partilhar";
@@ -24,13 +26,15 @@ async function Resultado({ params }: Props) {
   const p = await lerPartilha((await params).codigo);
   if (!p) return <Inexistente />;
   const v = montarPartilha(p.pedido, p.resultado);
-  const acoes = <Link href="/" className={cn(buttonVariants(), "h-11 bg-sol px-5 text-base text-marinho hover:bg-sol/85")}>Fazer a minha consulta</Link>;
+  const acoes = <LigacaoInicio className={cn(buttonVariants(), "h-11 bg-sol px-5 text-base text-marinho hover:bg-sol/85")}>Fazer a minha consulta</LigacaoInicio>;
   return (
     <div className="contentor pt-8 md:pt-10">
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between md:mb-8">
         <div className="min-w-0">
-          <h1 className="sobre-estrada w-fit text-3xl font-bold tracking-tight text-balance md:text-4xl">{v.titulo}</h1>
-          <p className="mt-2 text-lg text-muted-foreground">{p.autor ? <>Partilhado por <strong className="font-semibold text-foreground">{p.autor}</strong> a </> : "Partilhado a "}{formatarData(p.criadaEm.slice(0, 10))}. {p.precosDe ? <>Os preços são de {formatarData(p.precosDe.slice(0, 10))}.</> : "Os preços são desse dia."}</p>
+          <EtiquetaConsulta tipo={v.tema} className="mb-3" />
+          <h1 className="sobre-estrada w-fit text-3xl font-bold tracking-tight text-balance md:text-4xl">{NOMES_FERRAMENTA[v.tema].resultado}</h1>
+          <p className="mt-2 text-lg font-medium">{v.titulo}</p>
+          <p className="mt-1 text-lg text-muted-foreground">{p.autor ? <>Partilhado por <strong className="font-semibold text-foreground">{p.autor}</strong> a </> : "Partilhado a "}{formatarData(p.criadaEm.slice(0, 10))}. {p.precosDe ? <>Os preços são de {formatarData(p.precosDe.slice(0, 10))}.</> : "Os preços são desse dia."}</p>
           {p.numero && <NumeroConsulta numero={p.numero} />}
         </div>
         <div className="shrink-0"><PdfPartilhado codigo={p.codigo} /></div>

@@ -14,7 +14,8 @@ test("vender não exige preço, comprar exige", () => {
   expect(lerFormulario("vender", "particular", v).pedido?.entrada).toEqual({ operacao: "vender", marca: "Mini", modelo: "cooper", ano: 2009, km: 206000, combustivel: null, caixa: null, preco: null, reparacao: 0 });
   expect(lerFormulario("comprar", "particular", v)).toEqual({ erros: { preco: "Indique o preço pedido." } });
   expect(lerFormulario("comprar", "particular", { ...v, preco: "7000" }).pedido?.entrada).toMatchObject({ preco: 7000, reparacao: 500 });
-  expect(Object.keys(lerFormulario("vender", "particular", { ...v, marca: "", grupo: "", modelo: "", ano: "20", km: "" }).erros)).toEqual(["marca", "ano", "km"]);
+  expect(Object.keys(lerFormulario("vender", "particular", { ...v, marca: "", grupo: "", modelo: "", ano: "20", km: "" }).erros)).toEqual(["marca", "ano"]);
+  expect(lerFormulario("vender", "particular", { ...v, km: "" }).pedido?.entrada.km).toBeNull();
 });
 test("ao vender mostra o preço, com que se comparou e quanto pode receber", () => {
   const r = montarAvaliacao(lerFormulario("vender", "particular", v).pedido!.entrada, a);
@@ -28,7 +29,7 @@ test("ao comprar explica o veredicto, com as reparações", () => {
   const r = montarAvaliacao(e, { ...a, venda: null, analise: { total: 7500, diferenca: 1050, codigo: "caro", mensagem: "Caro", maisBaratos: 14 } });
   expect(r.veredicto?.tom).toBe("mau");
   expect(limpo(r.veredicto?.explicacao)).toBe("Com as reparações, fica por 7.500 €: 1.050 € acima do preço de mercado. 14 dos 16 carros semelhantes são mais baratos.");
-  expect(limpo(r.graficos.precos?.legenda)).toBe("A barra mais escura é onde fica o preço deste carro: 7.500 €.");
+  expect(limpo(r.graficos.precos?.legenda)).toBe("Em destaque, onde fica o preço deste carro: 7.500 €.");
   expect(r.graficos.precos?.barras.map((b) => b.destaque)).toEqual([false, true, false]);
   expect(r.graficos.anos?.barras.find((b) => b.destaque)?.rotulo).toBe("2009");
   expect(r.graficos.km).toBeNull();

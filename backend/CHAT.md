@@ -1,14 +1,14 @@
 # Chat da loja
 
-Só para lojistas e vendedores (`chat:usar`), e só dentro da própria loja.
+Só para lojistas, gerentes e vendedores (`chat:usar`), e só dentro da própria loja.
 
 ## Como funciona
 
 Tudo o que se grava vai por um pedido HTTP normal. A mensagem fica primeiro no banco e só depois o WebSocket avisa quem está ligado. Se a ligação cair, o site liga-se outra vez e volta a pedir as conversas e as mensagens.
 
-Tipos de conversa: `geral` ("Toda a loja", criada sozinha), `grupo` (só o lojista cria e muda) e `direta` (duas pessoas).
+Tipos de conversa: `geral` ("Toda a loja", criada sozinha), `grupo` (só o lojista e os gerentes criam e mudam) e `direta` (duas pessoas).
 
-- O lojista **não** lê as conversas a dois em que não está.
+- O lojista e os gerentes **não** leem as conversas a dois em que não está.
 - Quem entra num grupo vê só as mensagens a partir desse momento.
 - As mensagens ficam enquanto a loja existir. O autor pode apagar uma sua para todos, com o ficheiro.
 
@@ -41,7 +41,7 @@ Ao partilhar uma consulta só segue o `id`: a API confirma que é de quem envia 
 
 ## Ligação
 
-`/api/chat/ligacao`, com o cookie da sessão. O servidor envia `mensagem`, `apagada`, `lida`, `escrever`, `presenca`, `conversas` (a lista mudou: pedir outra vez) e `consulta` (foi cancelada ou reativada: pedir outra vez as mensagens dessa conversa). O navegador só envia `{ tipo: "escrever", conversa }`.
+`/api/chat/ligacao`, com o cookie da sessão. O servidor envia `mensagem`, `apagada`, `lida`, `escrever`, `presenca`, `conversas` (a lista mudou: pedir outra vez) e `consulta` (foi cancelada ou reativada: pedir outra vez as mensagens dessa conversa) e `notificacao` (há um aviso novo no sino: ver [CONTA.md](CONTA.md#notificações); se for de mensagens, traz a `conversa`), `processo` (uma consulta mudou no quadro) e `quadro` (mudaram as colunas: ver [PROCESSOS.md](PROCESSOS.md)). O navegador só envia `{ tipo: "escrever", conversa }`.
 
 - A origem tem de ser a de `SITE_URL`, porque o CORS não protege WebSockets.
 - A cada 25 segundos há um sinal e a sessão é confirmada outra vez. O Next corta aos 30 uma ligação parada.

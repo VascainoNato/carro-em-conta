@@ -5,4 +5,6 @@ export type QuemPede = { sessao: string } | { bilhete: string };
 export interface Relatorios {
   /** Null se a consulta já não existir ou se quem a pede já não a puder abrir. */
   criar(consultaId: string, quem: QuemPede, /** Falso: só o preço do mercado, sem as contas do lucro. */ comContas?: boolean): Promise<Relatorio | null>;
+  /** O PDF de uma proposta. Null se já não abrir. */
+  proposta(codigo: string): Promise<Relatorio | null>;
 }

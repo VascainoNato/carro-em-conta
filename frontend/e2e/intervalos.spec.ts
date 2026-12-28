@@ -50,6 +50,8 @@ test("comprar com 8 anos: pergunta, deixa alterar sem pesquisar e avisa no resul
   await pesquisar.click(); await janela.getByRole("button", { name: "Alterar o intervalo" }).click();
   await expect(page.getByRole("group", { name: "Ano", exact: true }).getByLabel("De", { exact: true })).toHaveValue("2014");
   expect(pedidos.n).toBe(0); expect(await dados<unknown[]>(dono.api.get("/api/conta/consultas"))).toHaveLength(0);
+  // A janela sai com uma animação: enquanto não sai, há dois botões com este nome.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Continuar" }).click(); await pesquisar.click(); await janela.getByRole("button", { name: "Continuar" }).click();
   const aviso = page.getByText(/^Pesquisou carros de 2014 a 2021 \(8 anos\)\./);

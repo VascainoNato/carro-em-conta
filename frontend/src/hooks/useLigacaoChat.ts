@@ -8,11 +8,17 @@ import { abrirLigacao, obterConversas, obterPessoas } from "@/services/chat.serv
 import { abrirChat, mostrarQueEscreve, mudarLigada, pararDeEscrever, useChatStore } from "@/stores/chat.store";
 import type { Conversa, Evento, Mensagem, PaginaMensagens, Pessoa } from "@/types/chat.types";
 import type { Conta } from "@/types/conta.types";
+import type { TipoAviso } from "@/types/notificacao.types";
 import { PEDIDO_CONTA, useConta } from "./useConta";
+import { chaveSino } from "./useNotificacoes";
+import { chaveProcessos } from "./useColunas";
+import { acertarProcessos } from "./useProcesso";
 
 export const chavesChat = (eu: string | undefined) => ({ tudo: ["chat", eu], conversas: ["chat", eu, "conversas"], pessoas: ["chat", eu, "pessoas"], mensagens: (id: string) => ["chat", eu, "mensagens", id] });
 /** A conversa do endereço. Vem sempre na lista, mesmo que seja antiga. */
 const abertaAgora = () => new URLSearchParams(window.location.search).get("conversa");
+/** Está à frente da pessoa: vai ficar já lida, e o aviso dela não chega a ser preciso. */
+const aLer = (conversa: string | undefined) => !!conversa && conversa === abertaAgora() && document.visibilityState === "visible";
 /** As mais recentes. Quantas são não vai na chave: ao pedir mais, a lista cresce no mesmo sítio, e os avisos da ligação continuam a acertar nela. */
 export const pedidoConversas = (conta: Conta | null) => ({ queryKey: chavesChat(conta?.id).conversas, queryFn: ({ signal }: { signal: AbortSignal }) => obterConversas({ quantas: useChatStore.getState().quantas, aberta: abertaAgora() }, signal), enabled: pode(conta, "chat:usar"), retry: false, staleTime: 60_000, meta: { discreto: true } });
 export const pedidoPessoas = (conta: Conta | null) => ({ queryKey: chavesChat(conta?.id).pessoas, queryFn: ({ signal }: { signal: AbortSignal }) => obterPessoas(signal), enabled: pode(conta, "chat:usar"), retry: false, staleTime: 60_000, meta: { discreto: true } });
@@ -34,6 +40,7 @@ export function aplicarMensagem(cliente: QueryClient, eu: string, m: Mensagem) {
 }
 export const aplicarLida = (cliente: QueryClient, eu: string, conversa: string, pessoa: string, ate: number) =>
   mudar<Conversa[]>(cliente, chavesChat(eu).conversas, (l) => conversasLidas(l, conversa, pessoa, ate, eu));
+const pedirSino = (cliente: QueryClient, eu: string) => void cliente.invalidateQueries({ queryKey: chaveSino(eu) });
 export function aplicarApagada(cliente: QueryClient, eu: string, conversa: string, id: number) {
   mudar<Paginas>(cliente, chavesChat(eu).mensagens(conversa), (d) => ({ ...d, pages: tirarMensagem(d.pages, id) }));
   void cliente.invalidateQueries({ queryKey: chavesChat(eu).conversas });
@@ -45,12 +52,21 @@ function aplicarConsulta(cliente: QueryClient, eu: string, conversa: string) {
   for (const queryKey of [chavesChat(eu).mensagens(conversa), chavesChat(eu).conversas, ["consulta", eu], ["numero", eu]]) void cliente.invalidateQueries({ queryKey });
 }
 
+/** Um aviso novo. Se a função mudou, mudam também o menu e o que se pode ver. */
+function aplicarAviso(cliente: QueryClient, eu: string, assunto: TipoAviso) {
+  pedirSino(cliente, eu);
+  if (assunto === "funcao") for (const queryKey of [PEDIDO_CONTA.queryKey, ["consulta", eu], chavesChat(eu).pessoas]) void cliente.invalidateQueries({ queryKey });
+  if (assunto === "convite-aceite") void cliente.invalidateQueries({ queryKey: ["loja", eu] });
+}
+
 export function aplicarEvento(cliente: QueryClient, eu: string, e: Evento) {
   const chaves = chavesChat(eu);
   if (e.tipo === "mensagem") { pararDeEscrever(e.mensagem.conversa); aplicarMensagem(cliente, eu, e.mensagem); }
-  else if (e.tipo === "apagada") aplicarApagada(cliente, eu, e.conversa, e.id);
+  else if (e.tipo === "apagada") { aplicarApagada(cliente, eu, e.conversa, e.id); pedirSino(cliente, eu); }
   else if (e.tipo === "consulta") aplicarConsulta(cliente, eu, e.conversa);
-  else if (e.tipo === "lida") aplicarLida(cliente, eu, e.conversa, e.pessoa, e.ate);
+  else if (e.tipo === "lida") { aplicarLida(cliente, eu, e.conversa, e.pessoa, e.ate); if (e.pessoa === eu) pedirSino(cliente, eu); }
+  else if (e.tipo === "notificacao") { if (!aLer(e.conversa)) aplicarAviso(cliente, eu, e.assunto); }
+  else if (e.tipo === "processo" || e.tipo === "quadro") acertarProcessos(cliente, eu);
   else if (e.tipo === "escrever") mostrarQueEscreve(e.conversa, e.pessoa);
   else if (e.tipo === "presenca") {
     const pessoas = cliente.getQueryData<Pessoa[]>(chaves.pessoas), ligadas = new Set(e.ligadas);
@@ -71,7 +87,7 @@ export function useLigacaoChat(ativa: boolean) {
     abrirChat(eu);
     const fechar = abrirLigacao({
       // O que chegou enquanto não havia ligação está no servidor.
-      ligou: () => { mudarLigada(true); void cliente.invalidateQueries({ queryKey: chavesChat(eu).tudo }); },
+      ligou: () => { mudarLigada(true); void cliente.invalidateQueries({ queryKey: chavesChat(eu).tudo }); void cliente.invalidateQueries({ queryKey: chaveSino(eu) }); void cliente.invalidateQueries({ queryKey: chaveProcessos(eu) }); },
       desligou: () => mudarLigada(false),
       recebeu: (e) => aplicarEvento(cliente, eu, e),
       // Perdeu o acesso, ou saiu noutra janela. Quem acabou de sair nesta já não está aqui quando o relógio toca.

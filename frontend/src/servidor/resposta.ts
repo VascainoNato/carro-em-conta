@@ -18,7 +18,7 @@ const PEDIDO = z.discriminatedUnion("tipo", [
 ]);
 const PARTILHA = z.object({ pedido: PEDIDO });
 /** "consulta": é a API que pede, para enviar o PDF por email ou no chat, em nome de quem a fez. */
-const RELATORIO = z.union([z.object({ consulta: z.uuid(), semContas: z.boolean().optional() }), z.object({ codigo: z.string().regex(/^[0-9a-f]{32}$/) }), PARTILHA]);
+const RELATORIO = z.union([z.object({ consulta: z.uuid(), semContas: z.boolean().optional() }), z.object({ codigo: z.string().regex(/^[0-9a-f]{32}$/) }), z.object({ proposta: z.string().regex(/^[0-9a-f]{32}$/) }), PARTILHA]);
 const TAMANHO = 10_000;
 const ESTADOS: Partial<Record<string, number>> = { PEDIDO_INVALIDO: 400, SEM_SESSAO: 401, NAO_ENCONTRADO: 404, CONSULTA_CANCELADA: 409, CONSULTA_INDISPONIVEL: 409, DEMASIADOS_PEDIDOS: 429, API_INDISPONIVEL: 503, BANCO_INDISPONIVEL: 503 };
 

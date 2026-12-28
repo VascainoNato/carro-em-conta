@@ -6,7 +6,7 @@ export interface EntradaAvaliacao {
   marca: string;
   /** A null, todos os modelos da marca. */
   modelo: string | null;
-  /** A null quando se indica um intervalo. */
+  /** A null quando se indica um intervalo. Os km também podem não vir: contam todos. */
   ano: number | null; km: number | null;
   anoMin?: number | null; anoMax?: number | null; kmMin?: number | null; kmMax?: number | null;
   combustivel?: string | null; caixa?: string | null;

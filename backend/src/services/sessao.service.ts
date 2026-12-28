@@ -6,6 +6,8 @@ import { demasiadosPedidos, ErroApi } from '../middlewares/erroApi.ts';
 import { contaPorEmail, contaPorId, inserirConta } from '../models/conta.model.ts';
 import { contarFalha, devolverFalha, segundosDeEspera, segundosDePausa } from '../models/limite.model.ts';
 import { apagarExpirados, apagarSessao, contaDaSessao, gastarTentativa, inserirEntrada, inserirSessao, lerEntrada, usarEntrada } from '../models/sessao.model.ts';
+import { apagarEmailsDeClientes } from '../models/proposta.model.ts';
+import { apagarPedidosAntigos } from '../models/stands.model.ts';
 import type { Conta, NovaConta, PedidoCodigo } from '../types/conta.types.ts';
 import type { Db } from '../types/db.types.ts';
 import type { ContextoContas } from '../types/sessao.types.ts';
@@ -98,4 +100,8 @@ export async function sair({ db, avisos }: ContextoContas, token: string) {
   await apagarSessao(db, hashToken(token));
   avisos.fecharSessao(hashToken(token));
 }
-export const limparExpirados = (db: Db) => apagarExpirados(db);
+export async function limparExpirados(db: Db) {
+  await apagarExpirados(db);
+  await apagarEmailsDeClientes(db);
+  await apagarPedidosAntigos(db);
+}

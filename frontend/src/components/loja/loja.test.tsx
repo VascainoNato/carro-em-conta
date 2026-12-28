@@ -11,6 +11,7 @@ import * as loja from "@/services/loja.service";
 import { limparChat, useChatStore } from "@/stores/chat.store";
 import type { Conversa, Mensagem, Pessoa } from "@/types/chat.types";
 import type { Conta } from "@/types/conta.types";
+import type { Colaborador } from "@/types/loja.types";
 import { EnviarParaChat } from "@/components/partilha/EnviarParaChat";
 import { AceitarConvite } from "@/app/convite/convite";
 import { Chat } from "@/app/painel/chat/chat";
@@ -25,8 +26,9 @@ const aChat = jest.mocked(chat), aLoja = jest.mocked(loja), aContas = jest.mocke
 const BASE = { id: "eu", nome: "Rui Costa", email: "rui@exemplo.pt", criadaEm: "2026-01-01T00:00:00Z", morada: { rua: "Rua A, 1", codigoPostal: "1000-001", localidade: "Lisboa", concelho: { codigo: "1106", nome: "Lisboa", distrito: "Lisboa" } } };
 const L = { id: "l1", nome: "Auto Silva" };
 const PARTICULAR: Conta = { ...BASE, tipo: "particular", stand: null, loja: null, permissoes: ["consultas:proprias", "conta:editar", "conta:tipo"] };
-const VENDEDOR: Conta = { ...BASE, tipo: "vendedor", stand: null, loja: L, permissoes: ["consultas:proprias", "conta:editar", "chat:usar"] };
-const LOJISTA: Conta = { ...BASE, tipo: "lojista", stand: { nome: "Auto Silva", nif: "501964843", verificado: false }, loja: L, permissoes: ["consultas:proprias", "conta:editar", "conta:tipo", "loja:editar", "colaboradores:gerir", "consultas:loja", "chat:usar", "chat:grupos"] };
+const VENDEDOR: Conta = { ...BASE, tipo: "vendedor", stand: null, loja: L, permissoes: ["consultas:proprias", "conta:editar", "chat:usar", "processos:usar"] };
+const LOJISTA: Conta = { ...BASE, tipo: "lojista", stand: { nome: "Auto Silva", nif: "501964843", verificado: false }, loja: L, permissoes: ["consultas:proprias", "conta:editar", "conta:tipo", "loja:editar", "colaboradores:gerir", "colaboradores:funcoes", "consultas:loja", "chat:usar", "chat:grupos", "processos:usar", "processos:decidir"] };
+const GERENTE: Conta = { ...VENDEDOR, tipo: "gerente", permissoes: ["consultas:proprias", "conta:editar", "chat:usar", "chat:grupos", "colaboradores:gerir", "consultas:loja", "processos:usar", "processos:decidir"] };
 const PESSOAS: Pessoa[] = [{ id: "eu", nome: "Rui Costa", funcao: "lojista", suspensa: false, ligada: true }, { id: "ana", nome: "Ana Silva", funcao: "vendedor", suspensa: false, ligada: false }];
 const m = (id: number, autor: string, texto: string): Mensagem => ({ id, conversa: "c1", chave: `k${id}`, autor, texto, criadaEm: new Date().toISOString(), apagada: false, anexo: null, consulta: null });
 const CONVERSA: Conversa = { id: "c1", tipo: "direta", nome: null, participantes: [{ id: "eu", lida: 0 }, { id: "ana", lida: 0 }], porLer: 1, ultima: m(1, "ana", "Bom dia") };
@@ -44,12 +46,43 @@ beforeEach(() => {
 test("cada função só vê no menu o que pode usar", () => {
   const daLoja = (c: Conta) => paginasDoPainel(c, "/painel").find((g) => g.nome === "Loja")?.paginas.map((p) => p.nome);
   expect(daLoja(PARTICULAR)).toBeUndefined();
-  expect(daLoja(VENDEDOR)).toEqual(["Chat"]);
-  expect(daLoja(LOJISTA)).toEqual(["Colaboradores", "Chat"]);
+  expect(daLoja(VENDEDOR)).toEqual(["Quadro", "Chat"]);
+  expect(daLoja(GERENTE)).toEqual(["Quadro", "Colaboradores", "Chat"]);
+  expect(daLoja(LOJISTA)).toEqual(["Quadro", "Colaboradores", "Chat"]);
   expect(paginasDoPainel(VENDEDOR, "/painel").flatMap((g) => g.paginas).some((p) => p.href === "/comprar/profissional")).toBe(true);
 });
 
 describe("colaboradores", () => {
+  const pessoa = (id: string, nome: string, funcao: Colaborador["funcao"]): Colaborador => ({ id, nome, email: `${id}@exemplo.pt`, funcao, suspenso: false, desde: BASE.criadaEm, consultas: 1, limiteCompra: null });
+  const EQUIPA = { colaboradores: [pessoa("dono", "Dora Dona", "lojista"), pessoa("eu", "Rui Costa", "gerente"), pessoa("gil", "Gil Gerente", "gerente"), pessoa("ana", "Ana Silva", "vendedor")], convites: [{ id: "c1", email: "chefe@exemplo.pt", funcao: "gerente" as const, enviadoEm: BASE.criadaEm, expiraEm: BASE.criadaEm, expirado: false }] };
+  const acoesDe = async (nome: string) => {
+    fireEvent.click(await screen.findByRole("button", { name: `Ações para ${nome}` }));
+    const nomes = (await screen.findAllByRole("menuitem")).map((i) => i.textContent);
+    fireEvent.click(screen.getByRole("button", { name: `Ações para ${nome}` })); await waitFor(() => expect(screen.queryByRole("menuitem")).toBeNull());
+    return nomes;
+  };
+  test("o gerente só gere vendedores, e só convida vendedores", async () => {
+    aContas.obterConta.mockResolvedValue(GERENTE); aLoja.obterEquipa.mockResolvedValue(EQUIPA); aLoja.obterConsultasLoja.mockResolvedValue({ itens: [], total: 0, paginas: 1 });
+    montar(<Colaboradores />);
+    expect(await acoesDe("Ana Silva")).toEqual(["Enviar mensagem", "Ver consultas", "Limite de compra", "Suspender acesso"]);
+    expect(await acoesDe("Gil Gerente")).toEqual(["Enviar mensagem", "Ver consultas"]);
+    expect(await acoesDe("Dora Dona")).toEqual(["Enviar mensagem", "Ver consultas"]);
+    expect(await acoesDe("Rui Costa")).toEqual(["Ver consultas"]);
+    // Um convite para gerente é com o responsável.
+    expect(screen.queryByRole("button", { name: "Ações para chefe@exemplo.pt" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Convidar vendedor" }));
+    expect(within(await screen.findByRole("dialog", { name: "Convidar vendedor" })).queryByRole("radio")).toBeNull();
+  });
+  test("o responsável nomeia um gerente, depois de confirmar", async () => {
+    aContas.obterConta.mockResolvedValue({ ...LOJISTA, id: "dono" }); aLoja.obterEquipa.mockResolvedValue(EQUIPA); aLoja.obterConsultasLoja.mockResolvedValue({ itens: [], total: 0, paginas: 1 }); aLoja.mudarFuncao.mockResolvedValue(null);
+    montar(<Colaboradores />);
+    expect(await acoesDe("Gil Gerente")).toEqual(["Enviar mensagem", "Ver consultas", "Passar a vendedor", "Limite de compra", "Suspender acesso"]);
+    fireEvent.click(screen.getByRole("button", { name: "Ações para Ana Silva" })); fireEvent.click(await screen.findByRole("menuitem", { name: "Nomear gerente" }));
+    expect(aLoja.mudarFuncao).not.toHaveBeenCalled();
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Nomear Ana Silva gerente?" })).getByRole("button", { name: "Nomear gerente" }));
+    await waitFor(() => expect(aLoja.mudarFuncao).toHaveBeenCalledWith("ana", "gerente"));
+    expect(await screen.findByText(/Função alterada para gerente/)).toBeInTheDocument();
+  });
   test("o vendedor não vê a página nem chega a pedir os dados", async () => {
     aContas.obterConta.mockResolvedValue(VENDEDOR);
     montar(<Colaboradores />);
@@ -58,19 +91,20 @@ describe("colaboradores", () => {
   });
   test("o responsável convida e suspende, depois de confirmar", async () => {
     aContas.obterConta.mockResolvedValue(LOJISTA);
-    aLoja.obterEquipa.mockResolvedValue({ colaboradores: [{ id: "eu", nome: "Rui Costa", email: "rui@exemplo.pt", funcao: "lojista", suspenso: false, desde: BASE.criadaEm, consultas: 3 }, { id: "ana", nome: "Ana Silva", email: "ana@exemplo.pt", funcao: "vendedor", suspenso: false, desde: BASE.criadaEm, consultas: 1 }], convites: [] });
+    aLoja.obterEquipa.mockResolvedValue({ colaboradores: [{ id: "eu", nome: "Rui Costa", email: "rui@exemplo.pt", funcao: "lojista", suspenso: false, desde: BASE.criadaEm, consultas: 3, limiteCompra: null }, { id: "ana", nome: "Ana Silva", email: "ana@exemplo.pt", funcao: "vendedor", suspenso: false, desde: BASE.criadaEm, consultas: 1, limiteCompra: null }], convites: [] });
     aLoja.obterConsultasLoja.mockResolvedValue({ itens: [], total: 0, paginas: 1 });
     aLoja.convidar.mockRejectedValue(new ErroHttp("PEDIDO_INVALIDO", "Dados inválidos.", undefined, [{ campo: "email", mensagem: "Este email já tem conta." }]));
     aLoja.mudarAcesso.mockResolvedValue(null);
     montar(<Colaboradores />);
-    fireEvent.click(await screen.findByRole("button", { name: "Convidar vendedor" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Convidar pessoa" }));
     const janela = within(await screen.findByRole("dialog"));
     fireEvent.click(janela.getByRole("button", { name: "Enviar convite" }));
     expect(aLoja.convidar).not.toHaveBeenCalled();
-    fireEvent.change(janela.getByLabelText("Email do vendedor"), { target: { value: "Novo@exemplo.pt" } });
+    fireEvent.change(janela.getByLabelText("Email da pessoa"), { target: { value: "Novo@exemplo.pt" } });
+    fireEvent.click(janela.getByRole("radio", { name: "Gerente" }));
     fireEvent.click(janela.getByRole("button", { name: "Enviar convite" }));
     expect(await janela.findByText("Este email já tem conta.")).toBeInTheDocument();
-    expect(aLoja.convidar.mock.calls[0][0]).toBe("novo@exemplo.pt");
+    expect(aLoja.convidar.mock.calls[0][0]).toEqual({ email: "novo@exemplo.pt", funcao: "gerente" });
     fireEvent.click(janela.getByRole("button", { name: "Fechar" }));
     // O responsável não se pode suspender a si próprio.
     fireEvent.click(await screen.findByRole("button", { name: "Ações para Rui Costa" }));
@@ -98,7 +132,7 @@ describe("convite", () => {
   test("lê o token, tira-o do endereço e mostra o email sem o deixar mudar", async () => {
     window.history.replaceState(null, "", "/convite#segredo");
     aContas.obterConta.mockResolvedValue(null);
-    aLoja.verConvite.mockResolvedValue({ loja: "Auto Silva", convidadoPor: "Rui Costa", email: "novo@exemplo.pt", expiraEm: "" });
+    aLoja.verConvite.mockResolvedValue({ loja: "Auto Silva", convidadoPor: "Rui Costa", email: "novo@exemplo.pt", funcao: "gerente", expiraEm: "" });
     montar(<AceitarConvite />);
     expect(await screen.findByRole("heading", { name: "Junte-se à loja Auto Silva" })).toBeInTheDocument();
     expect(aLoja.verConvite.mock.calls[0][0]).toBe("segredo");

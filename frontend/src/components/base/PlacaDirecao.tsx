@@ -10,7 +10,7 @@ interface Props {
 const SETA = "size-4 transition-transform duration-200 motion-reduce:transform-none";
 
 /** O "Voltar" de todos os ecrãs com uma cena ao lado: no canto, por cima dela. */
-export const VoltarNaCena = ({ href, fixo }: { href: string; /** Vai sempre para o href. */ fixo?: boolean }) => <div className="absolute top-3 left-4 sm:left-6 lg:top-6 lg:left-8"><PlacaDirecao href={href} texto="Voltar" voltar={fixo ? "fixo" : true} /></div>;
+export const VoltarNaCena = ({ href, fixo, aoTocar }: { href: string; /** Vai sempre para o href. */ fixo?: boolean; aoTocar?: () => void }) => <div className="absolute top-3 left-4 sm:left-6 lg:top-6 lg:left-8"><PlacaDirecao href={href} texto="Voltar" voltar={fixo ? "fixo" : true} aoTocar={aoTocar} /></div>;
 
 /** Um sinal de direção: azul, com o filete branco e a seta para onde se segue. */
 export function PlacaDirecao({ href, texto, voltar, atual, larga, aoTocar }: Props) {

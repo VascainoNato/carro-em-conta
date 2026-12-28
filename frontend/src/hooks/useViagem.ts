@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, type MouseEvent } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, type MouseEvent } from "react";
 import { eDaConta, sentidoDe } from "@/lib/sentido";
 import { ecraDe, mostrou, mudaDeEcra, viajar } from "@/lib/viagem";
+import { PAINEL } from "./useConta";
 
 /** O destino do clique, se for uma ligação normal para outra página do site. */
 export function destinoDe(e: Pick<MouseEvent, "button" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey" | "target">, atual: Location): URL | null {
@@ -26,10 +27,13 @@ function paginaAnterior() {
 }
 
 /** Qualquer mudança de ecrã passa pela animação: ligações, placas de "Voltar" e botões do browser. */
-export function useViagem(caminho: string) {
+export function useViagem(caminho: string, comSessao: boolean) {
   const router = useRouter();
   // Quando isto corre, a página nova já está no ecrã.
   useLayoutEffect(() => mostrou({ caminho }), [caminho]);
+
+  // Com sessão, a página inicial dá logo lugar ao painel (ver useSaida.ts): não se anima uma página que não fica.
+  const dePassagem = useEffectEvent((endereco: string) => comSessao && ecraDe(endereco).caminho === "/");
 
   // Os botões do browser. É preciso chegar antes do Next, que trocaria logo a página: guarda-se o aviso e entrega-se já dentro da animação.
   useEffect(() => {
@@ -47,7 +51,7 @@ export function useViagem(caminho: string) {
       indice = agora;
       endereco = location.href;
       // Em alguns telemóveis, o gesto de voltar já traz a sua própria animação.
-      if (e.hasUAVisualTransition || !mudaDeEcra(location.href)) return;
+      if (e.hasUAVisualTransition || !mudaDeEcra(location.href) || dePassagem(location.href)) return;
       e.stopImmediatePropagation();
       viajar(sentido, location.href, () => {
         repetido = true;
@@ -69,6 +73,8 @@ export function useViagem(caminho: string) {
     const voltar = (e.target as Element).closest<HTMLElement>("[data-voltar]");
     // Vai até à página anterior como qualquer ligação. Recuar no histórico dependia do browser e às vezes não animava.
     if (voltar && voltar.dataset.voltar !== "fixo") url = paginaAnterior() ?? url;
+    // Com sessão, o início é o painel.
+    if (comSessao && url.pathname === "/") url = new URL(PAINEL, url);
     if (!mudaDeEcra(url.href)) return;
     // Impede a mudança imediata do Next; o resto do clique, como fechar o menu, continua.
     e.preventDefault();

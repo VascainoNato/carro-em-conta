@@ -15,6 +15,6 @@ try {
   await db.query(await readFile(new URL('../../db/schema.sql', import.meta.url), 'utf8'));
   if (!(await db.query('select 1 from anuncio limit 1')).rowCount) throw new Error('O banco de QA está vazio. Corra primeiro: npm run qa:semear');
   for (const tabela of ['convite', 'entrada', 'pausa', 'recuperacao']) await db.query(`delete from ${tabela} where email like $1`, [DOS_TESTES]);
-  // Uma loja só sai com o dono: primeiro os vendedores.
-  for (const tipo of ['vendedor', 'lojista', 'particular']) await db.query('delete from conta where tipo = $1 and email like $2', [tipo, DOS_TESTES]);
+  // Uma loja só sai com o dono: primeiro a equipa.
+  for (const tipo of ['vendedor', 'gerente', 'lojista', 'particular']) await db.query('delete from conta where tipo = $1 and email like $2', [tipo, DOS_TESTES]);
 } finally { await db.end(); }

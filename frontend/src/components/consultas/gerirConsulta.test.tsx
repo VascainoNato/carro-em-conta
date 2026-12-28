@@ -51,7 +51,7 @@ test("quem pode ver: mostra pessoas, grupos e links, e só retira depois de conf
   });
   api.retirarAcesso.mockResolvedValue(null);
   const janela = await abrir("Quem pode ver"), rui = (await within(janela).findByText("Rui Costa")).closest("li")!, grupo = within(janela).getByText("Vendas").closest("li")!;
-  expect(rui.textContent).toContain("Só o preço de mercado"); expect(grupo.textContent).toMatch(/Vê tudo.*Rui Costa e Dono/); expect(janela.textContent).toContain("O responsável da loja vê sempre");
+  expect(rui.textContent).toContain("Só o preço de mercado"); expect(grupo.textContent).toMatch(/Vê tudo.*Rui Costa e Dono/); expect(janela.textContent).toContain("O responsável e os gerentes da loja veem sempre");
   fireEvent.click(within(rui).getByRole("button", { name: "Remover o acesso: Rui Costa" })); expect(api.retirarAcesso).not.toHaveBeenCalled();
   fireEvent.click(within(rui).getByRole("button", { name: "Manter" })); fireEvent.click(within(rui).getByRole("button", { name: "Remover o acesso: Rui Costa" })); fireEvent.click(within(rui).getByRole("button", { name: "Remover acesso" }));
   await waitFor(() => expect(within(janela).queryByRole("button", { name: "Remover o acesso: Rui Costa" })).toBeNull()); expect(api.retirarAcesso).toHaveBeenCalledWith("um", "d");

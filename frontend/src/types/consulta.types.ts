@@ -1,3 +1,4 @@
+import type { EstadoProcesso } from "./processo.types";
 import type { Avaliacao, CodigoPreco, EntradaAvaliacao } from "./avaliacao.types";
 import type { Tom } from "./ecra.types";
 import type { Evolucao, Filtro, Mercado, ModeloComparado, Pagina, Veiculo } from "./mercado.types";
@@ -20,7 +21,7 @@ interface ResultadoCarro {
   mercado: number | null; valor: number | null;
   veredicto: { codigo: CodigoPreco | CodigoVeredicto; mensagem: string } | null;
 }
-type Guardada = { id: string; /** "TA-7K4M-92QX". */ numero: string; /** O que a pessoa lhe deu. */ nome: string | null; feitaEm: string; /** Quando se criou o primeiro link. */ partilhadaEm: string | null };
+type Guardada = { id: string; /** "TA-7K4M-92QX". */ numero: string; /** O que a pessoa lhe deu. */ nome: string | null; feitaEm: string; /** Quando se criou o primeiro link. */ partilhadaEm: string | null; /** Só nas listas, e só se já tiver um processo na loja. */ estado?: EstadoProcesso; /** O nome que a loja deu à coluna onde está, se não for o de origem. */ passo?: string };
 export type ConsultaAvaliacao = Guardada & Extract<PedidoConsulta, { tipo: "avaliacao" }> & ResultadoCarro;
 export type ConsultaCalculadora = Guardada & Extract<PedidoConsulta, { tipo: "calculadora" }> & ResultadoCarro;
 /** Um resultado por modelo, pela mesma ordem. */
@@ -67,6 +68,7 @@ export interface VistaConsulta {
   carro: string; detalhe: string; quando: string;
   rotulo: string; valor: string;
   veredicto: { tom: Tom; mensagem: string } | null;
+  /** Em que ponto vai na loja. Null se ainda não começou. */ estado: { nome: string; tom: Tom | null } | null;
   partilhada: boolean;
   /** O resultado desta consulta. */
   href: string;

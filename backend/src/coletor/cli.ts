@@ -9,6 +9,7 @@ import { fontesPorRecolher, pedidosGastos, ultimasRecolhas } from '../models/exe
 import { classificar } from '../config/versoes.ts';
 import { marcarRepetidos, reclassificar } from '../models/anuncio.model.ts';
 import { refazerCatalogo } from '../models/catalogo.model.ts';
+import { refazerZonas } from '../models/zona.model.ts';
 import { autorizarFonte } from '../models/fonte.model.ts';
 import { criarBoss, prepararFila } from '../fila/fila.ts';
 import { hoje } from '../config/datas.ts';
@@ -55,6 +56,7 @@ export async function correr([cmd, ...a]: string[]) {
       try { await prepararFila(boss); } finally { await boss.stop({ graceful: false }); }
       await marcarRepetidos(db);
       await refazerCatalogo(db);
+      await refazerZonas(db);
       await carregarConcelhos(db);
       for (const f of fontes) await registarFonte(db, f.nome, f.autorizacaoRef);
       for (const f of daApi) await registarFonte(db, f.nome, null);

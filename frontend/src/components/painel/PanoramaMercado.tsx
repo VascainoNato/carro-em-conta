@@ -1,5 +1,6 @@
 import { Info, RotateCw } from "lucide-react";
 import Link from "next/link";
+import { Paginacao } from "@/components/base/Paginacao";
 import { EscolhaModelo } from "@/components/campos/EscolhaModelo";
 import { GraficoBarras } from "@/components/graficos/GraficoBarras";
 import { GraficoColunas } from "@/components/graficos/GraficoColunas";
@@ -70,13 +71,14 @@ export function PanoramaMercado() {
             )}
             {tabela && tabela.linhas.length > 0 && (
               <section aria-labelledby="mercado-carros" className="min-w-0 border-t pt-6">
-                <h4 id="mercado-carros" className="mb-1 font-heading text-lg font-semibold">Carros à venda</h4>
-                <TabelaVeiculos tabela={tabela} paginacao={paginacao} aMudar={aMudar} />
+                <h4 id="mercado-carros" className="mb-1 scroll-mt-20 font-heading text-lg font-semibold">Carros à venda</h4>
+                <TabelaVeiculos tabela={tabela} paginacao={null} aMudar={aMudar} />
               </section>
             )}
           </div>
         )}
       </div>
+      {!erro && !incompleto && v && tabela && tabela.linhas.length > 0 && paginacao && <Paginacao {...paginacao} nome="carros à venda" inicio="mercado-carros" />}
     </section>
   );
 }

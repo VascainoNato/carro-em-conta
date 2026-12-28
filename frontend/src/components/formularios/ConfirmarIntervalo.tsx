@@ -1,3 +1,4 @@
+import { BotoesJanela } from "@/components/base/BotoesJanela";
 import { Janela } from "@/components/base/Janela";
 import { Button } from "@/components/ui/button";
 
@@ -10,10 +11,10 @@ const campoDoAno = () => [...document.querySelectorAll<HTMLElement>("[data-inter
 export function ConfirmarIntervalo({ texto, continuar, alterar, fechar }: Props) {
   return (
     <Janela aberta={texto !== null} titulo="O intervalo de anos é muito largo" texto={texto} fechar={fechar} focoFinal={campoDoAno}>
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <Button variant="outline" className="h-12 px-5 text-base" onClick={alterar}>Alterar o intervalo</Button>
+      <BotoesJanela>
+        <Button variant="discreto" className="h-12 px-5 text-base" onClick={alterar}>Alterar o intervalo</Button>
         <Button className="h-12 px-6 text-base" onClick={continuar}>Continuar</Button>
-      </div>
+      </BotoesJanela>
     </Janela>
   );
 }

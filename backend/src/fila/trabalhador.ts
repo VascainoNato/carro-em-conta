@@ -8,7 +8,7 @@ import { trabalhar } from './trabalhar.ts';
 
 /** "npm run fila": trata do que a API deixou para depois. Tem de estar sempre ligado; se parar, os trabalhos ficam à espera. */
 const env = lerEnv(), pool = criarPool(env.DATABASE_URL), boss = await criarBoss(pool, 'trabalhar');
-await trabalhar(boss, { db: pool, correio: criarCorreio(env.SMTP_URL, env.CORREIO_DE), relatorios: criarRelatorios(env.SITE_URL), segredo: env.CODIGO_SEGREDO, ficheiros: criarFicheiros(env.PASTA_CHAT) });
+await trabalhar(boss, { db: pool, correio: criarCorreio(env.SMTP_URL, env.CORREIO_DE), relatorios: criarRelatorios(env.SITE_URL), segredo: env.CODIGO_SEGREDO, ficheiros: criarFicheiros(env.PASTA_CHAT), siteUrl: env.SITE_URL });
 console.log(`Fila a trabalhar (ambiente: ${env.AMBIENTE})`);
 
 // Acaba os PDF que tem a meio antes de sair.

@@ -15,6 +15,10 @@ const esquema = z.object({
   SMTP_URL: z.string().regex(/^smtps?:\/\//, 'tem de começar por smtp:// ou smtps://'),
   CORREIO_DE: z.string().min(3),
   RECUPERACAO_PARA: z.email('tem de ser um email'),
+  /** Quem recebe os ficheiros do stock. Sem ela, vão para RECUPERACAO_PARA. */
+  STOCK_PARA: z.preprocess(v => v || undefined, z.email('tem de ser um email').optional()),
+  /** Se os particulares podem partilhar consultas com stands. Sem ela, só neste computador: ao público, precisa primeiro de validação jurídica. */
+  PARTILHA_STANDS: z.preprocess(v => v || undefined, z.enum(['sim', 'nao']).optional()),
   CODIGO_SEGREDO: z.string().min(32),
   /** Ficheiros do chat. Tem dados de quem usa o site: fora do git e fora da pasta pública. */
   PASTA_CHAT: z.string().min(1).default('ficheiros'),

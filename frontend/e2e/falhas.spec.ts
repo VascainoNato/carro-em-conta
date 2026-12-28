@@ -16,7 +16,7 @@ test("com a API parada, aparece o aviso e dá para tentar de novo sem perder o f
   await aviso.getByRole("button", { name: "Tentar novamente" }).click();
   await expect(aviso).toHaveCount(0);
   await page.getByRole("button", { name: "Ver se é bom preço" }).click();
-  await expect(page.getByRole("heading", { name: "O seu resultado" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Resultado da (compra|venda)$/ })).toBeVisible();
 });
 
 test("sem ligação à internet, também há um aviso", async ({ page }) => {

@@ -1,12 +1,14 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { EtiquetaConsulta } from "@/components/consultas/SeloConsulta";
 import { NumeroConsulta } from "@/components/consultas/NumeroConsulta";
 import { Etapas } from "@/components/formularios/Etapas";
+import type { TipoConsulta } from "@/types/consulta.types";
 import type { Etapa } from "@/types/percurso.types";
 
-interface Props { etapas: Etapa[]; passo: string; titulo: string; texto: string; /** À direita do título. No telemóvel, por baixo. */ lado?: ReactNode; /** O da consulta que está no ecrã. */ numero?: string | null; children: ReactNode }
+interface Props { etapas: Etapa[]; passo: string; titulo: string; texto: string; /** À direita do título. No telemóvel, por baixo. */ lado?: ReactNode; /** O da consulta que está no ecrã. */ numero?: string | null; /** Que consulta é. Só se mostra no resultado. */ ferramenta?: { tipo: TipoConsulta; detalhe?: string }; children: ReactNode }
 
 /** Um passo de um percurso: a barra dos passos, o título e o conteúdo. No resultado, a consulta está feita e a barra sai. */
-export function EcraPasso({ etapas, passo, titulo, texto, lado, numero, children }: Props) {
+export function EcraPasso({ etapas, passo, titulo, texto, lado, numero, ferramenta, children }: Props) {
   const cabeca = useRef<HTMLHeadingElement>(null);
   const anterior = useRef(passo);
   const noFim = etapas.at(-1)?.estado === "atual";
@@ -23,6 +25,7 @@ export function EcraPasso({ etapas, passo, titulo, texto, lado, numero, children
       <div className="contentor pt-8 md:pt-10">
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between md:mb-8">
           <div className="sobre-estrada min-w-0">
+            {noFim && ferramenta && <EtiquetaConsulta {...ferramenta} className="mb-3" />}
             <h1 ref={cabeca} tabIndex={-1} className="text-3xl font-bold tracking-tight text-balance outline-none md:text-4xl">{titulo}</h1>
             <p className="mt-2 text-lg text-muted-foreground">{texto}</p>
             {numero && <NumeroConsulta numero={numero} />}

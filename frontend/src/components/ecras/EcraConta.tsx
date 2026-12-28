@@ -3,7 +3,7 @@ import { VoltarNaCena } from "@/components/base/PlacaDirecao";
 
 interface Props {
   cena: ReactNode; /** Para onde se volta. Sem isto, não há placa. */ voltar?: string; /** Volta sempre a "voltar", mesmo que a pessoa tenha vindo de outra página. */ fixo?: boolean;
-  etapas?: ReactNode; icone?: ReactNode; titulo: string; texto: ReactNode; children: ReactNode;
+  /** Por cima do título: os passos ou os separadores. */ etapas?: ReactNode; icone?: ReactNode; titulo: string; texto: ReactNode; children: ReactNode;
 }
 
 /** O ecrã de entrar e de criar conta: a cena de um lado e o que há a fazer do outro. No telemóvel, a cena fica por cima. */
@@ -11,12 +11,12 @@ export function EcraConta({ cena, voltar, fixo, etapas, icone, titulo, texto, ch
   const caixa = useRef<HTMLDivElement>(null);
   const cabeca = useRef<HTMLHeadingElement>(null);
   const anterior = useRef(titulo);
-  // Ao mudar de passo, o ecrã volta ao topo e o leitor de ecrã lê o novo título, a não ser que já se esteja num campo.
+  // Ao mudar de passo, o ecrã volta ao topo e o leitor de ecrã lê o novo título, a não ser que já se esteja num campo ou nos separadores.
   useEffect(() => {
     if (anterior.current === titulo) return;
     anterior.current = titulo;
     window.scrollTo(0, 0);
-    if (!caixa.current?.contains(document.activeElement)) cabeca.current?.focus({ preventScroll: true });
+    if (!caixa.current?.contains(document.activeElement) && !document.activeElement?.closest("[data-separadores]")) cabeca.current?.focus({ preventScroll: true });
   }, [titulo]);
   return (
     <div className="grid flex-1 max-lg:grid-rows-[auto_1fr] lg:grid-cols-2">

@@ -103,7 +103,7 @@ export function useComparacao() {
       titulo: `${i + 1}.º modelo`,
       campos: [
         ...montarEscolhas(v, catalogo, erros[i] ?? {}, true),
-        campoAno(v, erros[i] ?? {}, "Ano (opcional)"), campoKm(v, erros[i] ?? {}, "Quilómetros (opcional)"),
+        campoAno(v, erros[i] ?? {}, "Ano (opcional)"), campoKm(v, erros[i] ?? {}),
         { id: "combustivel", rotulo: "Combustível (opcional)", valor: v.combustivel, opcoes: COMBUSTIVEIS },
       ].map((c) => ("limites" in c ? { ...c, id: `${i}.${c.id}`, exato: c.exato && { ...c.exato, id: `${i}.${c.exato.id}` }, limites: c.limites.map((l) => ({ ...l, id: `${i}.${l.id}` })) } : { ...c, id: `${i}.${c.id}` })),
       retirar: lista.length > MINIMO ? () => { mudar(lista.filter((_, j) => j !== i)); setErros(erros.filter((_, j) => j !== i)); } : undefined,

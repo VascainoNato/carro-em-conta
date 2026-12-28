@@ -27,5 +27,5 @@ export function ConsultaRecusada({ motivo, id, referencia, repetir }: Recusa) {
   if (motivo === "cancelada") return <Cancelada id={id} />;
   if (motivo === "indisponivel") return <SemAcesso voltar={LISTA} titulo="Esta consulta está cancelada" texto="Enquanto estiver cancelada, ninguém vê o resultado. Só quem a fez a pode reativar." />;
   if (motivo === "avaria") return <EcraErro referencia={referencia} tentar={repetir} voltar={LISTA} />;
-  return <SemAcesso voltar={LISTA} titulo="Não tem acesso a esta consulta" texto="Só a abrem quem a fez, as pessoas escolhidas e o responsável da loja. Se precisa de a ver, peça a quem a fez." />;
+  return <SemAcesso voltar={LISTA} titulo="Não tem acesso a esta consulta" texto="Só a abrem quem a fez, as pessoas escolhidas, o responsável e os gerentes da loja. Se precisa de a ver, peça a quem a fez." />;
 }

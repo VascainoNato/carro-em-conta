@@ -1,10 +1,11 @@
 import type { Avaliacao, CodigoPreco, EntradaAvaliacao } from './avaliacao.types.ts';
 import type { Evolucao, FiltroMercado, MetaMercado, ModeloComparado, PaginaVeiculos, ResumoMercado } from './mercado.types.ts';
+import type { EstadoProcesso } from './processo.types.ts';
 import type { LinkPartilhado } from './partilha.types.ts';
 import type { CodigoVeredicto, EntradaSimulacao, Simulacao } from './simulacao.types.ts';
 
 type Entrada = Omit<EntradaAvaliacao, 'concelho'>;
-type ContasLojista = Pick<EntradaSimulacao, 'operacao' | 'objetivo' | 'objetivoEm' | 'reparacao' | 'preco' | 'iva'>;
+export type ContasLojista = Pick<EntradaSimulacao, 'operacao' | 'objetivo' | 'objetivoEm' | 'reparacao' | 'preco' | 'iva'>;
 /** Todos os campos da calculadora. "mediana" a null usa o preço do mercado; com valor, é o que a pessoa pôs no lugar dele. */
 export type ContasCalculadora = Omit<EntradaSimulacao, 'mediana'> & { mediana: number | null };
 
@@ -35,7 +36,7 @@ export type VistoConsulta =
   | { avaliacao: Avaliacao; simulacao: Simulacao | null; mercado: { resumo: ResumoMercado; meta: MetaMercado; evolucao: Evolucao; veiculos: PaginaVeiculos } }
   | { modelos: ModeloComparado[] };
 
-export type Consulta = { id: string; /** "TA-7K4M-92QX": o que se diz a quem dá apoio. */ numero: string; /** O que a pessoa lhe deu. */ nome: string | null; feitaEm: string; /** Quando se criou o primeiro link. */ partilhadaEm: string | null } & (
+export type Consulta = { id: string; /** "TA-7K4M-92QX": o que se diz a quem dá apoio. */ numero: string; /** O que a pessoa lhe deu. */ nome: string | null; feitaEm: string; /** Quando se criou o primeiro link. */ partilhadaEm: string | null; /** Só nas listas, e só se a consulta já tiver um processo na loja. */ estado?: EstadoProcesso; /** O nome que a loja deu à coluna onde está, se não for o de origem. */ passo?: string } & (
   | Extract<PedidoConsulta, { tipo: 'avaliacao' }> & ResultadoCarro
   | Extract<PedidoConsulta, { tipo: 'calculadora' }> & ResultadoCarro
   | Extract<PedidoConsulta, { tipo: 'comparacao' }> & ResultadoComparacao);

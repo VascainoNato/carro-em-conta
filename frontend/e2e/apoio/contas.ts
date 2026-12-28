@@ -2,7 +2,8 @@ import { randomInt } from "node:crypto";
 import { expect, request, type APIRequestContext, type Browser, type BrowserContext } from "@playwright/test";
 import { CORREIO, SITE } from "./ambiente";
 
-type Tipo = "particular" | "lojista" | "vendedor";
+type Funcao = "vendedor" | "gerente";
+type Tipo = "particular" | "lojista" | Funcao;
 export interface Pessoa { id: string; email: string; nome: string; api: APIRequestContext }
 
 const MORADA = { rua: "Rua das Flores, 10", codigoPostal: "4050-262", localidade: "Porto", concelho: "1312" };
@@ -36,7 +37,7 @@ export async function dados<T>(resposta: Promise<import("@playwright/test").APIR
 const novaApi = () => request.newContext({ baseURL: SITE, extraHTTPHeaders: { origin: SITE } });
 
 /** Uma conta nova, já com sessão. Pela API, para cada teste começar no que quer confirmar. */
-export async function criarConta(tipo: Exclude<Tipo, "vendedor">, nome: string): Promise<Pessoa> {
+export async function criarConta(tipo: Exclude<Tipo, Funcao>, nome: string): Promise<Pessoa> {
   const api = await novaApi(), email = novoEmail();
   const { entradaId } = await dados<{ entradaId: string }>(api.post("/api/contas", { data: { email, nome, morada: MORADA, aceitaTermos: true } }));
   const { id } = await dados<{ id: string }>(api.post("/api/sessoes", { data: { entradaId, codigo: await lerCodigo(email) } }));
@@ -45,16 +46,19 @@ export async function criarConta(tipo: Exclude<Tipo, "vendedor">, nome: string):
 }
 
 /** O link de um convite, tal como chega por email. */
-export async function convidar(dono: Pessoa, email = novoEmail()) {
-  await dados(dono.api.post("/api/loja/convites", { data: { email } }));
+export async function convidar(dono: Pessoa, email = novoEmail(), funcao: Funcao = "vendedor") {
+  await dados(dono.api.post("/api/loja/convites", { data: { email, funcao } }));
   const { texto } = await lerEmail(email, /convi|loja|stand/i);
   return { email, link: texto.match(/https?:\/\/\S+/)![0] };
 }
-export async function criarVendedor(dono: Pessoa, nome: string): Promise<Pessoa> {
-  const api = await novaApi(), { email, link } = await convidar(dono);
+export async function criarColaborador(dono: Pessoa, nome: string, funcao: Funcao): Promise<Pessoa> {
+  const api = await novaApi(), { email, link } = await convidar(dono, novoEmail(), funcao);
   const { id } = await dados<{ id: string }>(api.post("/api/convites/aceitar", { data: { token: link.match(/[\w-]{43}/)![0], nome, morada: MORADA, aceitaTermos: true } }));
   return { id, email, nome, api };
 }
+
+export const criarVendedor = (dono: Pessoa, nome: string) => criarColaborador(dono, nome, "vendedor");
+export const criarGerente = (dono: Pessoa, nome: string) => criarColaborador(dono, nome, "gerente");
 
 /** O texto de um PDF, para se confirmar o que lá está escrito. */
 export async function lerPdf(bytes: Buffer) {
@@ -73,3 +77,8 @@ export const CLIO = { operacao: "comprar", marca: "Renault", modelo: "clio", ano
 /** Uma consulta de lojista já feita, com as contas do lucro. */
 export const criarConsulta = (p: Pessoa, contas: object | null = { operacao: "comprar", objetivo: 1500, reparacao: 600, preco: 9000, iva: true }) =>
   dados<{ id: string; valor: number; mercado: number }>(p.api.post("/api/conta/consultas", { data: { tipo: "avaliacao", entrada: CLIO, contas } }));
+/** Uma ação sobre a versão mais recente da consulta, como no quadro. */
+export async function agirNoProcesso<T = unknown>(p: Pessoa, id: string, corpo: object): Promise<T> {
+  const { processo } = await dados<{ processo: { versao: number } }>(p.api.get(`/api/processos/${id}`));
+  return dados<T>(p.api.post(`/api/processos/${id}/acoes`, { data: { versao: processo.versao, ...corpo } }));
+}

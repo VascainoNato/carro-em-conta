@@ -1,3 +1,4 @@
+import { NOTIFICACOES_DIAS } from '../config/conta.ts';
 import type { NovaConta } from '../types/conta.types.ts';
 import type { Db } from '../types/db.types.ts';
 
@@ -43,6 +44,7 @@ export async function apagarExpirados(db: Db) {
   await db.query(`delete from pausa where cardinality(falhas) = 0 or coalesce(ate, falhas[cardinality(falhas)]) < now() - interval '1 day'`);
   await db.query(`delete from recuperacao where criada_em < now() - interval '1 day'`);
   await db.query(`delete from convite where expira_em < now() - interval '30 days'`);
+  await db.query('delete from notificacao where criada_em < now() - make_interval(days => $1::int)', [NOTIFICACOES_DIAS]);
   await db.query('delete from partilha where expira_em <= now()');
   await db.query('delete from sessao where expira_em <= now()');
   await db.query(`delete from envio where feito_em < now() - interval '1 day'`);

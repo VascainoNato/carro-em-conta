@@ -13,7 +13,7 @@ test("comprar como particular: diz se o preço é bom", async ({ page }) => {
   await expect(page.getByText("Indique o preço pedido.")).toBeVisible();
   await page.getByLabel("Preço pedido", { exact: true }).fill("15000");
   await page.getByRole("button", { name: "Ver se é bom preço" }).click();
-  await expect(page.getByRole("heading", { name: "O seu resultado" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Resultado da (compra|venda)$/ })).toBeVisible();
   await expect(page.getByRole("region", { name: "Resultado" })).toContainText(/Caro|Acima/);
   await expect(page.getByRole("heading", { name: "Preços no mercado" })).toBeVisible();
   // Sem conta não há barra de passos no resultado, e a página cabe no ecrã.
@@ -129,13 +129,13 @@ test("comprar como profissional, sem querer lucro: só compara o preço, e reabr
   await page.goto("/comprar/profissional");
   await escolherClio(page);
   await page.getByRole("button", { name: "Continuar" }).click();
-  const visto = page.getByRole("checkbox", { name: /revender com lucro/ });
+  const visto = page.getByRole("switch", { name: /revender com lucro/ });
   await expect(visto).toBeChecked();
   await page.getByText("Vou comprar para revender com lucro").click();
   await expect(visto).not.toBeChecked();
   // Sem lucro, também não há IVA sobre a margem.
   await expect(page.getByRole("textbox", { name: /ganhar/ })).toHaveCount(0);
-  await expect(page.getByRole("checkbox", { name: /IVA/ })).toHaveCount(0);
+  await expect(page.getByRole("switch", { name: /IVA/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Ver se é bom preço" }).click();
   await expect(page.getByText("Indique o preço pedido.")).toBeVisible();
   // Voltar a pôr o visto traz os campos do lucro, sem o erro antigo.
@@ -171,7 +171,7 @@ test("calculadora: sem querer lucro, o máximo é o preço de mercado menos as r
   await expect(page.getByText("Máximo a oferecer").first()).toBeVisible();
   await expect(page.getByText("Quanto quer poupar")).toHaveCount(0);
   await page.getByText("Vou vender", { exact: true }).click();
-  await expect(page.getByRole("checkbox", { name: /revender com lucro/ })).toHaveCount(0);
+  await expect(page.getByRole("switch", { name: /revender com lucro/ })).toHaveCount(0);
   await semScrollHorizontal(page);
 });
 

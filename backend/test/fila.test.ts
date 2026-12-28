@@ -2,11 +2,14 @@ import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import type { PGlite } from '@electric-sql/pglite';
 import { fromPglite, type PgBoss } from 'pg-boss';
-import { criarBoss, criarFila, PDF, pedirPdf, prepararFila } from '../src/fila/fila.ts';
+import { AVISO, criarBoss, criarFila, PDF, pedirPdf, prepararFila } from '../src/fila/fila.ts';
 import { trabalhar } from '../src/fila/trabalhar.ts';
 import { criarBilhete, lerBilhete } from '../src/hooks/bilhete.hook.ts';
 import { emTransacao } from '../src/config/bd.ts';
 import { criarEnvio } from '../src/services/envio.service.ts';
+import { darFuncao } from '../src/services/loja.service.ts';
+import type { Conta } from '../src/types/conta.types.ts';
+import type { ContextoContas } from '../src/types/sessao.types.ts';
 import type { QuemPede } from '../src/types/relatorio.types.ts';
 import { comContas } from './apoio/contas.ts';
 
@@ -19,7 +22,7 @@ async function montar(falhas: object[] = []) {
   const m = await comContas(), ana = await m.conta('ana'), enviados: { para: string; pdf: string }[] = [], pedidos: QuemPede[] = [];
   const opcoes = {
     db: m.db, segredo: SEGREDO, correio: { enviar: async (e: any) => { const f = falhas.shift(); if (f) throw f; enviados.push({ para: e.para, pdf: e.anexos[0].dados.toString() }); } },
-    relatorios: { criar: async (id: string, quem: QuemPede) => { pedidos.push(quem); return { nome: 'x.pdf', titulo: 't', carro: 'c', dados: Buffer.from(id) }; } },
+    relatorios: { proposta: async () => null, criar: async (id: string, quem: QuemPede) => { pedidos.push(quem); return { nome: 'x.pdf', titulo: 't', carro: 'c', dados: Buffer.from(id) }; } },
   };
   const consultar = async (km = 80000, calculadora = false) => (await m.pedir('POST', '/conta/consultas', { ...(calculadora && { tipo: 'calculadora' }), entrada: { ...entrada, km } }, ana.cookie)).json.dados as { id: string; numero: string };
   return { ...m, ana, enviados, pedidos, opcoes, consultar };
@@ -74,7 +77,22 @@ test('a fila guarda o trabalho no banco, junta os repetidos, desfaz-se com a tra
   const trabalhos = async () => (await m.db.query(`select data, state, output::text from pgboss.job where name = 'pdf'`)).rows;
   assert.deepEqual((await trabalhos()).map(x => x.data), [{ consulta: a.id }], 'só o id, uma vez');
   // Dois trabalhadores ao mesmo tempo: cada PDF sai uma vez.
-  for (let i = 0; i < 2; i++) { const w = await criarBoss(m.db, 'trabalhar', pglite); abertos.push(w); await trabalhar(w, { ...m.opcoes, ficheiros: { apagar: async () => {} } as any }, 0.5); }
+  for (let i = 0; i < 2; i++) { const w = await criarBoss(m.db, 'trabalhar', pglite); abertos.push(w); await trabalhar(w, { ...m.opcoes, siteUrl: m.siteUrl, ficheiros: { apagar: async () => {} } as any }, 0.5); }
   await ate(() => m.enviados.length); await pedirPdf(abertos[0]!, m.db, b.id, 0); await ate(() => m.enviados.length >= 2); await new Promise(r => setTimeout(r, 1200));
   assert.deepEqual(m.enviados.map(e => e.pdf), [a.id, b.id]); assert.ok((await trabalhos()).every(x => x.state === 'completed')); assert.doesNotMatch(JSON.stringify(await trabalhos()), /exemplo\.pt/);
+});
+test('um aviso por email passa pela fila só com o id, e volta a tentar se o correio falhar', async t => {
+  t.mock.method(console, 'error', () => {});
+  const m = await comContas(), pglite = { db: fromPglite(m.db as PGlite), backend: 'pglite' as const }, dono = await m.lojista('dono'), rita = await m.vendedor('rita', dono);
+  const preparar = await criarBoss(m.db, 'preparar', pglite); await prepararFila(preparar); await preparar.updateQueue(AVISO, { retryDelay: 1, retryBackoff: false }); await preparar.stop({ graceful: false });
+  const fila = criarFila(m.db, () => criarBoss(m.db, 'enviar', pglite)), falhas = [{ code: 'ETIMEDOUT', message: rita.email }], enviados: any[] = [];
+  const ctx = { db: m.db, fila, avisos: { enviar: () => {} } } as unknown as ContextoContas, quem = { id: dono.id, tipo: 'lojista', loja: { id: dono.loja } } as Conta;
+  await darFuncao(ctx, quem, rita.id, 'gerente'); await fila.fechar();
+  const trabalhos = async () => (await m.db.query(`select data, state, output::text from pgboss.job where name = 'aviso'`)).rows as any[];
+  assert.deepEqual((await trabalhos()).map(x => Object.keys(x.data)), [['notificacao']]);
+  const w = await criarBoss(m.db, 'trabalhar', pglite); abertos.push(w);
+  await trabalhar(w, { db: m.db, segredo: SEGREDO, relatorios: { proposta: async () => null, criar: async () => null }, correio: { enviar: async (e: any) => { const f = falhas.shift(); if (f) throw f; enviados.push(e); } }, siteUrl: m.siteUrl, ficheiros: { apagar: async () => {} } as any }, 0.5);
+  await ate(async () => (await trabalhos())[0]?.state === 'completed');
+  assert.deepEqual(enviados.map(e => [e.para, e.assunto]), [[rita.email, 'Agora é gerente na loja Auto dono']]);
+  assert.doesNotMatch(JSON.stringify(await trabalhos()), /exemplo\.pt/);
 });

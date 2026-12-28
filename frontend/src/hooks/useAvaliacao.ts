@@ -42,11 +42,11 @@ export const CARRO = z.object({
   marca: regras.obrigatorio("Escolha a marca."), grupo: regras.obrigatorio("Escolha o modelo."), modelo: regras.obrigatorio("Escolha a versão."),
   combustivel: regras.opcional, caixa: regras.opcional,
 });
-const FALTAS = { ano: "Indique pelo menos um dos anos.", km: "Indique pelo menos um dos valores.", preco: "Indique pelo menos um dos valores do orçamento." };
+export const FALTAS = { ano: "Indique pelo menos um dos anos.", preco: "Indique pelo menos um dos valores do orçamento." };
 
-/** Valida o carro. O ano e os km podem ser exatos ou um intervalo; "todos os modelos" é um modelo a null. */
+/** Valida o carro. O ano e os km podem ser exatos ou um intervalo, e os km são opcionais: sem eles, contam todos; "todos os modelos" é um modelo a null. */
 export function lerCarro(v: Valores) {
-  const c = validar(CARRO, v), ano = lerExatoOuIntervalo(v, "ano", regras.ano, FALTAS.ano), km = lerExatoOuIntervalo(v, "km", regras.km, FALTAS.km);
+  const c = validar(CARRO, v), ano = lerExatoOuIntervalo(v, "ano", regras.ano, FALTAS.ano), km = lerExatoOuIntervalo(v, "km", regras.kmOpcional, null);
   const erros: Erros<Valores> = { ...soOPrimeiro(c.erros), ...ano.erros, ...km.erros };
   if (!c.dados || !ano.dados || !km.dados) return { erros };
   const { marca, modelo, combustivel, caixa } = c.dados;
@@ -179,7 +179,7 @@ function camposPreco(v: Valores, erros: Erros<Valores>, { legenda, naoSei, exato
   ];
 }
 export const campoAno = (v: Valores, erros: Erros<Valores>, rotulo = "Ano") => campoIntervalo(v, erros, "ano", { rotulo, exato: { id: "ano", rotulo, mascara: "ano", valor: v.ano, erro: erros.ano } });
-export const campoKm = (v: Valores, erros: Erros<Valores>, rotulo = "Quilómetros") => campoIntervalo(v, erros, "km", { rotulo, exato: { id: "km", rotulo, mascara: "km", valor: v.km, erro: erros.km } });
+export const campoKm = (v: Valores, erros: Erros<Valores>, rotulo = "Quilómetros (opcional)") => campoIntervalo(v, erros, "km", { rotulo, exato: { id: "km", rotulo, mascara: "km", valor: v.km, erro: erros.km } });
 
 export const COMBUSTIVEIS = opcoes("Qualquer", ["gasolina", "diesel", "hibrido", "eletrico", "gpl"]);
 

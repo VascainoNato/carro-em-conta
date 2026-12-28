@@ -25,6 +25,19 @@ export function lerFormato(tipo: TipoAnexo, b: Buffer): Formato | null {
   return tipo === 'audio' && texto(b, 0, 4) === 'OggS' ? { mime: 'audio/ogg', extensao: 'ogg' } : null;
 }
 
+/** Excel, CSV ou ZIP. O zip não é aberto: só se confirma que é um. Um Excel com macros é recusado, também com o nome trocado para .zip. */
+export function lerFicheiroStock(b: Buffer): Formato | null {
+  if (texto(b, 0, 4) === 'PK\x03\x04') {
+    if (!b.includes('[Content_Types].xml')) return { mime: 'application/zip', extensao: 'zip' };
+    const f = documentoOffice(b);
+    return f?.extensao === 'xlsx' ? f : null;
+  }
+  // Um CSV é texto, com pelo menos duas linhas e colunas separadas. Um byte de controlo diz que é outra coisa.
+  const t = b.toString('latin1');
+  // eslint-disable-next-line no-control-regex -- é mesmo isso que se procura
+  return !/[\x00-\x08\x0e-\x1f]/.test(t) && /^[^\r\n]*[;,\t][^\r\n]*\r?\n./.test(t) && !/^\s*</.test(t.replace(/^\xef\xbb\xbf/, '')) ? { mime: 'text/csv', extensao: 'csv' } : null;
+}
+
 /** O nome que a pessoa vê, sem caminhos nem caracteres escondidos, e sempre com a extensão do que o ficheiro é. */
 export function limparNome(nome: string, extensao: string): string {
   const base = nome.normalize('NFC').split(/[\\/]/).at(-1)!.replace(/[\p{Cc}\p{Cf}<>:"|?*]/gu, '').replace(/\.[^.]*$/, '').replace(/\s+/g, ' ').trim().slice(0, 100);

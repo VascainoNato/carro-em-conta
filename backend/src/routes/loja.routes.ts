@@ -4,8 +4,11 @@ import { limitarIp } from '../middlewares/limitarIp.ts';
 import { responder } from '../middlewares/resposta.ts';
 import { contaDe, exigirPermissao, exigirSessao, lojaDe, porCookie, semCache } from '../middlewares/sessao.ts';
 import { validar } from '../middlewares/validar.ts';
-import { aceitarSchema, acessoSchema, colaboradorIdSchema, consultasLojaSchema, conviteIdSchema, conviteSchema, tokenSchema } from '../schemas/loja.schema.ts';
-import { aceitar, cancelar, consultasDaLoja, convidar, darAcesso, equipa, verConvite } from '../services/loja.service.ts';
+import { aceitarSchema, acessoSchema, colaboradorIdSchema, consultasLojaSchema, conviteIdSchema, conviteSchema, desempenhoSchema, funcaoSchema, limiteSchema, tokenSchema } from '../schemas/loja.schema.ts';
+import { quadroLojaSchema } from '../schemas/quadro.schema.ts';
+import { editarQuadro, verQuadro } from '../services/quadro.service.ts';
+import { desempenho } from '../services/desempenho.service.ts';
+import { aceitar, cancelar, consultasDaLoja, convidar, darAcesso, darFuncao, darLimite, equipa, verConvite } from '../services/loja.service.ts';
 import type { ContextoContas } from '../types/sessao.types.ts';
 
 /** A equipa de uma loja. A loja é sempre a da sessão: nunca vem no pedido. */
@@ -14,9 +17,14 @@ export function lojaRoutes(ctx: ContextoContas) {
   return Router()
     .use(semCache, exigirSessao(db))
     .get('/colaboradores', gerir, async (_req, res) => responder(res, await equipa(db, lojaDe(res))))
-    .put('/colaboradores/:id/acesso', gerir, async (req, res) => responder(res, await darAcesso(ctx, lojaDe(res), validar(colaboradorIdSchema, req, 'params').id, validar(acessoSchema, req, 'body').ativo)))
-    .post('/convites', gerir, async (req, res) => responder(res, await convidar(ctx, contaDe(res), validar(conviteSchema, req, 'body').email)))
-    .delete('/convites/:id', gerir, async (req, res) => responder(res, await cancelar(db, lojaDe(res), validar(conviteIdSchema, req, 'params').id)))
+    .put('/colaboradores/:id/acesso', gerir, async (req, res) => responder(res, await darAcesso(ctx, contaDe(res), validar(colaboradorIdSchema, req, 'params').id, validar(acessoSchema, req, 'body').ativo)))
+    .put('/colaboradores/:id/funcao', exigirPermissao('colaboradores:funcoes'), async (req, res) => responder(res, await darFuncao(ctx, contaDe(res), validar(colaboradorIdSchema, req, 'params').id, validar(funcaoSchema, req, 'body').funcao)))
+    .put('/colaboradores/:id/limite', gerir, async (req, res) => responder(res, await darLimite(db, contaDe(res), validar(colaboradorIdSchema, req, 'params').id, validar(limiteSchema, req, 'body').limite)))
+    .post('/convites', gerir, async (req, res) => responder(res, await convidar(ctx, contaDe(res), validar(conviteSchema, req, 'body'))))
+    .delete('/convites/:id', gerir, async (req, res) => responder(res, await cancelar(db, contaDe(res), validar(conviteIdSchema, req, 'params').id)))
+    .get('/quadro', exigirPermissao('processos:usar'), async (_req, res) => responder(res, await verQuadro(db, lojaDe(res))))
+    .put('/quadro', exigirPermissao('quadro:editar'), async (req, res) => responder(res, await editarQuadro(ctx, contaDe(res), validar(quadroLojaSchema, req, 'body'))))
+    .get('/desempenho', exigirPermissao('consultas:loja'), async (req, res) => responder(res, await desempenho(db, lojaDe(res), validar(desempenhoSchema, req, 'query'))))
     .get('/consultas', exigirPermissao('consultas:loja'), async (req, res) => {
       const { consultas, meta } = await consultasDaLoja(db, lojaDe(res), validar(consultasLojaSchema, req, 'query'));
       responder(res, consultas, meta);

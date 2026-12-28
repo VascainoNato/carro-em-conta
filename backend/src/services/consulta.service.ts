@@ -1,12 +1,13 @@
 import { emTransacao } from '../config/bd.ts';
 import { hoje } from '../config/datas.ts';
+import { funcoesCom } from '../config/permissoes.ts';
 import { DESCONTO_PADRAO } from '../config/regras.ts';
 import { quemAbre, semContas } from '../hooks/consulta.hook.ts';
 import { metaDaPagina } from '../hooks/pagina.hook.ts';
 import { palavrasDe } from '../hooks/pesquisa.hook.ts';
 import { ErroApi } from '../middlewares/erroApi.ts';
 import { conversasCom, participantesDe, retirarConsulta } from '../models/chat.model.ts';
-import { cancelarConsulta, estadoDaPropria, guardarConsulta, idDoNumero, contarConsultas, listarCanceladas, listarConsultas, listarPartilhadas, lojaResponsavel, marcarPartilhada, numeroRepetido, obterCancelada, obterConsulta, procurarConsultas, ultimosCarros, reativarConsulta, renomearConsulta } from '../models/consulta.model.ts';
+import { cancelarConsulta, estadoDaPropria, guardarConsulta, idDoNumero, contarConsultas, listarCanceladas, listarConsultas, listarPartilhadas, lojaQueVe, marcarPartilhada, numeroRepetido, obterCancelada, obterConsulta, procurarConsultas, ultimosCarros, reativarConsulta, renomearConsulta } from '../models/consulta.model.ts';
 import { listarPartilhasDe } from '../models/partilha.model.ts';
 import type { Conta } from '../types/conta.types.ts';
 import type { AcessosConsulta, Consulta, ConsultaCancelada, ConsultaVista, FiltroAvancado, FiltroLista, PedidoConsulta, ResultadoConsulta, ResumoConsultas, VistoConsulta } from '../types/consulta.types.ts';
@@ -133,7 +134,7 @@ async function exigirAtiva(db: Db, contaId: string, id: string) {
 }
 export async function acessos(db: Db, contaId: string, id: string): Promise<AcessosConsulta> {
   await exigirAtiva(db, contaId, id);
-  const [responsavel, conversas, links] = await Promise.all([lojaResponsavel(db, id), listarPartilhadas(db, contaId, id), listarPartilhasDe(db, id)]);
+  const [responsavel, conversas, links] = await Promise.all([lojaQueVe(db, id, funcoesCom('consultas:loja')), listarPartilhadas(db, contaId, id), listarPartilhasDe(db, id)]);
   return { responsavel, conversas, links };
 }
 /** Apaga as mensagens com a consulta nessa conversa, e os PDF delas. */

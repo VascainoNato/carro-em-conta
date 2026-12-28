@@ -1,8 +1,9 @@
 import type { SVGProps } from "react";
+import { CORES_PAGINA } from "@/lib/cores";
 
 type Props = SVGProps<SVGSVGElement>;
 
-/** Os ícones do TabelAuto, a dois tons: o traço na cor do texto e um detalhe cheio: na cor da ferramenta (ver lib/cores.ts) ou, nas outras páginas, no azul da marca. Nenhum mostra um tipo de veículo. */
+/** Os ícones do TabelAuto, a dois tons: o traço na cor do texto e um detalhe cheio, na cor da ferramenta ou da página (ver lib/cores.ts). Sem uma cor dada, usam o azul da marca. Nenhum mostra um tipo de veículo. */
 function Icone({ children, ...svg }: Props) {
   return <svg aria-hidden viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" {...svg}>{children}</svg>;
 }
@@ -57,6 +58,20 @@ export const IconePainel = (p: Props) => (
     <path d="M4.2 17.500a9 9 0 1 1 15.6 0" /><path d="m12 13 4-4.5" /><circle cx="12" cy="13" r="1.5" fill="currentColor" stroke="none" /><path d="M6.5 13h.01M8.1 9.100h.01M12 7.500h.01M8.5 20h7" />
   </Icone>
 );
+/** Garagem: o telhado e o portão a meio. */
+export const IconeGaragem = (p: Props) => (
+  <Icone {...p}>
+    <Cheio d="M6.5 11h11v5h-11z" />
+    <path d="M2.500 9.500 12 3l9.500 6.500V20a1 1 0 0 1-1 1h-17a1 1 0 0 1-1-1z" /><path d="M6.500 21V11h11v10M6.500 13.500h11M6.500 16h11" />
+  </Icone>
+);
+/** Quadro: três colunas com cartões. */
+export const IconeQuadro = (p: Props) => (
+  <Icone {...p}>
+    <Cheio d="M10 3.500h4v13h-4z" />
+    <rect x="3" y="3.5" width="4" height="17" rx="1.25" /><rect x="10" y="3.5" width="4" height="13" rx="1.25" /><rect x="17" y="3.5" width="4" height="9" rx="1.25" />
+  </Icone>
+);
 /** Colaboradores: duas pessoas da mesma equipa. */
 export const IconeEquipa = (p: Props) => (
   <Icone {...p}>
@@ -72,12 +87,40 @@ export const IconeChat = (p: Props) => (
     <path d="M19 8.500a2.5 2.5 0 0 1 2.5 2.500v10.500L17.5 18H12a2.5 2.5 0 0 1-2.4-1.8" />
   </Icone>
 );
-/** Editar conta: o cartão da pessoa e a caneta. */
+/** Stands: a montra com o toldo e a porta. */
+export const IconeStand = (p: Props) => (
+  <Icone {...p}>
+    <Cheio d="M3 4h18l1.5 5h-21z" />
+    <path d="M3 4h18l1.5 5a2.600 2.600 0 0 1-5.200 0 2.600 2.600 0 0 1-5.300 0 2.600 2.600 0 0 1-5.300 0A2.600 2.600 0 0 1 1.500 9zM3.500 11.500V20h17v-8.500M14.500 20v-5h3.500v5M6 14.500h5.500v3H6z" />
+  </Icone>
+);
+/** Mercado da zona: o sinal de localização com as colunas dos preços. */
+export const IconeMercado = (p: Props) => (
+  <Icone {...p}>
+    <Cheio d="M12 22s-8-6.500-8-12.500a8 8 0 0 1 16 0C20 15.500 12 22 12 22z" />
+    <path d="M12 22s-8-6.500-8-12.500a8 8 0 0 1 16 0C20 15.500 12 22 12 22zM8.800 12.500V10M12 12.500V6.500M15.200 12.500V8.500" />
+  </Icone>
+);
+/** Editar conta: o cartão da pessoa e a caneta, no amarelo do carro. */
 export const IconeEditarConta = (p: Props) => (
   <Icone {...p}>
-    <Cheio d="M19.2 11.300a1.6 1.6 0 0 1 2.3 2.300L15.5 19.500l-3 .8.8-3z" />
+    <Cheio d="M4.500 4h15a2 2 0 0 1 2 2v3.500h-3L11 17.500V19H4.500a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />
     <path d="M21.5 8V6a2 2 0 0 0-2-2h-15a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H9" /><circle cx="8" cy="9.5" r="2" /><path d="M5 15a3 3 0 0 1 6 0M14 8.500h3.5" />
-    <path d="M19.2 11.300a1.6 1.6 0 0 1 2.3 2.300L15.5 19.500l-3 .8.8-3z" />
+    <path d="M19.2 11.300a1.6 1.6 0 0 1 2.3 2.300L15.5 19.500l-3 .8.8-3z" fill={CORES_PAGINA.painel.destaque} />
+  </Icone>
+);
+/** Lucro: a moeda e a seta a subir. */
+export const IconeLucro = (p: Props) => (
+  <Icone {...p}>
+    <Cheio d="M9.5 6.500a7 7 0 1 1 0 14 7 7 0 0 1 0-14z" />
+    <circle cx="9.5" cy="13.5" r="7" /><path d="M12 11.300a3 3 0 1 0 0 4.400M6 12.800h3.600M6 14.500h3.200" strokeWidth="1.5" /><path d="M20 12V3M16.800 6 20 2.800 23.200 6" />
+  </Icone>
+);
+/** Lucro previsto: a mesma moeda, ainda por ganhar, e o relógio. */
+export const IconePrevisto = (p: Props) => (
+  <Icone {...p}>
+    <Cheio d="M17.500 2a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9z" />
+    <circle cx="9.5" cy="13.5" r="7" strokeDasharray="3 2.500" /><path d="M12 11.300a3 3 0 1 0 0 4.400M6 12.800h3.600M6 14.500h3.200" strokeWidth="1.5" /><circle cx="17.5" cy="6.5" r="4.5" /><path d="M17.500 4.500v2.200l1.500 1" strokeWidth="1.5" />
   </Icone>
 );
 /** Terminar sessão: a porta aberta e a seta para fora. */

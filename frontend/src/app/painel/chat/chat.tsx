@@ -3,7 +3,7 @@
 import { MessageCirclePlus } from "lucide-react";
 import { Carro } from "@/components/cenas/Carro";
 import { ConversaAberta } from "@/components/chat/ConversaAberta";
-import { EcraErro } from "@/components/ecras/EcraErro";
+import { ErroNaPagina } from "@/components/ecras/ErroNaPagina";
 import { JanelaConversa } from "@/components/chat/JanelaConversa";
 import { ListaConversas } from "@/components/chat/ListaConversas";
 import { SemAcesso } from "@/components/ecras/SemAcesso";
@@ -42,7 +42,7 @@ function Conversas() {
 
 export function Chat() {
   const { conta, aCarregar, erro, repetir } = useConta();
-  if (!conta && erro) return <EcraErro referencia={referenciaDe(erro)} tentar={repetir} />;
+  if (!conta && erro) return <ErroNaPagina referencia={referenciaDe(erro)} tentar={repetir} />;
   if (!conta) return <SemSessao aCarregar={aCarregar} espera="A carregar o chat…" titulo="Inicie sessão para ver as suas conversas" />;
   if (!pode(conta, "chat:usar")) return <SemAcesso texto="O chat é só para quem faz parte de uma loja." />;
   return <Conversas />;

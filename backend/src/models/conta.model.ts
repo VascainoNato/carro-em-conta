@@ -21,12 +21,12 @@ export async function inserirConta(db: Db, email: string, d: NovaConta): Promise
   [email, d.nome, d.morada.rua, d.morada.codigoPostal, d.morada.localidade, d.morada.concelho, d.termosVersao, d.termosAceitesEm])).rows[0]?.id;
 }
 
-/** Cria o vendedor e gasta o convite na mesma instrução. Sem id: o convite já não serve ou o email já tem conta. */
-export async function inserirVendedor(db: Db, email: string, d: NovaConta): Promise<string | undefined> {
+/** Cria a conta com a função do convite, e gasta-o na mesma instrução. Sem id: o convite já não serve ou o email já tem conta. */
+export async function inserirColaborador(db: Db, email: string, d: NovaConta): Promise<string | undefined> {
   return (await db.query(`with i as (update convite set usado_em = now() where id = $9 and email = $1 and usado_em is null and cancelado_em is null and expira_em > now()
-      and not exists (select 1 from conta where email = $1) returning loja_id)
+      and not exists (select 1 from conta where email = $1) returning loja_id, funcao)
     insert into conta (email, nome, rua, codigo_postal, localidade, concelho_codigo, termos_versao, termos_aceites_em, tipo, loja_id)
-    select $1, $2, $3, $4, $5, $6, $7, $8::timestamptz, 'vendedor', loja_id from i on conflict (email) do nothing returning id`,
+    select $1, $2, $3, $4, $5, $6, $7, $8::timestamptz, funcao, loja_id from i on conflict (email) do nothing returning id`,
   [email, d.nome, d.morada.rua, d.morada.codigoPostal, d.morada.localidade, d.morada.concelho, d.termosVersao, d.termosAceitesEm, d.conviteId])).rows[0]?.id;
 }
 
@@ -42,8 +42,8 @@ export async function atualizarStand(db: Db, id: string, t: Extract<MudancaTipo,
     lojista_verificado_em = case when nome_stand = $2::text and nif = $3::text then lojista_verificado_em end where id = $1`, [id, t.nomeStand, t.nif]);
 }
 
-/** Os vendedores da loja deste dono ficam com a conta e as consultas deles, como particulares. */
-const LIBERTAR = `update conta set tipo = 'particular', loja_id = null, suspensa_em = null where tipo = 'vendedor' and loja_id in (select id from loja where dono_id = $1)`;
+/** Quem está na loja deste dono fica com a conta e as consultas, como particular. */
+const LIBERTAR = `update conta set tipo = 'particular', loja_id = null, suspensa_em = null where tipo <> 'lojista' and loja_id in (select id from loja where dono_id = $1)`;
 
 /** Volta a particular. A loja acaba, com os convites e tudo o que é dela. */
 export async function passarAParticular(db: Db, id: string) {

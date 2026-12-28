@@ -70,3 +70,9 @@ test("o campo de euros separa os milhares e, ao sair, mostra os cêntimos", () =
   fireEvent.focus(input);
   expect(input).toHaveValue("6.500,00");
 });
+test("o resultado diz que tipo de consulta é, e os passos anteriores não", () => {
+  window.scrollTo = jest.fn();
+  const ecra = (passo: "valores" | "resultado") => <EcraPasso etapas={montarEtapas(passo, "vender", "particular")} passo={passo} titulo="Título" texto="" ferramenta={{ tipo: "calculadora", detalhe: "Venda" }}>{null}</EcraPasso>;
+  const { rerender } = render(ecra("valores")); expect(screen.queryByText("Calculadora · Venda")).toBeNull();
+  rerender(ecra("resultado")); expect(screen.getByText("Calculadora · Venda")).toHaveAttribute("data-ferramenta", "calculadora");
+});

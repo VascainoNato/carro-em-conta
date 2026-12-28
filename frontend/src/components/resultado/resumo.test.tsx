@@ -22,7 +22,7 @@ test("a régua lê-se sem a ver: as cinco marcas e o preço do carro", () => {
 test("o visto do lucro muda com um clique no texto", () => {
   const mudar = jest.fn();
   render(<CampoLucro valor mudar={mudar} />);
-  expect(screen.getByRole("checkbox", { name: /revender com lucro/ })).toBeChecked();
+  expect(screen.getByRole("switch", { name: /revender com lucro/ })).toBeChecked();
   fireEvent.click(screen.getByText(/revender com lucro/));
   expect(mudar).toHaveBeenCalledWith(false);
 });

@@ -26,7 +26,7 @@ test("as consultas têm páginas: muda-se de página e de quantidade, e volta-se
 
   // Abrir uma consulta e voltar atrás no browser mostra a mesma página.
   await titulos(page).getByRole("link").click();
-  await expect(page.getByRole("heading", { name: "O seu resultado" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Resultado da (compra|venda)$/ })).toBeVisible();
   await page.goBack();
   await expect(estado(page)).toHaveText("21 a 21 de 21");
 

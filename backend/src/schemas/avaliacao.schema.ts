@@ -21,7 +21,7 @@ const campos = {
 };
 const certo = <T extends z.ZodType<Record<string, unknown>>>(esquema: T) => esquema
   .superRefine(intervalosCertos(['ano', 'km', 'preco'])).superRefine(semMisturar(['ano', 'km', 'preco']))
-  .superRefine(valorOuIntervalo({ ano: 'Indique o ano.', km: 'Indique os quilómetros.' })).transform(semLimitesVazios);
+  .superRefine(valorOuIntervalo({ ano: 'Indique o ano.' })).transform(semLimitesVazios);
 
 export const entradaSchema = certo(z.object(campos));
 export const avaliacaoSchema = certo(z.object({ ...campos, concelho: concelhoSchema }));

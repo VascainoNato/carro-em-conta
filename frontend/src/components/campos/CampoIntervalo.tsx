@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { CampoNumero } from "@/components/campos/CampoNumero";
+import { Interruptor } from "@/components/campos/Interruptor";
 import { useFormularioAtual } from "@/stores/formulario.store";
 import type { CampoIntervalo as Intervalo } from "@/types/ecra.types";
 
@@ -12,7 +13,7 @@ export function CampoIntervalo({ campo: c }: { campo: Intervalo }) {
   const ajuda = c.marcado ? c.ajuda : c.exato?.ajuda, descrito = ajuda ? nota : undefined;
   const caixa = c.caixa && (
     <label className="flex min-h-11 w-fit cursor-pointer items-center gap-3">
-      <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={c.marcado} onChange={(e) => alterar(c.id, e.target.checked ? "intervalo" : "")} />
+      <Interruptor ligado={c.marcado} mudar={(sim) => alterar(c.id, sim ? "intervalo" : "")} />
       {c.caixa}
     </label>
   );

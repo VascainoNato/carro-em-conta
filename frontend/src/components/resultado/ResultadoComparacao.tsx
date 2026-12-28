@@ -39,7 +39,7 @@ export function ResultadoComparacao({ vista: v, acoes }: { vista: VistaComparaca
       {v.graficos.length > 0 && (
         <Cartao titulo="Preço por ano">
           <p className="mb-5 text-muted-foreground">Os mesmos anos e a mesma escala em todos, para comparar as barras.</p>
-          <div className={`grid items-start gap-8 ${colunas}`}>{v.graficos.map((g) => <GraficoBarras key={g.id} titulo={g.titulo} barras={g.barras} />)}</div>
+          <div className={`grid items-start gap-8 ${colunas}`}>{v.graficos.map((g, i) => <GraficoBarras key={g.id} titulo={g.titulo} barras={g.barras} cor={CORES[i]} />)}</div>
         </Cartao>
       )}
     </section>

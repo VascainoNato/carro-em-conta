@@ -4,7 +4,7 @@ import { paginasDoPainel } from "@/components/menu/paginas";
 import { PorLer } from "@/components/menu/PorLer";
 import { useNavegacao } from "@/hooks/useNavegacao";
 
-const LINHA = "foco relative flex items-center rounded-lg font-medium transition-colors before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full hover:bg-muted aria-[current=page]:bg-secondary aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:before:bg-primary max-xl:flex-col max-xl:gap-1 max-xl:py-2.5 max-xl:text-sm xl:min-h-11 xl:gap-3 xl:px-4 [&_svg]:size-6 [&_svg]:shrink-0";
+const LINHA = "foco-menu relative flex items-center rounded-lg font-medium transition-colors before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full hover:bg-muted aria-[current=page]:bg-secondary aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:before:bg-primary max-xl:flex-col max-xl:gap-1 max-xl:py-2.5 max-xl:text-sm xl:min-h-11 xl:gap-3 xl:px-4 [&_svg]:size-6 [&_svg]:shrink-0";
 
 /** Fica preso por baixo do cabeçalho. No portátil é uma coluna estreita, com o nome por baixo do ícone; num ecrã largo, abre. As páginas deslizam se não couberem; a conta fica sempre à vista, no fundo. */
 export function MenuLateral() {

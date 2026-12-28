@@ -6,7 +6,7 @@ export const MOTIVOS: Record<MotivoRecuperacao, string> = {
   'email-errado': 'Enganou-se a escrever o email', 'conta-usada': 'Acha que outra pessoa usa a conta', outro: 'Outro motivo',
 };
 const IDADES: Record<IdadeConta, string> = { 'menos-1-mes': 'Há menos de 1 mês', '1-a-6-meses': 'Entre 1 e 6 meses', 'mais-6-meses': 'Há mais de 6 meses', 'nao-sei': 'Não se lembra' };
-const TIPOS = { particular: 'Particular', lojista: 'Profissional', vendedor: 'Vendedor de uma loja' };
+const TIPOS = { particular: 'Particular', lojista: 'Profissional', gerente: 'Gerente de uma loja', vendedor: 'Vendedor de uma loja' };
 const VAZIO = '—';
 
 /** Uma só linha: uma mudança de linha no nome podia imitar outra resposta. */

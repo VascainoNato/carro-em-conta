@@ -9,13 +9,13 @@ const SECCOES: Seccao[] = [
   { id: "resumo", titulo: "Em resumo", paragrafos: [], pontos: [
     "Pode usar o site sem criar conta. Se criar, guardamos o nome, o email e a morada; nas contas de profissional, também o nome e o NIF do stand.",
     "Não pedimos o telefone nem a matrícula, e não usamos publicidade nem ferramentas que sigam a sua navegação.",
-    "Sem sessão iniciada, os dados do carro servem só para calcular o resultado e não ficam guardados. Com ela, ficam no seu histórico até a conta ser eliminada. Enviamos também o resultado, em PDF, para o email da conta. Do PDF guardamos uma cópia durante 24 horas; dos links partilhados, até deixarem de funcionar.",
-    "Se fizer parte de uma loja, o responsável dela vê as consultas que fizer nessa conta, e as mensagens e ficheiros do chat ficam guardados.",
+    "Sem sessão iniciada, os dados do carro servem só para calcular o resultado e não ficam guardados. Com ela, ficam no seu histórico até a conta ser eliminada. Enviamos também o resultado, em PDF, para o email da conta. Só damos os seus contactos a um stand se o autorizar. Do PDF guardamos uma cópia durante 24 horas; dos links partilhados, até deixarem de funcionar.",
+    "Se fizer parte de uma loja, o responsável e os gerentes dela veem as consultas que fizer nessa conta, e as mensagens e ficheiros do chat ficam guardados.",
   ] },
   { id: "carro", titulo: "Dados do carro que escreve", paragrafos: [
     "A marca, o modelo, o ano, os quilómetros e os valores que escrever são enviados para o nosso servidor, que faz as contas e devolve o resultado. Sem sessão iniciada, não os guardamos na base de dados.",
     "Com a sessão iniciada, guardamos cada consulta (compra, venda, comparação ou contas da calculadora) e o resultado, para os ver no seu painel. Se der um nome a uma consulta, também o guardamos; esse nome não aparece no PDF nem nos links.",
-    "Pode cancelar uma consulta no painel. Uma consulta cancelada deixa de abrir para todas as pessoas, incluindo o responsável da loja, mas não é eliminada: continua guardada, e só quem a fez a pode reativar. As consultas, ativas ou canceladas, só são eliminadas com a conta.",
+    "Pode cancelar uma consulta no painel. Uma consulta cancelada deixa de abrir para todas as pessoas, incluindo o responsável e os gerentes da loja, mas não é eliminada: continua guardada, e só quem a fez a pode reativar. As consultas, ativas ou canceladas, só são eliminadas com a conta.",
     "Enviamos também cada resultado, em PDF, para o email da sua conta. Esse email fica na sua caixa de correio, mesmo que cancele a consulta no painel.",
   ] },
   { id: "partilha", titulo: "PDF e links partilhados", paragrafos: [
@@ -30,12 +30,25 @@ const SECCOES: Seccao[] = [
     "Para impedir abusos, registamos quando foi pedido cada código para o mesmo email, mesmo que não chegue a criar conta.",
   ] },
   { id: "loja", titulo: "Lojas e colaboradores", paragrafos: [
-    "Um profissional pode convidar vendedores para a sua loja. Para isso, dá-nos o email de cada um, que usamos só para enviar o convite. O convite é válido durante 7 dias.",
-    "O responsável da loja vê o nome, o email e as consultas que cada vendedor fizer desde que entrou nela. Não vê as consultas anteriores.",
-    "Pode também suspender o acesso de um vendedor. Os dados dessa pessoa ficam guardados, mas ela não consegue iniciar sessão. Quem estiver suspenso e quiser eliminar a conta pode pedi-lo pelos contactos desta página.",
+    "Um profissional pode convidar vendedores e gerentes para a sua loja, e os gerentes podem convidar vendedores. Para isso, dão-nos o email de cada pessoa, que usamos só para enviar o convite. O convite é válido durante 7 dias.",
+    "O responsável e os gerentes da loja veem o nome, o email e as consultas que cada pessoa fizer desde que entrou nela. Não veem as consultas anteriores.",
+    "Guardamos durante 90 dias os avisos que mostramos no site, como a entrada de uma pessoa na loja ou uma mudança de função. Alguns seguem também por email.",
+    "Uma loja pode enviar uma proposta a um cliente. Guardamos o nome do cliente, a mensagem, o preço e, se a loja o indicar, o email, que usamos só para enviar essa proposta e apagamos 90 dias depois do fim da validade. O cliente vê o nome e o email de quem fez a consulta. Quem tiver o link pode ver a proposta, até a loja a desativar ou passarem 90 dias do fim da validade.",
+    "Podem também suspender o acesso de um vendedor. Só o responsável pode suspender um gerente. Os dados dessa pessoa ficam guardados, mas ela não consegue iniciar sessão. Quem estiver suspenso e quiser eliminar a conta pode pedi-lo pelos contactos desta página.",
+  ] },
+  { id: "stands", titulo: "Partilha com stands da zona", paragrafos: [
+    "Numa conta de particular, pode enviar uma consulta a stands perto de si. O site mostra os stands e tudo o que segue, e só envia depois de confirmar. Cada stand recebe o seu nome, email e concelho, o carro com o ano e os quilómetros, e se quer comprar ou vender. Não recebe os preços, as contas nem a sua morada.",
+    "Em “Editar conta”, pode escolher que cada compra ou venda que consultar siga logo para até três stands, ou que nunca siga nada. As comparações e a calculadora nunca seguem sozinhas. Pode mudar esta escolha a qualquer momento, mas o que já foi enviado não pode ser anulado.",
+    "O stand recebe estes dados por email e num aviso no site. A partir daí, responde pelo uso que lhes der. Registamos durante 90 dias a que stands enviou cada consulta, para não repetir envios. Os stands são contas de profissional criadas no site: não verificamos a sua atividade.",
+  ] },
+  { id: "garagem", titulo: "Garagem", paragrafos: [
+    "Se guardar um carro na garagem, registamos o modelo, o ano, os quilómetros, o nome que lhe der e o preço de mercado de cada semana. Servem para mostrar a evolução do preço e para os avisos que escolher, no site e por email. Pode remover o carro quando quiser, e o histórico é eliminado com ele.",
+    "A garagem de uma loja é vista por toda a equipa. Pode ter também a data de entrada, o preço de compra, as despesas, o lucro pretendido e o preço anunciado de cada carro. Se a loja for fechada, eliminamos estes dados.",
+    "Quem gere uma loja pode criar avisos do mercado. Guardamos o carro e a zona que escolher até eliminar o aviso ou a conta. Recebe também um resumo semanal da loja, no site e por email, que pode desligar em “Editar conta”.",
+    "O ficheiro do stock que uma loja envia segue por email para a equipa do TabelAuto e não fica guardado no site. Do envio, registamos o nome do ficheiro, a data, o estado e quem o enviou. Não inclua dados de clientes no ficheiro.",
   ] },
   { id: "chat", titulo: "Chat da loja", paragrafos: [
-    "Guardamos as mensagens, os áudios, as fotografias, os vídeos e os documentos enviados no chat, e até que mensagem cada pessoa leu. Só os vê quem está na conversa. O responsável da loja não vê as conversas privadas em que não participa.",
+    "Guardamos as mensagens, os áudios, as fotografias, os vídeos e os documentos enviados no chat, e até que mensagem cada pessoa leu. Só os vê quem está na conversa. O responsável e os gerentes da loja não veem as conversas privadas em que não participam.",
     "Ficam guardados enquanto a loja existir. Quem enviou uma mensagem pode eliminá-la para todos. Se o responsável fechar a loja, eliminamos as conversas e os ficheiros.",
     "Retiramos das fotografias dados como o local onde foram tiradas. Nos vídeos e documentos não o fazemos: seguem como os escolher.",
     "O microfone só é usado enquanto grava uma mensagem de áudio, e o navegador pede-lhe autorização primeiro.",
@@ -74,7 +87,7 @@ export default function Privacidade() {
   return (
     <>
       <TituloPagina titulo="Política de privacidade" texto="Que dados usamos, quais guardamos e quais não recolhemos." />
-      <Documento atualizado="27 de dezembro de 2026" aviso="Versão provisória. O site ainda está em desenvolvimento e falta identificar o responsável." seccoes={SECCOES} />
+      <Documento atualizado="28 de dezembro de 2026" aviso="Versão provisória. O site ainda está em desenvolvimento e falta identificar o responsável." seccoes={SECCOES} />
     </>
   );
 }

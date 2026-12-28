@@ -1,4 +1,5 @@
 import { ANUNCIOS_DO_PERFIL, margemKm, PROXIMOS } from '../config/regras.ts';
+import { CONTINENTE, ILHAS, PORTUGAL } from '../config/zona.ts';
 import { separarVersao } from '../config/versoes.ts';
 import type { Db } from '../types/db.types.ts';
 import type { ModeloProximo } from '../types/avaliacao.types.ts';
@@ -6,9 +7,10 @@ import type { CarroDoPerfil, DistanciaDistrito, FiltroMercado, PontoAno, PontoDi
 
 type Campo = keyof FiltroMercado;
 
-/** Monta o filtro com parâmetros. "sem" tira um campo, para comparar anos ou km entre si. */
-function filtrar(f: FiltroMercado, sem: Campo[] = []) {
-  const p: unknown[] = [f.marca], c = ['lower(a.marca) = lower($1)'];
+/** Monta o filtro com parâmetros. "sem" tira um campo, para comparar anos ou km entre si. "p" são os parâmetros que já lá estão. */
+export function filtrar(f: Omit<FiltroMercado, 'marca'> & { marca: string | null }, sem: Campo[] = [], p: unknown[] = []) {
+  const c: string[] = [];
+  if (f.marca !== null) { p.push(f.marca); c.push(`lower(a.marca) = lower($${p.length})`); }
   const juntar = (campo: Campo, sql: (n: string) => string) => {
     const v = f[campo];
     if (v === undefined || v === null || sem.includes(campo)) return;
@@ -28,7 +30,7 @@ function filtrar(f: FiltroMercado, sem: Campo[] = []) {
   juntar('combustivel', n => `a.combustivel = ${n}`);
   juntar('caixa', n => `a.caixa = ${n}`);
   juntar('versao', n => `starts_with(a.versao, ${n})`);
-  return { onde: c.join(' and '), p };
+  return { onde: c.join(' and ') || 'true', p };
 }
 
 /** O mesmo carro publicado noutro site conta uma só vez. Quem conta fica marcado no fim de cada recolha (ver marcarRepetidos). */
@@ -92,6 +94,15 @@ export async function veiculosEntreAnos(db: Db, f: FiltroMercado, anoMin: number
   const { onde, p } = filtrar(f);
   return (await db.query(`select ${COLUNAS} from anuncio a join fonte f on f.id = a.fonte_id
     where a.estado = 'ativo' and a.km is not null and ${onde} and a.ano between $${p.length + 1} and $${p.length + 2} and ${UNICO_NO_ESTADO}`, [...p, anoMin, anoMax])).rows;
+}
+
+/** Os anúncios que apareceram e correspondem a um aviso, do mais recente para o mais antigo. Os que já lá estavam na primeira recolha não são novos. */
+export async function anunciosNovos(db: Db, f: FiltroMercado, { zona, precoMax, depoisDe = 0, desde = null, limite }: { zona: string; precoMax: number | null; /** Só os registados depois deste anúncio. */ depoisDe?: number; /** Só os vistos pela primeira vez neste dia ou depois. */ desde?: string | null; limite: number }): Promise<VeiculoBruto[]> {
+  const { onde, p } = filtrar(f), n = p.length;
+  return (await db.query(`select ${COLUNAS} from anuncio a join fonte f on f.id = a.fonte_id
+    where a.estado = 'ativo' and ${onde} and ${UNICO_NO_ESTADO} and a.primeira_vez > ${INICIO} and a.id > $${n + 1}::bigint and ($${n + 2}::date is null or a.primeira_vez >= $${n + 2}::date) and ($${n + 3}::int is null or a.preco_atual <= $${n + 3}::int)
+      and case when $${n + 4}::text = '${PORTUGAL}' then true when $${n + 4}::text = '${CONTINENTE}' then a.distrito <> all($${n + 5}::text[]) else a.distrito = $${n + 4}::text end
+    order by a.id desc limit $${n + 6}`, [...p, depoisDe, desde, precoMax, zona, ILHAS, limite])).rows;
 }
 
 type Contagens = { no_distrito: number; sem_distrito: number };

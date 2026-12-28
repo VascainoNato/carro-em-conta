@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { ErroHttp } from "@/lib/http";
+import { montarProposta } from "@/lib/vistaProposta";
 import { montarPartilha, nomeFicheiro, semContas, semPretendido } from "@/lib/vistaPartilha";
 import type { Avaliacao } from "@/types/avaliacao.types";
 import type { Resposta, RespostaSucesso } from "@/types/api.types";
@@ -7,11 +8,12 @@ import type { Consulta, Vistos } from "@/types/consulta.types";
 import type { Conta } from "@/types/conta.types";
 import type { ModeloComparado } from "@/types/mercado.types";
 import type { Partilha, PedidoPartilha, ResultadoPartilha } from "@/types/partilha.types";
+import type { PropostaPublica } from "@/types/proposta.types";
 import type { Simulacao } from "@/types/simulacao.types";
 import { apagar, guardar, ler } from "./armazem";
 import { criarFila } from "./limites";
 import { limpar } from "./limpeza";
-import { desenharPdf } from "./pdf";
+import { desenharPdf, desenharProposta } from "./pdf";
 
 /** Na Vercel é um binding, declarado em vercel.json. */
 const API = process.env.API_URL ?? "http://127.0.0.1:3333";
@@ -115,7 +117,13 @@ export async function lerPartilha(codigo: string): Promise<Partilha | null> {
   return null;
 }
 
-export type PedidoRelatorio = { pedido: PedidoPartilha } | { codigo: string } | { consulta: string; /** Só o preço do mercado, para quem não pode ver o lucro. */ semContas?: boolean };
+/** Null se foi desativada, se já passou o prazo ou se o código não existe. */
+export async function lerProposta(codigo: string): Promise<PropostaPublica | null> {
+  if (!/^[0-9a-f]{32}$/.test(codigo)) return null;
+  return pedir<PropostaPublica>("/propostas/ler", { codigo }).catch((e) => { if (e instanceof ErroHttp && e.codigo === "NAO_ENCONTRADO") return null; throw e; });
+}
+
+export type PedidoRelatorio = { proposta: string } | { pedido: PedidoPartilha } | { codigo: string } | { consulta: string; /** Só o preço do mercado, para quem não pode ver o lucro. */ semContas?: boolean };
 
 /** O que a pessoa pediu numa consulta já feita, tal como ficou guardado. */
 async function pedidoDe({ consulta, semContas: esconder }: { consulta: string; semContas?: boolean }, quem: Quem): Promise<PedidoPartilha> {
@@ -127,6 +135,13 @@ async function pedidoDe({ consulta, semContas: esconder }: { consulta: string; s
 
 /** Desenha o relatório, guarda-o e devolve-o. O mesmo resultado, no mesmo dia, usa o ficheiro que já existe. */
 export async function criarRelatorio(r: PedidoRelatorio, quem: Quem): Promise<{ nome: string; titulo: string; carro: string; dados: Buffer }> {
+  // Não se guarda: tem o nome do cliente, e pode ser desativada.
+  if ("proposta" in r) {
+    const p = await lerProposta(r.proposta);
+    if (!p) throw new ErroHttp("NAO_ENCONTRADO", "Esta proposta já não está disponível.");
+    const vista = montarProposta(p);
+    return { nome: `${nomeFicheiro(vista, "proposta")}.pdf`, titulo: vista.titulo, carro: vista.carro, dados: await naFila(() => desenharProposta(vista)) };
+  }
   const partilha = "codigo" in r ? await lerPartilha(r.codigo) : null;
   if ("codigo" in r && !partilha) throw new ErroHttp("NAO_ENCONTRADO", "Este link já não existe.");
   const [{ pedido, resultado, precosDe, numero }, autor] = partilha ? [partilha, partilha.autor] : await Promise.all([calcular("consulta" in r ? await pedidoDe(r, quem) : (r as { pedido: PedidoPartilha }).pedido, quem), nomeDe(quem)]);

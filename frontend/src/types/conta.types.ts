@@ -1,7 +1,10 @@
-/** O lojista criou a loja; o vendedor entrou nela por convite. */
-export type TipoConta = "particular" | "lojista" | "vendedor";
+/** Quem entrou numa loja por convite. */
+export type FuncaoEquipa = "vendedor" | "gerente";
+/** O lojista criou a loja; os outros dois entraram nela por convite. */
+export type TipoConta = "particular" | "lojista" | FuncaoEquipa;
 /** O que cada função pode fazer. É a API que decide (backend/src/config/permissoes.ts): aqui só se escolhe o que mostrar. */
-export type Permissao = "consultas:proprias" | "conta:editar" | "conta:tipo" | "loja:editar" | "colaboradores:gerir" | "consultas:loja" | "chat:usar" | "chat:grupos";
+export type Permissao = "consultas:proprias" | "conta:editar" | "conta:tipo" | "loja:editar" | "colaboradores:gerir" | "colaboradores:funcoes" | "consultas:loja" | "chat:usar" | "chat:grupos"
+  | "processos:usar" | "processos:decidir" | "quadro:editar" | "garagem:usar" | "mercado:ver" | "stock:gerir";
 
 export interface Concelho { codigo: string; nome: string; distrito: string }
 /** O que se sabe a partir do código postal. Pode ter várias ruas, ou nenhuma, e nunca traz o número da porta. */
@@ -23,7 +26,7 @@ export interface Conta {
   morada: { rua: string; codigoPostal: string; localidade: string; concelho: Concelho };
   /** Só nas contas de profissional. */
   stand: { nome: string; nif: string; verificado: boolean } | null;
-  /** A loja do lojista ou do vendedor. */
+  /** A loja do lojista e da equipa dele. */
   loja: { id: string; nome: string } | null;
   permissoes: Permissao[];
   criadaEm: string;
