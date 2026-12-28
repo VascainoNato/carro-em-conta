@@ -1,4 +1,4 @@
-import type { CarroEscolhido, Etapa, Passo, PassoCalculadora, PassoComparar, Percurso, Situacao } from "@/types/percurso.types";
+import type { CarroEscolhido, Etapa, Passo, PassoCalculadora, PassoComparar, Percurso, PercursoTextos, Situacao } from "@/types/percurso.types";
 import type { Operacao, Perfil } from "@/types/simulacao.types";
 
 const NOMES: Record<Passo, string> = { objetivo: "Objetivo", perfil: "Perfil", carro: "O carro", valores: "Valores", resultado: "Resultado" };
@@ -32,17 +32,29 @@ export function montarEtapas(atual: Passo, operacao?: Operacao, perfil?: Perfil,
 export const percursoDe = (operacao: Operacao, perfil: Perfil, situacao: Situacao): Percurso =>
   perfil === "lojista" && operacao === "vender" && situacao === "comprado" ? "lojista-vender-comprado" : `${perfil}-${operacao}`;
 
+/** Quem compra sem querer lucro faz as contas do particular, mesmo que a conta seja de um profissional. */
+export const semLucro = (operacao: Operacao, perfil: Perfil, comLucro: boolean) => perfil === "lojista" && operacao === "comprar" && !comLucro;
+
 interface Textos { nome: string; escolha: string; valores: { titulo: string; texto: string }; botao: string; recebe: string[] }
 
-export const PERCURSOS: Record<Percurso, Textos> = {
-  "particular-comprar": {
-    nome: "Comprar, como particular", escolha: "Encontrei um carro e quero saber se o preço é bom.",
-    valores: { titulo: "Qual é o preço pedido?", texto: "Com o preço pedido dizemos se é bom, normal ou caro." }, botao: "Ver se é bom preço",
-    recebe: ["Se o preço é bom, normal ou caro", "Quanto está acima ou abaixo do mercado", "Os carros semelhantes que estão à venda"],
-  },
+const COMPRAR: Textos = {
+  nome: "Comprar, como particular", escolha: "Encontrei um carro e quero saber se o preço é bom.",
+  valores: { titulo: "Qual é o preço pedido?", texto: "Com ele dizemos se é bom, normal ou caro. Se não o sabe, mostramos o preço de mercado." }, botao: "Ver se é bom preço",
+  recebe: ["Se o preço é bom, normal ou caro", "Quanto está acima ou abaixo do mercado", "Os carros semelhantes que estão à venda"],
+};
+
+/** O que muda no ecrã de quem quer comprar e não sabe o preço. */
+export const COMPRAR_SEM_PRECO: Pick<Textos, "botao" | "recebe"> = {
+  botao: "Ver o preço de mercado",
+  recebe: ["O preço de mercado", "Até quanto é bom preço e a partir de quanto é caro", "Os carros semelhantes que estão à venda"],
+};
+
+export const PERCURSOS: Record<PercursoTextos, Textos> = {
+  "particular-comprar": COMPRAR,
+  "lojista-comprar-proprio": { ...COMPRAR, nome: "Comprar, para uso próprio" },
   "particular-vender": {
     nome: "Vender, como particular", escolha: "Tenho um carro e quero saber por quanto o anunciar.",
-    valores: { titulo: "Já tem um preço em mente?", texto: "Se ainda não tem, deixe em branco e avance." }, botao: "Ver quanto vale",
+    valores: { titulo: "Já tem um preço em mente?", texto: "Se ainda não tem, escolha “Não sei” e mostramos quanto vale." }, botao: "Ver quanto vale",
     recebe: ["Por quanto anunciar o carro", "Quanto receber de um particular ou de um stand", "Os carros semelhantes que estão à venda"],
   },
   "lojista-comprar": {

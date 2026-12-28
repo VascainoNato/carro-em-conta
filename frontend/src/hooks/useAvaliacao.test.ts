@@ -1,5 +1,6 @@
 import type { Avaliacao } from "@/types/avaliacao.types";
 import { aplicarEscolha, comecarPelo, lerFormulario, montarEscolhas, montarResumo, valoresDe } from "./useAvaliacao";
+import { PERCURSOS, semLucro } from "@/lib/percurso";
 import { montarAvaliacao, montarLojista } from "@/lib/vistaAvaliacao";
 
 const limpo = (s?: string) => s?.replace(/\u00a0/g, " ");
@@ -92,7 +93,7 @@ test("ao vender, o lojista que ainda não comprou recebe o máximo a pagar", () 
   expect(lerFormulario("vender", "lojista", { ...valores, preco: "4000" }, true, "comprado").pedido?.contas).toMatchObject({ operacao: "vender", preco: 4000 });
   const s = { valor: 4283, rotulo: "Preço máximo a pagar", ganho: null, veredicto: null, contas: [], vendaAStand: null, avisos: [] };
   const r = montarLojista(entrada, a, contas!, s);
-  expect([r.rotulo, r.precos[0].rotulo]).toEqual(["Preço máximo a pagar", "Para vender mais depressa"]);
+  expect([r.rotulo, r.precos[0].rotulo]).toEqual(["Preço máximo a pagar", "Preço baixo"]);
   expect(limpo(r.nota!)).toMatch(/^Considerámos que o anuncia por 6.450 €/);
   expect(montarLojista(entrada, a, { ...contas!, operacao: "vender" }, s).nota).toBeNull();
 });
@@ -104,4 +105,9 @@ test("a marca da página inicial chega escolhida, e o modelo também se for o ú
   expect(comecarPelo({ marca: "Renault", modelo: "Megane" }, catalogo)).toMatchObject({ grupo: "Megane", modelo: "megane" });
   expect(comecarPelo({ marca: "Renault", modelo: "Inventado" }, catalogo)).toMatchObject({ marca: "Renault", grupo: "", modelo: "" });
   expect(comecarPelo({ marca: "Inventada" }, catalogo).marca).toBe("");
+});
+test("o profissional que compra para si pede só o preço, sem contas de lucro", () => {
+  expect([semLucro("comprar", "lojista", false), semLucro("comprar", "lojista", true), semLucro("vender", "lojista", false), semLucro("comprar", "particular", false)]).toEqual([true, false, false, false]);
+  expect(PERCURSOS["lojista-comprar-proprio"]).toEqual({ ...PERCURSOS["particular-comprar"], nome: "Comprar, para uso próprio" });
+  expect(JSON.stringify(PERCURSOS["lojista-comprar-proprio"])).not.toMatch(/lucro|ganhar|IVA/i);
 });

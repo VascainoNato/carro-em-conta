@@ -1,4 +1,5 @@
 import type { Mascara } from "@/lib/mascara";
+import type { VistaFacto } from "./relatorio.types";
 
 /** Formas que os componentes recebem: textos prontos e posições já calculadas, em percentagem. */
 export interface Indicador { id: string; rotulo: string; valor: string; detalhe?: string }
@@ -22,7 +23,7 @@ export interface LinhaVeiculo {
   id: string; versao: string; ano: string; km: string; combustivel: string; caixa: string;
   preco: string; baixou: string | null; dias: string; fonte: string; url: string | null;
 }
-export interface VistaTabela { linhas: LinhaVeiculo[]; resumo: string; pagina: number; paginas: number }
+export interface VistaTabela { linhas: LinhaVeiculo[]; resumo: string }
 
 export type Tom = "bom" | "atencao" | "mau";
 export interface VistaResposta {
@@ -37,15 +38,20 @@ export interface VistaResposta {
 }
 export interface Opcao<T extends string = string> { valor: T; rotulo: string }
 export interface CampoFormulario { id: string; rotulo: string; valor: string; mascara: Mascara; /** Quando se pode escrever em mais do que uma unidade. "id" é o campo que guarda a escolhida. */ unidades?: { id: string; legenda: string; valor: string; opcoes: (Opcao & { nome: string })[] }; ajuda?: string; erro?: string; autoComplete?: string }
-export interface CampoTexto { id: string; rotulo: string; valor: string; tipo?: "email"; /** Várias linhas, para um texto mais comprido. */ area?: boolean; ajuda?: string; erro?: string; autoComplete?: string; /** As opções que batem certo com o que já se escreveu, pela ordem em que aparecem. */ sugestoes?: string[] }
+/** Um valor exato ou um intervalo. "id" é o campo que guarda a caixa marcada. */
+export interface CampoIntervalo { id: string; tipo: "ano" | "km" | "preco"; rotulo: string; /** O texto da caixa. Null quando a escolha se faz noutro campo. */ caixa: string | null; marcado: boolean; /** Null quando só se pode indicar um intervalo. */ exato: CampoFormulario | null; /** De e até. */ limites: CampoFormulario[]; ajuda?: string }
+/** Botões lado a lado, para escolher um de poucos caminhos. */
+export interface CampoOpcoes { id: string; legenda: string; valor: string; botoes: Opcao[]; ajuda?: string }
+export interface CampoTexto { id: string; rotulo: string; valor: string; tipo?: "email" | "date"; /** Várias linhas, para um texto mais comprido. */ area?: boolean; ajuda?: string; erro?: string; autoComplete?: string; /** As opções que batem certo com o que já se escreveu, pela ordem em que aparecem. */ sugestoes?: string[] }
 export interface CampoEscolha { id: string; rotulo: string; valor: string; opcoes: Opcao[]; desativado?: boolean; erro?: string }
 
-export interface ColunaComparacao { id: string; nome: string; detalhe: string; preco: string; anuncios: string; /** Em que é que este ganha aos outros. */ selos: string[] }
+export interface ColunaComparacao { id: string; nome: string; detalhe: string; preco: string; anuncios: string; /** Do mais barato para o mais caro. Null sem dois preços diferentes. */ lugar: { tom: Tom; mensagem: string } | null; /** Em que é que este ganha aos outros. */ selos: string[] }
 export interface VistaComparacao {
   /** A diferença de preço numa frase. Só com pelo menos dois preços. */
   frase: string | null;
   colunas: ColunaComparacao[];
   linhas: { rotulo: string; valores: { texto: string; selo?: string }[] }[];
   graficos: { id: string; titulo: string; barras: Barra[] }[];
+  factos: VistaFacto[];
   avisos: string[];
 }

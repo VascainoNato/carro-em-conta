@@ -1,7 +1,7 @@
 "use client";
 
-import { ListaEstado } from "@/components/ListaEstado";
-import { TituloPagina } from "@/components/TituloPagina";
+import { ListaEstado } from "@/components/base/ListaEstado";
+import { TituloPagina } from "@/components/ecras/TituloPagina";
 import { useHealth } from "@/hooks/useHealth";
 
 export default function Pagina() {

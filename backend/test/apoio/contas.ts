@@ -8,6 +8,7 @@ import { criarApp } from '../../src/api.ts';
 import { carregarConcelhos } from '../../src/coletor/concelhos.ts';
 import { criarFicheiros } from '../../src/ficheiros/disco.ts';
 import { hashToken } from '../../src/hooks/conta.hook.ts';
+import type { Fila } from '../../src/types/fila.types.ts';
 import type { Email } from '../../src/types/email.types.ts';
 import type { Contas } from '../../src/types/sessao.types.ts';
 import { criarCentral } from '../../src/tempoReal/central.ts';
@@ -18,6 +19,8 @@ const servidores: Server[] = [];
 const pastas: string[] = [], chats: { fechar: () => void }[] = [];
 after(async () => { for (const c of chats) c.fechar(); for (const s of servidores) { s.close(); s.closeAllConnections(); } for (const p of pastas) await rm(p, { recursive: true, force: true }); });
 
+/** Aceita os pedidos e não faz nada com eles. */
+export const SEM_FILA: Fila = { abrir: async () => async () => {} };
 export const morada = { rua: 'Rua das Flores, 10', codigoPostal: '4050-262', localidade: 'Porto', concelho: '1312' };
 
 /** A API inteira com um banco em memória, um correio falso e contas já com sessão. */
@@ -28,7 +31,7 @@ export async function comContas({ sinal, ...opcoes }: Partial<Contas> & { /** Se
   const pasta = await mkdtemp(path.join(tmpdir(), 'qc-chat-')), central = criarCentral();
   pastas.push(pasta);
   const siteUrl = 'http://localhost:3100', s = criarApp(db, 'real', {
-    correio: { enviar: async m => { emails.push(m as Email & { para: string }); } }, moradas: { procurar: async () => null }, relatorios: { criar: async () => null },
+    correio: { enviar: async m => { emails.push(m as Email & { para: string }); } }, moradas: { procurar: async () => null }, relatorios: { criar: async () => null }, fila: SEM_FILA,
     segredo: 's'.repeat(32), siteUrl, avisos: central.avisos, ficheiros: criarFicheiros(pasta), recuperacaoPara: 'equipa@exemplo.pt', cookieSeguro: false, proxyIndicaIp: false, ...opcoes,
   }).listen(0);
   servidores.push(s);

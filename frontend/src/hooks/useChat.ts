@@ -9,7 +9,7 @@ import { refazerImagem } from "@/lib/imagem";
 import { pode } from "@/lib/permissoes";
 import { simples } from "@/lib/texto";
 import { abrirDireta, apagarMensagem, avisarQueEscreve, enviarAnexo, enviarConsulta, enviarMensagem, guardarGrupo, marcarLida, obterMensagens, urlAnexo } from "@/services/chat.service";
-import { guardarAnexo, guardarEnvio, guardarRascunho, tirarEnvio, useChatStore } from "@/stores/chat.store";
+import { guardarAnexo, guardarEnvio, guardarRascunho, tirarEnvio, useChatStore, verConversas, CONVERSAS, CONVERSAS_MAXIMO } from "@/stores/chat.store";
 import type { Envio, FicheiroEscolhido } from "@/types/chat.types";
 import { mensagemDe } from "./useCodigo";
 import { useConta } from "./useConta";
@@ -36,13 +36,21 @@ export function useConversas() {
   const [janela, setJanela] = useState<{ modo: "pessoas" | "grupo"; id: string | null; nome: string; escolhidas: string[] } | null>(null);
   const [procura, setProcura] = useState("");
   useEffect(() => () => { setJanela(null); setProcura(""); }, []);
+  const quantas = useChatStore((s) => s.quantas), haMais = lista.length >= quantas && quantas < CONVERSAS_MAXIMO, { refetch } = conversas;
+  /** O pedido lê a quantidade no momento em que sai. */
+  const pedirAte = (n: number) => { verConversas(n); void refetch(); };
+  // Abriu-se uma conversa antiga, que ainda não estava na lista.
+  const falta = aberta !== null && conversas.data !== undefined && !lista.some((c) => c.id === aberta) ? aberta : null;
+  useEffect(() => { if (falta) void refetch(); }, [falta, refetch]);
   const chegar = async ({ id }: { id: string }) => { await cliente.invalidateQueries({ queryKey: chavesChat(eu).conversas }); setJanela(null); irPara(id); };
   const direta = useMutation({ mutationFn: abrirDireta, onSuccess: chegar, meta: { discreto: true } });
   const grupo = useMutation({ mutationFn: guardarGrupo, onSuccess: chegar, meta: { discreto: true } });
   const abrirJanela = (j: NonNullable<typeof janela>) => { direta.reset(); grupo.reset(); setJanela(j); };
   const agora = new Date(), nomeDe = (id: string) => equipa.find((p) => p.id === id)?.nome.split(" ")[0] ?? "Alguém";
   return {
-    procura, procurar: setProcura,
+    // Só se procura bem com todas: à primeira letra, pedem-se as que faltam.
+    procura, procurar: (t: string) => { setProcura(t); if (t.trim() && haMais) pedirAte(CONVERSAS_MAXIMO); },
+    mais: haMais ? { aPedir: conversas.isFetching, pedir: () => { if (!conversas.isFetching) pedirAte(quantas + CONVERSAS); } } : null,
     linhas: porOrdem(lista).filter((c) => simples(nomeDaConversa(c, equipa, eu)).includes(simples(procura.trim()))).map((c) => ({ ...montarConversa(c, equipa, eu, agora), atual: c.id === aberta, escreve: aEscrever[c.id] ? `${c.tipo === "direta" ? "" : `${nomeDe(aEscrever[c.id])} está `}a escrever…` : null })),
     aberta: lista.some((c) => c.id === aberta) ? aberta : null, abrir: irPara,
     aCarregar: conversas.isPending || pessoas.isPending, erro: conversas.data && pessoas.data ? null : (conversas.error ?? pessoas.error)?.message ?? null, repetir: () => { void conversas.refetch(); void pessoas.refetch(); },

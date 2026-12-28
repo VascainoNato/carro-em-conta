@@ -1,7 +1,7 @@
 "use client";
 
 import "./globals.css";
-import { EcraErro } from "@/components/EcraErro";
+import { EcraErro } from "@/components/ecras/EcraErro";
 import { fontes } from "./fontes";
 
 /** O último recurso: falhou o que está à volta das páginas. Substitui o documento todo. */

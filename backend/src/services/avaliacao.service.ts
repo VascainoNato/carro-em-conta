@@ -1,25 +1,32 @@
-import { ANOS_NO_GRAFICO, DESCONTO_PADRAO, DISPERSAO_MAXIMA, MINIMO_ANUNCIOS, MINIMO_POR_BARRA, PARECIDOS_MINIMO, PARECIDOS_NA_LISTA, PARECIDOS_SUFICIENTES, PASSOS_PARECIDOS, VENDA_A_STAND } from '../config/regras.ts';
+import { ANO_MAXIMO, ANO_MINIMO, ANOS_DO_INTERVALO, ANOS_NO_GRAFICO, DESCONTO_PADRAO, DISPERSAO_MAXIMA, MINIMO_ANUNCIOS, MINIMO_POR_BARRA, PARECIDOS_MINIMO, PARECIDOS_NA_LISTA, PARECIDOS_SUFICIENTES, PASSOS_PARECIDOS, VENDA_A_STAND } from '../config/regras.ts';
+import { hoje } from '../config/datas.ts';
 import { nomeVersao, separarVersao } from '../config/versoes.ts';
-import { agruparCatalogo, calcularPrecos, escolherPorVersao, ordenarPorDistancia, precosPorKm } from '../hooks/avaliacao.hook.ts';
+import { agruparCatalogo, calcularPrecos, dentroDe, escolherPorVersao, ordenarPorDistancia, precosPorKm } from '../hooks/avaliacao.hook.ts';
+import { lembrar } from '../hooks/cache.hook.ts';
+import { detalhar, modelosProximos } from '../hooks/relatorio.hook.ts';
+import { avaliarIntervalo, avisoLargo, precosPorModelo, temIntervalo } from '../hooks/intervalo.hook.ts';
 import { agruparPrecos, contarProximidade, distanciaDe, tratarVeiculo } from '../hooks/mercado.hook.ts';
 import { listarCatalogo } from '../models/catalogo.model.ts';
-import { medianaPorAno, veiculosEntreAnos } from '../models/mercado.model.ts';
+import { precosDosModelos, veiculosEntreAnos } from '../models/mercado.model.ts';
 import type { AnalisePreco, Avaliacao, EntradaAvaliacao, MarcaCatalogo, Precos } from '../types/avaliacao.types.ts';
 import type { Db } from '../types/db.types.ts';
-import { lerDistancias } from './mercado.service.ts';
-import { aosCentimos, avaliarVenda } from './simulacao.service.ts';
+import { anos, lerDistancias, recolha } from './mercado.service.ts';
+import { avaliarVenda } from '../hooks/venda.hook.ts';
+import { aosCentimos } from './simulacao.service.ts';
 
 const AVISO_POUCOS = 'Há poucos carros semelhantes à venda. Use este preço só como orientação.';
 const AVISO_DISPERSO = 'Os preços destes carros são muito diferentes entre si. Pode haver versões que não se comparam, por isso veja a lista antes de decidir.';
-const AVISO_ALARGADO = 'Alargámos o ano e os quilómetros para encontrar carros suficientes.';
+const avisoAlargado = (e: EntradaAvaliacao) => `Alargámos ${e.ano === null ? 'os quilómetros' : e.km === null ? 'o ano' : 'o ano e os quilómetros'} para encontrar carros suficientes.`;
+const AVISO_INTERVALO_CURTO = 'Há poucos carros à venda dentro do intervalo que indicou. Alargue-o para ter um preço mais fiável.';
+const AVISO_VARIOS_MODELOS = 'Este preço junta modelos diferentes. Escolha um modelo para ter um valor mais exato.';
 const ORDEM_PARECIDOS = ' Os mais semelhantes ao seu aparecem primeiro na lista.';
-const AVISO_SEM_VERSAO = 'Há muito poucos carros desta versão à venda. Escolha “Não sei a versão” para comparar com todas.';
+const AVISO_SEM_VERSAO = 'Há muito poucos carros desta versão à venda. Escolha “Todas as versões” para comparar com todas.';
 const avisoJuntas = (versao: string, juntas: string[]) => `Há poucos ${versao} à venda. Juntámos ${juntas.length > 1 ? 'as versões mais próximas' : 'a versão mais próxima'}: ${juntas.join(', ')}.`;
 const AVISO_MENOS_KM = 'Todos os carros semelhantes têm menos quilómetros do que este. O preço certo pode ser um pouco mais baixo.';
 const AVISO_MAIS_KM = 'Todos os carros semelhantes têm mais quilómetros do que este. O preço certo pode ser um pouco mais alto.';
 const AVISO_BARATO = 'É mais barato do que todos os carros semelhantes. Confirme o estado, o histórico e os documentos antes de pagar.';
 
-export const catalogo = async (db: Db): Promise<MarcaCatalogo[]> => agruparCatalogo(await listarCatalogo(db));
+export const catalogo = (db: Db): Promise<MarcaCatalogo[]> => lembrar(db, 'catalogo', null, async () => agruparCatalogo(await listarCatalogo(db)));
 
 function avaliarPedido(total: number, p: Precos): Pick<AnalisePreco, 'codigo' | 'mensagem'> {
   if (total <= p.baixo) return { codigo: 'bom-preco', mensagem: 'Bom preço' };
@@ -28,11 +35,15 @@ function avaliarPedido(total: number, p: Precos): Pick<AnalisePreco, 'codigo' | 
 
 /** Compara o carro do utilizador com os parecidos que estão à venda. */
 export async function avaliar(db: Db, e: EntradaAvaliacao): Promise<Avaliacao> {
-  const maisAnos = PASSOS_PARECIDOS.at(-1)!.anos;
+  const maisAnos = PASSOS_PARECIDOS.at(-1)!.anos, comIntervalo = e.ano === null || e.km === null;
+  const [anoMin, anoMax] = e.ano === null ? [e.anoMin ?? ANO_MINIMO, e.anoMax ?? ANO_MAXIMO] : [e.ano - maisAnos, e.ano + maisAnos];
   const filtro = { marca: e.marca, modelo: e.modelo, combustivel: e.combustivel, caixa: e.caixa };
-  const { modelo, variante } = separarVersao(e.modelo);
-  const [distancias, brutos, porAno] = await Promise.all([lerDistancias(db, e.concelho), veiculosEntreAnos(db, { ...filtro, modelo }, e.ano - maisAnos, e.ano + maisAnos), medianaPorAno(db, filtro)]);
-  const { carros, criterio, parecidos, passo, juntas } = escolherPorVersao(brutos, e, variante);
+  const { modelo, variante } = e.modelo === null ? { modelo: null, variante: null } : separarVersao(e.modelo);
+  const [distancias, brutos, porAno, dia] = await Promise.all([lerDistancias(db, e.concelho), veiculosEntreAnos(db, { ...filtro, modelo }, anoMin, anoMax), anos(db, filtro), recolha(db)]);
+  const { carros, criterio, parecidos: escolhidos, passo, juntas } = escolherPorVersao(brutos, e, variante);
+  // Quem dá um orçamento quer ver primeiro os carros que cabem nele.
+  const cabe = (c: { preco: number }) => dentroDe(c.preco, e.precoMin, e.precoMax);
+  const parecidos = e.operacao === 'comprar' && temIntervalo(e.precoMin, e.precoMax) ? [...escolhidos.filter(cabe), ...escolhidos.filter(c => !cabe(c))] : escolhidos;
   const valores = parecidos.map(c => c.preco).sort((a, b) => a - b);
   const precos = valores.length >= PARECIDOS_MINIMO ? calcularPrecos(valores) : null;
 
@@ -44,27 +55,35 @@ export async function avaliar(db: Db, e: EntradaAvaliacao): Promise<Avaliacao> {
       ...(e.operacao === 'comprar' ? avaliarPedido(total, precos) : avaliarVenda(total, precos.mercado) as Pick<AnalisePreco, 'codigo' | 'mensagem'>),
     };
   }
+  const proximos = precos && modelo !== null && e.operacao === 'comprar' ? modelosProximos(await lembrar(db, 'modelos', null, () => precosDosModelos(db)), { ...e, modelo }, precos.mercado) : [];
+  const largo = e.ano === null ? avisoLargo(e.anoMin, e.anoMax, Number(hoje().slice(0, 4))) : null;
+  const anosDoGrafico = porAno.filter(p => p.anuncios >= MINIMO_POR_BARRA && (e.ano === null ? dentroDe(p.ano, anoMin, anoMax) : Math.abs(p.ano - e.ano) <= ANOS_NO_GRAFICO));
   return {
     parecidos: parecidos.length, criterio, precos, analise,
+    intervalo: precos && avaliarIntervalo(e, precos, valores), porModelo: precos && modelo === null ? precosPorModelo(parecidos) : [],
     venda: precos && e.operacao === 'vender' ? {
       depoisDeNegociar: Math.round(precos.mercado * (1 - DESCONTO_PADRAO)),
       stand: { de: Math.round(precos.mercado * VENDA_A_STAND.de), ate: Math.round(precos.mercado * VENDA_A_STAND.ate) },
     } : null,
     // Com meia dúzia de carros, a lista diz mais do que um gráfico.
     faixas: valores.length >= PARECIDOS_SUFICIENTES ? agruparPrecos(valores, analise?.total) : [],
-    porAno: porAno.filter(p => p.anuncios >= MINIMO_POR_BARRA && Math.abs(p.ano - e.ano) <= ANOS_NO_GRAFICO),
-    porKm: precosPorKm(carros.filter(c => c.ano! >= Math.min(criterio.anoMin, e.ano - 1) && c.ano! <= Math.max(criterio.anoMax, e.ano + 1))),
+    porAno: anosDoGrafico.slice(-ANOS_DO_INTERVALO),
+    porKm: precosPorKm(carros.filter(c => e.ano === null || dentroDe(c.ano!, Math.min(criterio.anoMin!, e.ano - 1), Math.max(criterio.anoMax!, e.ano + 1)))),
     veiculos: (distancias.length ? ordenarPorDistancia(parecidos, c => distanciaDe(c, distancias), PARECIDOS_NA_LISTA) : parecidos.slice(0, PARECIDOS_NA_LISTA))
       .map(c => tratarVeiculo(c, distancias)),
     proximidade: contarProximidade(distancias, parecidos.length, parecidos.filter(c => distanciaDe(c, distancias) === 0).length, parecidos.filter(c => c.distrito === null).length),
+    detalhe: precos && detalhar({ entrada: { ...e, modelo }, carros, parecidos, precos, criterio, passo, recolha: dia, proximos }),
     avisos: [
+      ...(largo ? [largo] : []),
+      ...(precos && modelo === null ? [AVISO_VARIOS_MODELOS] : []),
+      ...(comIntervalo && valores.length < MINIMO_ANUNCIOS ? [AVISO_INTERVALO_CURTO] : []),
       ...(variante && !precos ? [AVISO_SEM_VERSAO] : []),
-      ...(variante && precos && juntas.length ? [avisoJuntas(nomeVersao(modelo, variante), juntas.map(v => nomeVersao(modelo, v)))] : []),
-      ...(precos && valores.length < MINIMO_ANUNCIOS ? [AVISO_POUCOS] : []),
+      ...(variante && precos && juntas.length ? [avisoJuntas(nomeVersao(modelo!, variante), juntas.map(v => nomeVersao(modelo!, v)))] : []),
+      ...(!comIntervalo && precos && valores.length < MINIMO_ANUNCIOS ? [AVISO_POUCOS] : []),
       ...(precos && precos.alto > precos.baixo * DISPERSAO_MAXIMA ? [AVISO_DISPERSO] : []),
-      ...(precos && parecidos.every(c => c.km! < e.km) ? [AVISO_MENOS_KM] : []),
-      ...(precos && parecidos.every(c => c.km! > e.km) ? [AVISO_MAIS_KM] : []),
-      ...(precos && passo >= 3 ? [AVISO_ALARGADO + (distancias.length ? '' : ORDEM_PARECIDOS)] : []),
+      ...(precos && e.km !== null && parecidos.every(c => c.km! < e.km!) ? [AVISO_MENOS_KM] : []),
+      ...(precos && e.km !== null && parecidos.every(c => c.km! > e.km!) ? [AVISO_MAIS_KM] : []),
+      ...(precos && passo >= 3 ? [avisoAlargado(e) + (distancias.length ? '' : ORDEM_PARECIDOS)] : []),
       ...(e.operacao === 'comprar' && precos && e.preco !== null && e.preco < valores[0]! ? [AVISO_BARATO] : []),
     ],
   };

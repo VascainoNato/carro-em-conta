@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { ErroHttp } from "@/lib/http";
-import { montarPartilha, nomeFicheiro, semContas } from "@/lib/vistaPartilha";
+import { montarPartilha, nomeFicheiro, semContas, semPretendido } from "@/lib/vistaPartilha";
 import type { Avaliacao } from "@/types/avaliacao.types";
 import type { Resposta, RespostaSucesso } from "@/types/api.types";
 import type { Consulta, Vistos } from "@/types/consulta.types";
@@ -16,20 +16,24 @@ import { desenharPdf } from "./pdf";
 /** Na Vercel é um binding, declarado em vercel.json. */
 const API = process.env.API_URL ?? "http://127.0.0.1:3333";
 /** Mudar quando o desenho mudar, para não se servirem ficheiros antigos. */
-const VERSAO = 12;
+const VERSAO = 16;
 
-async function pedirComMeta<T>(caminho: string, corpo?: unknown, cookie?: string): Promise<RespostaSucesso<T>> {
+/** Em nome de quem se pergunta à API: a sessão de quem está no site ou, nos PDF que a fila envia por email, um bilhete que só abre essa consulta. */
+export interface Quem { cookie?: string; bilhete?: string }
+const NINGUEM: Quem = {};
+
+async function pedirComMeta<T>(caminho: string, corpo?: unknown, { cookie, bilhete }: Quem = NINGUEM): Promise<RespostaSucesso<T>> {
   let r: Resposta<T>;
   try {
     r = await (await fetch(new URL(`api${caminho}`, API).href, {
       method: corpo ? "POST" : "GET", cache: "no-store", signal: AbortSignal.timeout(15_000),
-      headers: { ...(corpo ? { "content-type": "application/json" } : {}), ...(cookie && { cookie }) }, body: corpo ? JSON.stringify(corpo) : undefined,
+      headers: { ...(corpo ? { "content-type": "application/json" } : {}), ...(bilhete ? { "x-bilhete": bilhete } : cookie && { cookie }) }, body: corpo ? JSON.stringify(corpo) : undefined,
     })).json();
   } catch { throw new ErroHttp("API_INDISPONIVEL", "Não foi possível contactar o servidor."); }
   if (!r.sucesso) throw new ErroHttp(r.erro.codigo, r.erro.mensagem, r.erro.pedidoId, r.erro.campos);
   return r;
 }
-const pedir = async <T>(caminho: string, corpo?: unknown, cookie?: string) => (await pedirComMeta<T>(caminho, corpo, cookie)).dados;
+const pedir = async <T>(caminho: string, corpo?: unknown, quem?: Quem) => (await pedirComMeta<T>(caminho, corpo, quem)).dados;
 
 interface Calculado { pedido: PedidoPartilha; resultado: ResultadoPartilha; /** O dia da consulta, quando se partilha uma já feita. */ precosDe?: string; /** O número da consulta, se isto for mesmo o que lá ficou guardado. */ numero?: string }
 type Guardada = Consulta & { visto: Partial<Vistos["avaliacao"] & Vistos["comparacao"]> | null };
@@ -43,8 +47,8 @@ function mesmasContas(guardada: Guardada, p: PedidoPartilha): boolean {
 }
 
 /** Refaz as contas na API. O que vem do navegador é só o que a pessoa escreveu, e é a API que o valida. De uma consulta já feita, os preços são os que a API guardou nesse dia. */
-async function calcular({ consulta, ...p }: PedidoPartilha, cookie: string | null): Promise<Calculado> {
-  const guardada = consulta ? await pedir<Guardada>(`/conta/consultas/${encodeURIComponent(consulta)}`, undefined, cookie ?? undefined) : null;
+async function calcular({ consulta, ...p }: PedidoPartilha, quem: Quem): Promise<Calculado> {
+  const guardada = consulta ? await pedir<Guardada>(`/conta/consultas/${encodeURIComponent(consulta)}`, undefined, quem) : null;
   const visto = guardada?.visto, precosDe = visto ? guardada.feitaEm : undefined, numero = visto && mesmasContas(guardada, p) ? guardada.numero : undefined;
   if (p.tipo === "comparacao") {
     const modelos = visto?.modelos ?? await pedir<ModeloComparado[]>("/comparacoes", { modelos: p.modelos });
@@ -52,14 +56,16 @@ async function calcular({ consulta, ...p }: PedidoPartilha, cookie: string | nul
   }
   const daConsulta = visto?.avaliacao && guardada?.tipo !== "comparacao" ? visto.avaliacao : null;
   // O carro também é o que ficou guardado. Só as contas podem mudar, porque na calculadora se experimentam outros valores.
-  const entrada = daConsulta && guardada && guardada.tipo !== "comparacao" ? { ...guardada.entrada, operacao: p.entrada.operacao } : p.entrada;
-  const avaliacao = daConsulta ?? await pedir<Avaliacao>("/avaliacoes", entrada);
+  // O intervalo que a pessoa pretende só vai se o pedido o trouxer: em "só o preço de mercado" não vem, e não pode sair da consulta guardada.
+  const pretende = Boolean(p.entrada.precoMin || p.entrada.precoMax);
+  const doCarro = daConsulta && guardada && guardada.tipo !== "comparacao" ? { ...guardada.entrada, operacao: p.entrada.operacao } : p.entrada, entrada = pretende ? doCarro : semPretendido(doCarro);
+  const avaliacao = daConsulta ? { ...daConsulta, ...(!pretende && daConsulta.intervalo && { intervalo: null }) } : await pedir<Avaliacao>("/avaliacoes", entrada);
   const mediana = p.contas?.mediana ?? avaliacao.precos?.mercado;
   return { pedido: { ...p, entrada }, resultado: { tipo: "avaliacao", avaliacao, simulacao: p.contas && mediana ? await pedir<Simulacao>("/simulacoes", { ...p.contas, mediana }) : null }, precosDe, numero };
 }
 
 /** O stand, ou só o primeiro nome. Quem não tem sessão recebe o mesmo relatório, sem nome. */
-const nomeDe = (cookie: string | null) => (cookie ? pedir<Conta>("/conta", undefined, cookie).then((c) => c.loja?.nome ?? c.stand?.nome ?? c.nome.split(" ")[0], () => null) : null);
+const nomeDe = (quem: Quem) => (quem.cookie || quem.bilhete ? pedir<Conta>("/conta", undefined, quem).then((c) => c.loja?.nome ?? c.stand?.nome ?? c.nome.split(" ")[0], () => null) : null);
 
 /** Os que abrem, e os que estão parados porque a consulta foi cancelada. Os que não vierem acabaram de vez. */
 async function estadoLinks(codigos: string[]): Promise<{ ativos: string[]; suspensos: string[] }> {
@@ -82,12 +88,12 @@ const VALIDADE = 90;
 const ficheiroDe = (codigo: string) => `partilha-${codigo}.json`;
 
 /** Guarda o resultado como a pessoa o vê. O código é longo e ao acaso: só quem recebe o link o conhece. */
-export async function criarPartilha(pedido: PedidoPartilha, cookie: string | null): Promise<Pick<Partilha, "codigo" | "expiraEm">> {
-  const [calculado, autor] = await Promise.all([calcular(pedido, cookie), nomeDe(cookie)]);
+export async function criarPartilha(pedido: PedidoPartilha, quem: Quem): Promise<Pick<Partilha, "codigo" | "expiraEm">> {
+  const [calculado, autor] = await Promise.all([calcular(pedido, quem), nomeDe(quem)]);
   const codigo = randomBytes(16).toString("hex"), agora = Date.now(), expiraEm = new Date(agora + VALIDADE * 86_400_000).toISOString();
   const partilha: Partilha = { codigo, criadaEm: new Date(agora).toISOString(), expiraEm, autor, comDono: autor !== null, ...calculado };
   // Primeiro o dono: um link que ele não pudesse revogar nunca chega a existir.
-  if (autor !== null) { const { titulo, carro } = montarPartilha(calculado.pedido, calculado.resultado); await pedir("/conta/partilhas", { codigo, titulo: `${titulo}: ${carro}`.slice(0, 200), consulta: pedido.consulta }, cookie ?? undefined); }
+  if (autor !== null) { const { titulo, carro } = montarPartilha(calculado.pedido, calculado.resultado); await pedir("/conta/partilhas", { codigo, titulo: `${titulo}: ${carro}`.slice(0, 200), consulta: pedido.consulta }, quem); }
   await guardar(ficheiroDe(codigo), JSON.stringify(partilha));
   arrumar();
   return { codigo, expiraEm };
@@ -112,18 +118,18 @@ export async function lerPartilha(codigo: string): Promise<Partilha | null> {
 export type PedidoRelatorio = { pedido: PedidoPartilha } | { codigo: string } | { consulta: string; /** Só o preço do mercado, para quem não pode ver o lucro. */ semContas?: boolean };
 
 /** O que a pessoa pediu numa consulta já feita, tal como ficou guardado. */
-async function pedidoDe({ consulta, semContas: esconder }: { consulta: string; semContas?: boolean }, cookie: string | null): Promise<PedidoPartilha> {
-  const c = await pedir<Consulta>(`/conta/consultas/${encodeURIComponent(consulta)}`, undefined, cookie ?? undefined);
+async function pedidoDe({ consulta, semContas: esconder }: { consulta: string; semContas?: boolean }, quem: Quem): Promise<PedidoPartilha> {
+  const c = await pedir<Consulta>(`/conta/consultas/${encodeURIComponent(consulta)}`, undefined, quem);
   if (c.tipo === "comparacao") return { tipo: c.tipo, consulta, modelos: c.modelos };
-  const pedido: PedidoPartilha = { tipo: "avaliacao", consulta, entrada: c.entrada, contas: c.contas && (c.tipo === "calculadora" ? c.contas : { perfil: "lojista", ...c.contas, mediana: null }) };
+  const pedido: PedidoPartilha = { tipo: "avaliacao", consulta, entrada: c.entrada, ...(c.tipo === "calculadora" && { ferramenta: c.tipo }), contas: c.contas && (c.tipo === "calculadora" ? c.contas : { perfil: "lojista", ...c.contas, mediana: null }) };
   return esconder ? semContas(pedido) : pedido;
 }
 
 /** Desenha o relatório, guarda-o e devolve-o. O mesmo resultado, no mesmo dia, usa o ficheiro que já existe. */
-export async function criarRelatorio(r: PedidoRelatorio, cookie: string | null): Promise<{ nome: string; titulo: string; carro: string; dados: Buffer }> {
+export async function criarRelatorio(r: PedidoRelatorio, quem: Quem): Promise<{ nome: string; titulo: string; carro: string; dados: Buffer }> {
   const partilha = "codigo" in r ? await lerPartilha(r.codigo) : null;
   if ("codigo" in r && !partilha) throw new ErroHttp("NAO_ENCONTRADO", "Este link já não existe.");
-  const [{ pedido, resultado, precosDe, numero }, autor] = partilha ? [partilha, partilha.autor] : await Promise.all([calcular("consulta" in r ? await pedidoDe(r, cookie) : (r as { pedido: PedidoPartilha }).pedido, cookie), nomeDe(cookie)]);
+  const [{ pedido, resultado, precosDe, numero }, autor] = partilha ? [partilha, partilha.autor] : await Promise.all([calcular("consulta" in r ? await pedidoDe(r, quem) : (r as { pedido: PedidoPartilha }).pedido, quem), nomeDe(quem)]);
   const vista = montarPartilha(pedido, resultado), data = precosDe ?? partilha?.criadaEm ?? new Date().toISOString();
   const marca = createHash("sha256").update(JSON.stringify([VERSAO, pedido, resultado, autor, data.slice(0, 10), numero])).digest("hex").slice(0, 32);
   const { titulo, carro } = vista, nome = nomeFicheiro(vista), ficheiro = `${nome}-${marca}.pdf`;

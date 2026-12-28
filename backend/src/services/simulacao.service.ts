@@ -1,4 +1,5 @@
-import { FOLGA_COMPRA, FOLGA_VENDA_APERTADA, FOLGA_VENDA_NORMAL, IVA, VENDA_A_STAND } from '../config/regras.ts';
+import { CENARIOS_DE_VENDA, FOLGA_COMPRA, IVA, VENDA_A_STAND } from '../config/regras.ts';
+import { avaliarVenda, comFolga } from '../hooks/venda.hook.ts';
 import type { EntradaSimulacao, LinhaConta, Simulacao, Veredicto } from '../types/simulacao.types.ts';
 
 const AVISO_IVA = 'O IVA é calculado de forma simplificada sobre a margem. Confirme o valor com o seu contabilista.';
@@ -46,9 +47,21 @@ const DE_QUE = { percentagem: 'do custo', 'percentagem-venda': 'da venda' };
 const rotuloLucro = (e: EntradaSimulacao) => (e.objetivoEm && e.objetivoEm !== 'euros' ? `Lucro pretendido (${String(e.objetivo).replace('.', ',')}% ${DE_QUE[e.objetivoEm]})` : 'Lucro pretendido');
 
 /** Lucro do lojista. Sem margem positiva não há IVA a pagar. */
-function lucroLojista(e: EntradaSimulacao, preco: number) {
-  const margem = vendaEsperada(e) - preco;
+function lucroLojista(e: EntradaSimulacao, preco: number, venda = vendaEsperada(e)) {
+  const margem = venda - preco;
   return margem / (margem > 0 ? fatorIva(e) : 1) - e.reparacao;
+}
+
+/** Sem nenhum preço possível não há contas a mostrar. */
+function cenariosDe(e: EntradaSimulacao, maximo: number | null): Simulacao['cenarios'] {
+  const custo = e.preco ?? maximo;
+  if (custo === null || custo <= 0) return null;
+  return {
+    custo, comMaximo: e.preco === null,
+    vendas: CENARIOS_DE_VENDA.map(abaixo => { const venda = Math.round(e.mediana * (1 - abaixo)); return { abaixo, venda, lucro: Math.round(lucroLojista(e, custo, venda)) }; }),
+    // A margem tem de pagar as despesas e o IVA dela.
+    semLucro: Math.ceil(aosCentimos(custo + fatorIva(e) * e.reparacao)),
+  };
 }
 
 function avisosLojista(e: EntradaSimulacao) {
@@ -56,21 +69,12 @@ function avisosLojista(e: EntradaSimulacao) {
   return e.preco !== null && vendaEsperada(e) - e.preco <= 0 ? [AVISO_IVA, AVISO_SEM_MARGEM] : [AVISO_IVA];
 }
 
-/** Arredonda ao cêntimo: 10000 x 1,005 dá 10049,999... e excluiria o próprio limite. */
-const comFolga = (base: number, folga: number) => Math.round(base * (1 + folga) * 100) / 100;
-
 /** Compara com o máximo já arredondado, o mesmo valor que o utilizador vê. */
 export function avaliarCompra(preco: number, maximo: number): Veredicto {
   if (preco <= maximo) return { codigo: 'compensa', mensagem: 'Compensa' };
   if (preco <= comFolga(maximo, FOLGA_COMPRA))
     return { codigo: 'so-se-baixar', mensagem: `Só se baixar ${euros(Math.ceil(preco - maximo))}` };
   return { codigo: 'acima-do-limite', mensagem: 'Acima do limite' };
-}
-
-export function avaliarVenda(anunciar: number, mediana: number): Veredicto {
-  if (anunciar <= comFolga(mediana, FOLGA_VENDA_NORMAL)) return { codigo: 'cabe-no-mercado', mensagem: 'Adequado ao mercado' };
-  if (anunciar <= comFolga(mediana, FOLGA_VENDA_APERTADA)) return { codigo: 'apertado', mensagem: 'Possível, mas apertado' };
-  return { codigo: 'dificil', mensagem: 'Difícil' };
 }
 
 function lojistaCompra(e: EntradaSimulacao): Simulacao {
@@ -90,7 +94,7 @@ function lojistaCompra(e: EntradaSimulacao): Simulacao {
       resultado('Preço máximo a pagar', maximo),
     ],
     lucro: lucroDe(e, objetivo),
-    vendaAStand: null,
+    vendaAStand: null, cenarios: cenariosDe(e, maximo),
     avisos: [...avisosLojista(e), ...(maximo <= 0 ? [AVISO_IMPOSSIVEL] : [])],
   };
 }
@@ -114,7 +118,7 @@ function lojistaVende(e: EntradaSimulacao): Simulacao {
       resultado('Preço a anunciar', anunciar),
     ],
     lucro: lucroDe(e, objetivo),
-    vendaAStand: null,
+    vendaAStand: null, cenarios: cenariosDe(e, null),
     avisos: avisosLojista(e),
   };
 }
@@ -128,12 +132,12 @@ function particularCompra(e: EntradaSimulacao): Simulacao {
     veredicto: e.preco === null ? null : avaliarCompra(e.preco, maximo),
     contas: [
       parcela('Mediana anunciada', e.mediana),
-      parcela('Quanto quer poupar', -e.objetivo),
+      ...(e.objetivo ? [parcela('Quanto quer poupar', -e.objetivo)] : []),
       parcela('Reparações e despesas', -e.reparacao),
       resultado('Máximo a oferecer', maximo),
     ],
     lucro: null,
-    vendaAStand: null,
+    vendaAStand: null, cenarios: null,
     avisos: maximo <= 0 ? [AVISO_IMPOSSIVEL] : [],
   };
 }
@@ -153,7 +157,7 @@ function particularVende(e: EntradaSimulacao): Simulacao {
       resultado('Preço a anunciar', anunciar),
     ],
     lucro: null,
-    vendaAStand: { de: Math.round(e.mediana * VENDA_A_STAND.de), ate: Math.round(e.mediana * VENDA_A_STAND.ate) },
+    vendaAStand: { de: Math.round(e.mediana * VENDA_A_STAND.de), ate: Math.round(e.mediana * VENDA_A_STAND.ate) }, cenarios: null,
     avisos: [AVISO_STAND],
   };
 }

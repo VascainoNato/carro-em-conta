@@ -31,6 +31,13 @@ export async function pedirComMeta<T>(caminho: string, opcoes?: RequestInit): Pr
 
 export const pedir = async <T>(caminho: string, opcoes?: RequestInit) => (await pedirComMeta<T>(caminho, opcoes)).dados;
 
+/** Uma página de uma lista, com o total de linhas. */
+export interface PaginaDe<T> { itens: T[]; total: number; paginas: number }
+export async function pedirPagina<T>(caminho: string, parametros: object, signal?: AbortSignal): Promise<PaginaDe<T>> {
+  const { dados, meta } = await pedirComMeta<T[]>(comParametros(caminho, parametros), { signal });
+  return { itens: dados, total: Number(meta?.total ?? dados.length), paginas: Number(meta?.paginas ?? 1) };
+}
+
 export const enviar = <T>(caminho: string, corpo: unknown, signal?: AbortSignal, method = "POST") =>
   pedir<T>(caminho, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(corpo), signal });
 

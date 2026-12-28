@@ -1,48 +1,35 @@
-import { CALCULADORA_PAUSA, RELATORIO_REPETIR, RELATORIOS_POR_HORA } from '../config/conta.ts';
+import { CALCULADORA_PAUSA, RELATORIOS_POR_HORA } from '../config/conta.ts';
+import { criarBilhete } from '../hooks/bilhete.hook.ts';
 import { emailRelatorio } from '../hooks/email.hook.ts';
-import type { Conta } from '../types/conta.types.ts';
-import type { Consulta } from '../types/consulta.types.ts';
+import { consultaPorEnviar, registarEnvio } from '../models/envio.model.ts';
+import type { Db } from '../types/db.types.ts';
 import type { Correio } from '../types/email.types.ts';
 import type { Relatorios } from '../types/relatorio.types.ts';
 
-interface Opcoes { correio: Correio; relatorios: Relatorios; /** Segundos. */ pausa?: number; repetir?: number[] }
-export type Envios = ReturnType<typeof criarEnvios>;
+export interface OpcoesEnvio { db: Db; correio: Correio; relatorios: Relatorios; segredo: string; /** Segundos. */ pausa?: number }
+interface Vez { primeira: boolean; ultima: boolean }
 
-/** Envia o PDF de cada consulta para o email da conta. Corre à parte: a pessoa não espera por isto, e uma falha não estraga o resultado. */
-export function criarEnvios({ correio, relatorios, pausa = CALCULADORA_PAUSA, repetir = RELATORIO_REPETIR }: Opcoes) {
-  const marcados = new Map<string, NodeJS.Timeout>(), feitos = new Map<string, number[]>();
-
-  function marcar(id: string, segundos: number, fazer: () => Promise<void>) {
-    clearTimeout(marcados.get(id));
-    marcados.set(id, setTimeout(() => { marcados.delete(id); void fazer(); }, segundos * 1000).unref());
-  }
-  function cabeNoLimite(contaId: string) {
-    const umaHora = Date.now() - 3_600_000;
-    for (const [c, datas] of feitos) if (datas.at(-1)! < umaHora) feitos.delete(c);
-    const datas = (feitos.get(contaId) ?? []).filter(d => d > umaHora);
-    if (datas.length >= RELATORIOS_POR_HORA) return false;
-    feitos.set(contaId, [...datas, Date.now()]);
-    return true;
-  }
-  async function enviar(c: Pick<Consulta, 'id' | 'numero'>, conta: Conta, token: string, tentativa = 0): Promise<void> {
-    const { id, numero } = c;
-    try {
-      const r = await relatorios.criar(id, token);
-      if (r) await correio.enviar({ para: conta.email, ...emailRelatorio({ ...r, numero }), anexos: [{ nome: r.nome, tipo: 'application/pdf', dados: r.dados }] });
-    } catch (e: any) {
-      // O erro pode trazer o email, por isso só se regista o código dele.
-      console.error(`Falha ao enviar o PDF da consulta ${numero}:`, e?.code ?? 'desconhecida', e?.responseCode ?? '');
-      const espera = repetir[tentativa], recusado = e?.responseCode >= 500;
-      // Se entretanto a mesma consulta foi feita outra vez, esse envio já leva tudo.
-      if (espera !== undefined && !recusado && !marcados.has(id)) marcar(id, espera, () => enviar(c, conta, token, tentativa + 1));
+/** Envia o PDF de uma consulta para o email da conta, com o que está guardado nesse momento. Se lançar um erro, a fila tenta outra vez. */
+export function criarEnvio({ db, correio, relatorios, segredo, pausa = CALCULADORA_PAUSA }: OpcoesEnvio) {
+  return async (id: string, { primeira, ultima }: Vez): Promise<{ /** Segundos a esperar antes de pedir outra vez. */ falta?: number }> => {
+    const c = await consultaPorEnviar(db, id);
+    if (!c) return {}; // Cancelada, apagada com a conta, ou de alguém que ficou sem acesso.
+    if (c.calculadora && c.parada < pausa) return { falta: Math.max(1, Math.ceil(pausa - c.parada)) };
+    // Só conta à primeira: repetir por causa de uma falha não gasta o limite.
+    if (primeira && !(await registarEnvio(db, c.conta, RELATORIOS_POR_HORA))) {
+      console.error(`PDF da consulta ${c.numero} não enviado: a conta passou o limite por hora.`);
+      return {};
     }
-  }
-
-  return {
-    /** Na calculadora cada valor refaz as contas: espera que a pessoa pare e envia só as últimas. */
-    pedir: (c: Pick<Consulta, 'id' | 'numero' | 'tipo'>, conta: Conta, token: string) => marcar(c.id, c.tipo === 'calculadora' ? pausa : 0, async () => {
-      if (cabeNoLimite(conta.id)) await enviar(c, conta, token);
-      else console.error(`PDF da consulta ${c.numero} não enviado: a conta passou o limite por hora.`);
-    }),
+    try {
+      const r = await relatorios.criar(id, { bilhete: criarBilhete(segredo, { consulta: id, conta: c.conta }) });
+      if (r) await correio.enviar({ para: c.email, ...emailRelatorio({ ...r, numero: c.numero }), anexos: [{ nome: r.nome, tipo: 'application/pdf', dados: r.dados }] });
+    } catch (e: any) {
+      const codigo = e?.code ?? 'desconhecida', recusado = e?.responseCode >= 500;
+      console.error(`Falha ao enviar o PDF da consulta ${c.numero}${recusado || ultima ? ', sem mais tentativas' : ''}:`, codigo, e?.responseCode ?? '');
+      // A partir de 500, o serviço de email recusou de vez. O erro pode trazer o email, por isso para a fila só segue o código dele.
+      // eslint-disable-next-line preserve-caught-error -- a causa traz o email da pessoa, e a fila guarda o erro no banco
+      if (!recusado) throw new Error(`${c.numero}: ${codigo}`);
+    }
+    return {};
   };
 }

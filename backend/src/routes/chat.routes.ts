@@ -5,7 +5,7 @@ import { limitarConta } from '../middlewares/limitarConta.ts';
 import { responder } from '../middlewares/resposta.ts';
 import { contaDe, exigirPermissao, exigirSessao, lerToken, lojaDe, semCache } from '../middlewares/sessao.ts';
 import { validar } from '../middlewares/validar.ts';
-import { anexoIdSchema, anexoSchema, conversaIdSchema, diretaSchema, grupoSchema, lidaSchema, mensagemIdSchema, mensagemSchema, paginaSchema, partilharSchema } from '../schemas/chat.schema.ts';
+import { anexoIdSchema, anexoSchema, conversaIdSchema, conversasSchema, diretaSchema, grupoSchema, lidaSchema, mensagemIdSchema, mensagemSchema, paginaSchema, partilharSchema } from '../schemas/chat.schema.ts';
 import { abrirAnexo, apagar, conversarCom, conversas, enviar, guardarGrupo, ler, mensagens, partilharConsulta, pessoas, receberAnexo } from '../services/chat.service.ts';
 import type { ContextoContas } from '../types/sessao.types.ts';
 
@@ -18,7 +18,7 @@ export function chatRoutes(ctx: ContextoContas) {
   return Router()
     .use(semCache, exigirSessao(db), exigirPermissao('chat:usar'))
     .get('/pessoas', async (_req, res) => responder(res, await pessoas(ctx, quem(res))))
-    .get('/conversas', async (_req, res) => responder(res, await conversas(db, quem(res))))
+    .get('/conversas', async (req, res) => responder(res, await conversas(db, quem(res), validar(conversasSchema, req, 'query'))))
     .post('/conversas/direta', ritmo, async (req, res) => responder(res, await conversarCom(ctx, quem(res), validar(diretaSchema, req, 'body').pessoa)))
     .post('/conversas/grupo', grupos, ritmo, async (req, res) => responder(res, await guardarGrupo(ctx, quem(res), validar(grupoSchema, req, 'body'))))
     .put('/conversas/:id/grupo', grupos, async (req, res) => responder(res, await guardarGrupo(ctx, quem(res), validar(grupoSchema, req, 'body'), conversa(req))))

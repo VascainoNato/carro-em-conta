@@ -1,10 +1,7 @@
 import { formatarContas, formatarEuros } from "@/lib/formatar";
-import type { Tom, VistaResposta } from "@/types/ecra.types";
-import type { CodigoVeredicto, Simulacao } from "@/types/simulacao.types";
-
-export const TONS: Record<CodigoVeredicto, Tom> = {
-  compensa: "bom", "cabe-no-mercado": "bom", "so-se-baixar": "atencao", apertado: "atencao", "acima-do-limite": "mau", dificil: "mau",
-};
+import { TONS } from "@/lib/tons";
+import type { VistaResposta } from "@/types/ecra.types";
+import type { Simulacao } from "@/types/simulacao.types";
 
 /** A API fala em mediana. No site, é sempre "preço de mercado". */
 const semMediana = (t: string) => t.replace("Mediana anunciada", "Preço de mercado").replace("pela mediana", "ao preço de mercado");

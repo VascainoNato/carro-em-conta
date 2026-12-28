@@ -33,7 +33,7 @@ export async function escolherClio(page: Page) {
   await page.getByLabel("Marca", { exact: true }).selectOption("Renault");
   await page.getByLabel("Modelo", { exact: true }).selectOption("Clio");
   await page.getByLabel("Ano", { exact: true }).fill("2018");
-  await page.getByLabel("Quilómetros").fill("90000");
+  await page.getByLabel("Quilómetros", { exact: true }).fill("90000");
 }
 
 /** No telemóvel, as ligações do site estão dentro do menu. */

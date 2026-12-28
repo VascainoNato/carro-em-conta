@@ -1,13 +1,13 @@
 "use client";
 
 import { CircleCheck, Info, Store } from "lucide-react";
-import { CenaRegisto } from "@/components/CenaRegisto";
-import { EcraConta } from "@/components/EcraConta";
-import { EcraErro } from "@/components/EcraErro";
-import { FormularioRegisto } from "@/components/FormularioRegisto";
-import { SemSessao } from "@/components/SemSessao";
-import { Seletor } from "@/components/Seletor";
-import { Janela } from "@/components/Janela";
+import { CenaRegisto } from "@/components/cenas/CenaRegisto";
+import { EcraConta } from "@/components/ecras/EcraConta";
+import { EcraErro } from "@/components/ecras/EcraErro";
+import { FormularioRegisto } from "@/components/formularios/FormularioRegisto";
+import { SemSessao } from "@/components/ecras/SemSessao";
+import { Seletor } from "@/components/campos/Seletor";
+import { Janela } from "@/components/base/Janela";
 import { Button } from "@/components/ui/button";
 import { useEditarConta } from "@/hooks/useEditarConta";
 import { referenciaDe } from "@/hooks/useErro";

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { Documento } from "@/components/Documento";
-import { TituloPagina } from "@/components/TituloPagina";
+import { Documento } from "@/components/ecras/Documento";
+import { TituloPagina } from "@/components/ecras/TituloPagina";
 import type { Seccao } from "@/types/documento.types";
 
 export const metadata: Metadata = { title: "Política de privacidade | TabelAuto", description: "Que dados o TabelAuto usa, quais guarda e quais não recolhe." };

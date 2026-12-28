@@ -3,9 +3,11 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { PEDIDO_CATALOGO } from "@/hooks/useCatalogo";
-import { validar, type Erros } from "@/lib/regras";
+import { limitesDe } from "@/lib/intervalo";
+import { type Erros } from "@/lib/regras";
 import { montarAvaliacao } from "@/lib/vistaAvaliacao";
 import { montarFaixas } from "@/lib/vistaMercado";
+import { montarResumoMercado } from "@/lib/vistaRelatorio";
 import { avaliar } from "@/services/avaliacao.service";
 import { obterVisto } from "@/services/consulta.service";
 import { useAcoes, useFormulario } from "@/stores/formulario.store";
@@ -13,8 +15,9 @@ import { limparSimulador, mudarSimulador, reporSimulador } from "@/stores/simula
 import type { EntradaAvaliacao } from "@/types/avaliacao.types";
 import type { PedidoConsulta } from "@/types/consulta.types";
 import type { PedidoPartilha } from "@/types/partilha.types";
-import { aplicarEscolha, CARRO, comecarPelo, errosDoCarro, gruposDoCarro, montarResumo, preencherCom, SEM_ERROS, VAZIO, valoresDe, type Valores } from "./useAvaliacao";
+import { aplicarEscolha, comecarPelo, gruposDoCarro, lerCarro, montarResumo, preencherCom, SEM_ERROS, semErrosDe, VAZIO, valoresDe, type Valores } from "./useAvaliacao";
 import { useAtraso } from "./useAtraso";
+import { useConfirmacao } from "./useConfirmacao";
 import { useConsultaGuardada } from "./useConsultaGuardada";
 import { montarVisto, useMercado } from "./useMercado";
 import { useCarroEscolhido, usePasso } from "./usePasso";
@@ -31,7 +34,6 @@ async function pedirPreco({ entrada, consulta }: { entrada: EntradaAvaliacao; co
   const visto = consulta && await obterVisto("calculadora", consulta);
   return visto ? { avaliacao: visto.avaliacao, mercado: visto.mercado } : { avaliacao: await avaliar(entrada), mercado: null };
 }
-const nada = () => {};
 
 /** Escolhe-se o carro como em Comprar e Vender, com o mesmo preço do mercado. Depois, cada valor que muda refaz logo as contas. */
 export function useCalculadora() {
@@ -60,8 +62,8 @@ export function useCalculadora() {
 
   const simulador = useSimulador(data?.precos?.mercado ?? null);
   const visto = envio.data?.mercado;
-  const deHoje = useMercado(passo === "contas" && carro && !visto ? { marca: carro.marca, modelo: carro.modelo, ano: carro.ano, combustivel: carro.combustivel } : null);
-  const mercado = visto ? { ...montarVisto(visto), mudarPagina: nada } : deHoje;
+  const deHoje = useMercado(passo === "contas" && carro && !visto ? { marca: carro.marca, modelo: carro.modelo, ano: carro.ano, ...limitesDe(carro), combustivel: carro.combustivel } : null);
+  const mercado = visto ? montarVisto(visto, carro?.modelo === null) : deHoje;
 
   // O Next guarda o estado das páginas de onde se sai. Ao sair, limpa tudo para começar do zero.
   useEffect(() => () => { limpar(); setPreenchido(null); limparResultado(); }, [limpar, limparResultado]);
@@ -85,37 +87,41 @@ export function useCalculadora() {
     setPreenchido(`Preenchemos: ${novo.grupo || novo.marca}${novo.ano && `, ${novo.ano}`}. Confirme e complete o que falta.`);
   });
 
-  const vista = data && carro ? montarAvaliacao({ ...carro, operacao: simulador.operacao }, data) : null;
+  const { confirmar, confirmacao } = useConfirmacao();
+  const entradaVista = carro && { ...carro, operacao: simulador.operacao };
+  const vista = data && entradaVista ? montarAvaliacao(entradaVista, data) : null;
   const { limite } = simulador;
   useAcoes(loja, {
     alterar: (id: string, valor: string) => {
       setEscrito((x) => aplicarEscolha(x === VAZIO ? v : x, id, valor, catalogo));
-      setErros((x) => ({ ...x, [id]: undefined }));
+      setErros((x) => ({ ...x, ...semErrosDe(id) }));
       setPreenchido(null);
       limparResultado();
     },
     avancar: () => {
-      const { dados: d } = validar(CARRO, v);
-      if (!d) return falhar(errosDoCarro(v));
-      const entrada: EntradaAvaliacao = { operacao: "comprar", marca: d.marca, modelo: d.modelo, ano: d.ano, km: d.km, combustivel: d.combustivel, caixa: d.caixa, preco: null, reparacao: 0 };
-      envio.mutate({ entrada }, { onSuccess: () => {
+      const { carro: lido, erros: falhas } = lerCarro(v);
+      if (!lido) return falhar(falhas);
+      const entrada: EntradaAvaliacao = { operacao: "comprar", ...lido, preco: null, reparacao: 0 };
+      confirmar([entrada], () => envio.mutate({ entrada }, { onSuccess: () => {
         // O preço escrito à mão era o do carro anterior.
         mudarSimulador({ mediana: "" });
         guardado.current = "";
         registar({ tipo: "calculadora", entrada, contas: null });
         ir("contas");
-      } });
+      } }));
     },
   });
 
   return {
-    loja, passo, ir, simulador, mercado, aAbrir, consulta: escolhida, atual, numero, recusa, visto: visto !== undefined && visto !== null,
+    loja, passo, ir, confirmacao, simulador, mercado, aAbrir, consulta: escolhida, atual, numero, recusa, visto: visto !== undefined && visto !== null,
     grupos: gruposDoCarro(v, catalogo, erros),
     resumo: montarResumo(v, catalogo),
     pesquisa: { ...pesquisa, mensagem: mensagem ?? preenchido },
-    vista: vista && data && { ...vista, graficos: { ...vista.graficos, precos: limite && limite.valor > 0 ? montarFaixas(data.faixas, { nome: "o valor calculado", valor: limite.valor }) : vista.graficos.precos } },
+    /** Que carros entram no quadro do mercado. */
+    notaMercado: carro && (carro.modelo === null || carro.ano === null || (carro.km === null) ? `Os carros da sua pesquisa${carro.km === null ? "" : ", com qualquer quilometragem"}.` : "Carros deste modelo e deste ano, com qualquer quilometragem."),
+    vista: vista && data && { ...vista, resumo: montarResumoMercado(entradaVista!, data, limite && limite.valor > 0 ? { rotulo: limite.rotulo, valor: limite.valor } : null, simulador.simulacao), graficos: { ...vista.graficos, precos: limite && limite.valor > 0 ? montarFaixas(data.faixas, { nome: "o valor calculado", valor: limite.valor }) : vista.graficos.precos } },
     // Sem as contas feitas, partilha-se só o preço do mercado.
-    partilha: data && carro ? { tipo: "avaliacao", consulta: envio.variables?.consulta, entrada: { ...carro, operacao: simulador.operacao }, contas: simulador.contas } satisfies PedidoPartilha : null,
+    partilha: data && carro ? { tipo: "avaliacao", ferramenta: "calculadora", consulta: envio.variables?.consulta, entrada: { ...carro, operacao: simulador.operacao }, contas: simulador.contas } satisfies PedidoPartilha : null,
     aEnviar: envio.isPending,
     erro: envio.error?.message ?? consulta.error?.message ?? null,
     recomecar: () => ir("carro", () => { setEscrito(VAZIO); setErros({}); setPreenchido(null); limparResultado(); }),

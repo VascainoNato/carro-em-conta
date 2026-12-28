@@ -1,3 +1,4 @@
+import { setTimeout } from 'node:timers/promises';
 import { CODIGO_ESPERA, CODIGO_MINUTOS, CODIGO_TENTATIVAS, CODIGOS_POR_DIA, CODIGOS_POR_HORA, PAUSA_ERROS, PAUSA_JANELA_MINUTOS, PAUSA_MINUTOS, SESSAO_DIAS } from '../config/conta.ts';
 import { hashCodigo, hashToken, iguais, novoCodigo, novoToken, tratarConta } from '../hooks/conta.hook.ts';
 import { emailCodigo } from '../hooks/email.hook.ts';
@@ -20,6 +21,15 @@ const errado = (restantes: number) => new ErroApi(400, 'CODIGO_INVALIDO', `O có
 const suspensa = (loja: string) => new ErroApi(403, 'ACESSO_SUSPENSO', `O seu acesso à loja ${loja} está suspenso. Fale com o responsável da loja.`);
 export const emailUsado = () => new ErroApi(400, 'PEDIDO_INVALIDO', 'Há campos por corrigir.', [{ campo: 'email', mensagem: 'Já existe uma conta com este email.' }]);
 
+/** Segundos. */
+const SEGUNDA_TENTATIVA = 3;
+/** A pessoa está à espera do código: uma falha passageira tem logo uma segunda tentativa. Um endereço recusado de vez, não. */
+const enviarDuasVezes = (enviar: () => Promise<unknown>) => enviar().catch(async e => {
+  if (e?.responseCode >= 500) throw e;
+  await setTimeout(SEGUNDA_TENTATIVA * 1000);
+  return enviar();
+});
+
 /**
  * Cria um código e envia-o. Com dados, serve para criar conta; sem dados, para entrar.
  * Ao entrar, a resposta é igual com ou sem conta: só /contas e /contas/disponibilidade dizem se um email está registado.
@@ -35,7 +45,7 @@ export async function pedirCodigo({ db, correio, segredo }: ContextoContas, emai
   const entradaId = await inserirEntrada(db, { email, codigoHash: hashCodigo(segredo, email, codigo), dados, minutos: CODIGO_MINUTOS });
   if (!entradaId) throw jaPediu(CODIGO_ESPERA);
   // Não espera pelo envio: a demora denunciava quem tem conta. O erro pode trazer o email, por isso só se regista o código dele.
-  if (existe || dados) correio.enviar({ para: email, ...emailCodigo(codigo, dados !== null) }).catch(e => console.error('Falha ao enviar o código:', e?.code ?? 'desconhecida', e?.responseCode ?? ''));
+  if (existe || dados) enviarDuasVezes(() => correio.enviar({ para: email, ...emailCodigo(codigo, dados !== null) })).catch(e => console.error('Falha ao enviar o código:', e?.code ?? 'desconhecida', e?.responseCode ?? ''));
   return { entradaId, expiraEmSegundos: CODIGO_MINUTOS * 60, reenviarEmSegundos: CODIGO_ESPERA };
 }
 
@@ -76,6 +86,12 @@ export async function lerSessao(db: Db, token: string): Promise<Conta | null> {
   const id = await contaDaSessao(db, hashToken(token));
   const linha = id && await contaPorId(db, id);
   return linha ? tratarConta(linha) : null;
+}
+
+/** A conta, se ainda existir e não estiver suspensa. */
+export async function contaComAcesso(db: Db, id: string): Promise<Conta | null> {
+  const linha = await contaPorId(db, id);
+  return linha && !linha.suspensa_em ? tratarConta(linha) : null;
 }
 
 export async function sair({ db, avisos }: ContextoContas, token: string) {

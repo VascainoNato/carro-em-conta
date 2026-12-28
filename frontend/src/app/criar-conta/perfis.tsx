@@ -1,11 +1,11 @@
 "use client";
 
 import { Store, User } from "lucide-react";
-import { CartaoCaminho } from "@/components/CartaoCaminho";
-import { CenaRegisto } from "@/components/CenaRegisto";
-import { ContaAberta } from "@/components/ContaAberta";
-import { EcraConta } from "@/components/EcraConta";
-import { Etapas } from "@/components/Etapas";
+import { CartaoCaminho } from "@/components/inicio/CartaoCaminho";
+import { CenaRegisto } from "@/components/cenas/CenaRegisto";
+import { ContaAberta } from "@/components/ecras/ContaAberta";
+import { EcraConta } from "@/components/ecras/EcraConta";
+import { Etapas } from "@/components/formularios/Etapas";
 import { useConta } from "@/hooks/useConta";
 import { caminhoRegisto, montarEtapasRegisto } from "@/lib/registo";
 

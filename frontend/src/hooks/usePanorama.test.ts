@@ -1,16 +1,15 @@
 import { comecarPelo } from "./useAvaliacao";
 import type { MarcaCatalogo } from "@/types/avaliacao.types";
-import type { Consulta } from "@/types/consulta.types";
 import type { Evolucao, Mercado } from "@/types/mercado.types";
 import { escolherCarro, escolherModelos, montarAnos, montarModelo, primeiroCarro } from "./usePanorama";
 
 const m = (modelo: string, anuncios: number) => ({ modelo, anuncios, grupo: null, versao: null });
 const CATALOGO: MarcaCatalogo[] = [{ marca: "Renault", modelos: [m("clio", 90), m("megane", 50)] }, { marca: "Fiat", modelos: [m("500", 70), m("panda", 5)] }];
-const consulta = (marca: string, modelo: string) => ({ entrada: { marca, modelo } }) as Consulta;
+const consulta = (marca: string, modelo: string) => ({ marca, modelo, ano: null });
 const limpo = (s: string) => s.replace(/\u00a0/g, " ");
 
 test("primeiro os consultados, sem repetir, e depois os que têm mais anúncios", () => {
-  const nomes = (c: Consulta[]) => escolherModelos(CATALOGO, c).map((x) => x.modelo);
+  const nomes = (c: ReturnType<typeof consulta>[]) => escolherModelos(CATALOGO, c).map((x) => x.modelo);
   expect(nomes([])).toEqual(["clio", "500", "megane", "panda"]);
   expect(nomes([consulta("Fiat", "panda"), consulta("Renault", "megane"), consulta("Fiat", "panda"), consulta("Seat", "saiu do catálogo")])).toEqual(["panda", "megane", "clio", "500"]);
 });
@@ -35,7 +34,7 @@ test("com poucos carros avisa, e sem nenhum não inventa preço", () => {
 
 const COM_VERSOES: MarcaCatalogo[] = [...CATALOGO, { marca: "BMW", modelos: [{ modelo: "serie 1", anuncios: 200, grupo: "Série 1", versao: "Todas", parte: false }, { modelo: "serie 1 116d", anuncios: 120, grupo: "Série 1", versao: "116d", parte: true }] }];
 test("escolher o carro mantém o ano, e a versão começa em todas", () => {
-  const v = escolherCarro(primeiroCarro(COM_VERSOES, [{ entrada: { marca: "Renault", modelo: "clio", ano: 2020 } } as Consulta]), "marca", "BMW", COM_VERSOES);
+  const v = escolherCarro(primeiroCarro(COM_VERSOES, [{ marca: "Renault", modelo: "clio", ano: 2020 }]), "marca", "BMW", COM_VERSOES);
   expect([v.marca, v.grupo, v.modelo, v.ano]).toEqual(["BMW", "Série 1", "serie 1", "2020"]);
   expect(escolherCarro(v, "modelo", "serie 1 116d", COM_VERSOES).modelo).toBe("serie 1 116d");
   expect(escolherCarro(v, "marca", "Renault", COM_VERSOES)).toMatchObject({ grupo: "", modelo: "", ano: "2020" });

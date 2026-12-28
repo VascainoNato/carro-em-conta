@@ -23,5 +23,7 @@ export interface Simulacao {
   /** Não vem nas consultas guardadas antes de existir. */
   lucro?: { valor: number; doCusto: number; daVenda: number } | null;
   vendaAStand: { de: number; ate: number } | null;
+  /** Só para o lojista. "abaixo" é uma parte do preço de mercado: 0,05 são 5%. Não vem nas consultas antigas. */
+  cenarios?: { custo: number; comMaximo: boolean; vendas: { abaixo: number; venda: number; lucro: number }[]; semLucro: number } | null;
   avisos: string[];
 }

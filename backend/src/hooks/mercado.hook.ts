@@ -22,7 +22,7 @@ export function agruparPrecos(ordenados: number[], incluir: number | null = null
 export function tratarResumo(p: PrecosMercado, s: SaidasMercado): ResumoMercado {
   return {
     anuncios: p.anuncios, mediana: p.mediana, de: p.de, ate: p.ate, baixaram: p.baixaram,
-    percentagemBaixaram: p.anuncios ? Math.round(100 * p.baixaram / p.anuncios) : null,
+    percentagemBaixaram: p.anuncios && p.dias >= MINIMO_DIAS_HISTORICO ? Math.round(100 * p.baixaram / p.anuncios) : null,
     saidasDoMercado: s.saidas,
     diasAteSair: s.saidas >= MINIMO_SAIDAS ? s.dias : null,
     faixas: agruparPrecos(p.precos),
@@ -53,7 +53,7 @@ export const contarProximidade = (d: DistanciaDistrito[], total: number, noDistr
   d[0] ? { distrito: d[0].distrito, noDistrito, fora: total - noDistrito - semDistrito, semDistrito } : null;
 
 export const tratarVeiculo = (v: VeiculoBruto, distancias: DistanciaDistrito[] = []): Veiculo => ({
-  id: v.id, versao: [v.variante && nomeVersao(v.modelo, v.variante), v.versao].filter(Boolean).join(' ') || null, ano: v.ano, km: v.km, combustivel: v.combustivel, caixa: v.caixa, preco: v.preco,
+  id: v.id, modelo: v.modelo, versao: [v.variante && nomeVersao(v.modelo, v.variante), v.versao].filter(Boolean).join(' ') || null, ano: v.ano, km: v.km, combustivel: v.combustivel, caixa: v.caixa, preco: v.preco,
   baixou: Math.max(0, v.preco_inicial - v.preco), diasAnunciado: v.dias, diasMinimo: v.desde_o_inicio, fonte: nomeOrigem(v.fonte, v.url), url: v.url,
   distrito: v.distrito, distanciaKm: distanciaDe(v, distancias),
 });

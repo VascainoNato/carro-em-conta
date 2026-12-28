@@ -13,6 +13,8 @@ export function quemAbre(conta: Conta) {
 /** Só o preço do mercado: sem o que se paga, as despesas, o lucro nem a resposta a essas contas. */
 export function semContas(c: ConsultaVista): ConsultaVista {
   if (c.tipo === 'comparacao') return c;
-  const visto = c.visto && 'avaliacao' in c.visto ? { ...c.visto, simulacao: null, avaliacao: { ...c.visto.avaliacao, analise: null } } : c.visto;
-  return { ...c, entrada: { ...c.entrada, preco: null, reparacao: 0 }, contas: null, valor: null, veredicto: null, visto };
+  const visto = c.visto && 'avaliacao' in c.visto ? { ...c.visto, simulacao: null, avaliacao: { ...c.visto.avaliacao, analise: null, intervalo: null } } : c.visto;
+  const entrada = { ...c.entrada, preco: null, reparacao: 0 };
+  delete entrada.precoMin; delete entrada.precoMax;
+  return { ...c, entrada, contas: null, valor: null, veredicto: null, visto };
 }

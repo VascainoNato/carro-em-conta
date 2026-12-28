@@ -4,12 +4,13 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12"
   },
   "scripts": {
     "dev": "tsx watch --env-file=.env src/server.ts",
     "start": "tsx --env-file=.env src/server.ts",
     "bd": "tsx --env-file=.env src/coletor/cli.ts bd",
+    "fila": "tsx --env-file=.env src/fila/trabalhador.ts",
     "testar-fonte": "tsx --env-file=.env src/coletor/cli.ts testar-fonte",
     "recolher": "tsx --env-file=.env src/coletor/cli.ts recolher",
     "importar": "tsx --env-file=.env src/coletor/cli.ts importar",
@@ -35,6 +36,7 @@
     "parse5": "^8.1.1",
     "parse5-htmlparser2-tree-adapter": "^8.0.2",
     "pg": "^8.23.1",
+    "pg-boss": "^12.43.0",
     "robots-parser": "^3.1.2",
     "tsx": "^4.23.16",
     "ws": "^8.23.4",

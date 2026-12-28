@@ -3,7 +3,7 @@ import { z } from 'zod';
 /** O segredo de QA começa assim, para nunca servir com contas verdadeiras. */
 const PREFIXO_QA = 'qa-';
 const LOCAIS = new Set(['localhost', '127.0.0.1', '[::1]']);
-const eLocal = (url: string) => URL.canParse(url) && LOCAIS.has(new URL(url).hostname);
+export const eLocal = (url: string) => URL.canParse(url) && LOCAIS.has(new URL(url).hostname);
 const senhaDe = (url: string) => (URL.canParse(url) ? decodeURIComponent(new URL(url).password) : '');
 
 const esquema = z.object({

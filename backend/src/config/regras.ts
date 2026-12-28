@@ -34,6 +34,16 @@ export const PASSOS_PARECIDOS = [
   { anos: 2, percentagem: 0.5, km: 60_000 },
   { anos: 3, percentagem: 0.5, km: 80_000 },
 ];
+/** Um carro com uns quilómetros próximos, quando só se compara o mercado. */
+export const margemKm = (km: number) => Math.max(20_000, km * 0.2);
+/** Os anos que os anúncios podem ter. */
+export const ANO_MINIMO = 1950, ANO_MAXIMO = 2039;
+/** A partir de quantos anos um intervalo é tão largo que o preço do meio perde sentido: cerca de 3 em cada 10 modelos já têm o preço alto a passar 1,5 vezes o baixo. O mesmo valor está no site, em lib/intervalo.ts. */
+export const ANOS_INTERVALO_LARGO = 8;
+/** Modelos na lista de preços, quando se pesquisam todos. */
+export const MODELOS_NA_LISTA = 12;
+/** Colunas do preço por ano, num intervalo. */
+export const ANOS_DO_INTERVALO = 15;
 export const PARECIDOS_SUFICIENTES = 8;
 /** Com menos do que isto não se dá um preço. */
 export const PARECIDOS_MINIMO = 3;
@@ -46,3 +56,22 @@ export const PARECIDOS_NA_LISTA = 12;
 export const MINIMO_POR_BARRA = 3;
 /** Anos mostrados para cada lado do ano do carro. */
 export const ANOS_NO_GRAFICO = 3;
+
+/** Relatório: o peso de cada ano e de cada 10.000 km só se calcula com pelo menos estes carros. */
+export const MINIMO_PESOS = 20;
+/** Um combustível, uma caixa ou um distrito só entra no relatório com pelo menos estes carros. */
+export const MINIMO_POR_GRUPO = 5;
+export const DISTRITOS_NO_RELATORIO = 6;
+/** O gráfico do preço ao longo dos km: carros a menos não fazem uma linha, e pontos a mais não se leem. */
+export const LINHA_KM = { carros: 8, porPonto: 3, minimo: 4, maximo: 8 };
+export const CONCORRENTES_NO_RELATORIO = 5;
+/** Outros modelos com preço de mercado próximo: quantos, quanto pode variar o preço, os anos e os anúncios. */
+export const PROXIMOS = { quantos: 6, margem: 0.05, anos: 1, minimo: 10 };
+/** Quando se comparam modelos, um ano só corresponde a um valor se o preço não se afastar mais do que isto. */
+export const MARGEM_MESMO_VALOR = 0.15;
+/** Anúncios lidos para descrever um modelo comparado: os vistos há menos tempo. */
+export const ANUNCIOS_DO_PERFIL = 5000;
+/** A base da comparação é alta com muitos carros próximos e preços pouco dispersos. */
+export const BASE_ALTA = { carros: 30, passo: 1, dispersao: 1.4 };
+/** Quanto o preço de venda pode ficar abaixo do mercado, nas contas do relatório. */
+export const CENARIOS_DE_VENDA = [0, 0.03, 0.05, 0.1];

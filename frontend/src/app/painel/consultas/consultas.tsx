@@ -1,9 +1,9 @@
 "use client";
 
-import { EcraErro } from "@/components/EcraErro";
-import { HistoricoConsultas } from "@/components/HistoricoConsultas";
-import { LinksPartilhados } from "@/components/LinksPartilhados";
-import { SemSessao } from "@/components/SemSessao";
+import { EcraErro } from "@/components/ecras/EcraErro";
+import { HistoricoConsultas } from "@/components/consultas/HistoricoConsultas";
+import { LinksPartilhados } from "@/components/partilha/LinksPartilhados";
+import { SemSessao } from "@/components/ecras/SemSessao";
 import { useConta } from "@/hooks/useConta";
 import { referenciaDe } from "@/hooks/useErro";
 

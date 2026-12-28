@@ -1,4 +1,6 @@
+import { saltar } from '../hooks/pagina.hook.ts';
 import type { Db } from '../types/db.types.ts';
+import type { Fatia } from '../types/pagina.types.ts';
 import type { LinkPartilhado } from '../types/partilha.types.ts';
 
 export async function inserirPartilha(db: Db, contaId: string, codigoHash: string, titulo: string, dias: number, consulta: string | null) {
@@ -7,9 +9,13 @@ export async function inserirPartilha(db: Db, contaId: string, codigoHash: strin
 
 const tratar = (l: any): LinkPartilhado => ({ id: l.id, titulo: l.titulo, criadaEm: new Date(l.criada_em).toISOString(), expiraEm: new Date(l.expira_em).toISOString() });
 /** Os de uma consulta cancelada não vêm: voltam com ela. */
-export async function listarPartilhas(db: Db, contaId: string): Promise<LinkPartilhado[]> {
-  return (await db.query(`select p.id, p.titulo, p.criada_em, p.expira_em from partilha p left join consulta c on c.id = p.consulta_id
-    where p.conta_id = $1 and p.expira_em > now() and c.cancelada_em is null order by p.criada_em desc`, [contaId])).rows.map(tratar);
+export async function listarPartilhas(db: Db, contaId: string, f: Fatia): Promise<{ links: LinkPartilhado[]; total: number }> {
+  const de = 'from partilha p left join consulta c on c.id = p.consulta_id where p.conta_id = $1 and p.expira_em > now() and c.cancelada_em is null';
+  const [linhas, n] = await Promise.all([
+    db.query(`select p.id, p.titulo, p.criada_em, p.expira_em ${de} order by p.criada_em desc, p.id limit $2 offset $3`, [contaId, f.porPagina, saltar(f)]),
+    db.query(`select count(*)::int n ${de}`, [contaId]),
+  ]);
+  return { total: n.rows[0].n, links: linhas.rows.map(tratar) };
 }
 /** Todos os desta consulta, também os que um colega criou depois de a receber. */
 export async function listarPartilhasDe(db: Db, consultaId: string): Promise<LinkPartilhado[]> {

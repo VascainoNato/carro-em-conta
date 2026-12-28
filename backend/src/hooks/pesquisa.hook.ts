@@ -39,6 +39,9 @@ export function lerPesquisa(original: string): TextoLido {
   };
 }
 
+/** As palavras de um texto, sem acentos nem sinais. Têm de sair iguais às de so_palavras, no schema.sql. */
+export const palavrasDe = (texto: string) => limpar(texto).split(/[^a-z0-9]+/).filter(Boolean);
+
 /** Texto a guardar quando não há resultado. Tira o que possa ser um contacto. */
 export const limparParaGuardar = (texto: string) =>
   limpar(texto.replace(/\S+@\S+/g, ' ').replace(/(?:\+?\d[\s.-]?){9,}/g, ' ')).slice(0, 80).trim();

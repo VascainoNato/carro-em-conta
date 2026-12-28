@@ -19,7 +19,7 @@ Todos começam por `/api/chat`.
 | Pedido | Corpo | `dados` |
 |---|---|---|
 | `GET /pessoas` | | `{ id, nome, funcao, suspensa, ligada }[]`, sem emails |
-| `GET /conversas` | | `Conversa[]`, com a última mensagem e `porLer` |
+| `GET /conversas?quantas=&aberta=` | | `Conversa[]`, com a última mensagem e `porLer`. As mais recentes, 30 por omissão. A de `aberta` vem sempre, mesmo que seja antiga |
 | `POST /conversas/direta` | `{ pessoa }` | `{ id }`. Se já existir, devolve a mesma |
 | `POST /conversas/grupo` | `{ nome, pessoas }` | `{ id }` |
 | `PUT /conversas/:id/grupo` | `{ nome, pessoas }` | `{ id }` |

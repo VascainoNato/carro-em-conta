@@ -3,11 +3,11 @@
 import { Lock, MailCheck } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ContaAberta } from "@/components/ContaAberta";
-import { EcraConta } from "@/components/EcraConta";
-import { FormularioCodigo } from "@/components/FormularioCodigo";
-import { FormularioEntrada } from "@/components/FormularioEntrada";
-import { GaragemEntrada } from "@/components/GaragemEntrada";
+import { ContaAberta } from "@/components/ecras/ContaAberta";
+import { EcraConta } from "@/components/ecras/EcraConta";
+import { FormularioCodigo } from "@/components/formularios/FormularioCodigo";
+import { FormularioEntrada } from "@/components/formularios/FormularioEntrada";
+import { GaragemEntrada } from "@/components/cenas/GaragemEntrada";
 import { Button } from "@/components/ui/button";
 import { useEntrada } from "@/hooks/useEntrada";
 

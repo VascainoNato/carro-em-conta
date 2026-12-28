@@ -14,8 +14,9 @@ export const SESSAO_DIAS = 30;
 export const PARTILHA_DIAS = 90;
 /** Segundos sem mexer na calculadora até se enviar o PDF das contas por email. */
 export const CALCULADORA_PAUSA = 30;
-/** Se o envio do PDF falhar, quantos segundos esperar antes de cada nova tentativa. */
-export const RELATORIO_REPETIR = [30, 120, 600];
+/** Se o envio do PDF falhar: tentativas ao todo, e segundos até à segunda. A espera duplica em cada uma, até perto de um quarto de hora ao todo. */
+export const RELATORIO_TENTATIVAS = 6;
+export const RELATORIO_REPETIR_APOS = 30;
 /** PDF enviados por conta e por hora, para um programa com sessão não gastar o serviço de email. */
 export const RELATORIOS_POR_HORA = 60;
 /** Dias em que o convite para entrar numa loja serve, e segundos entre dois envios para o mesmo email. */

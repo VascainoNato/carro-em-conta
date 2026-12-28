@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { Documento } from "@/components/Documento";
-import { TituloPagina } from "@/components/TituloPagina";
+import { Documento } from "@/components/ecras/Documento";
+import { TituloPagina } from "@/components/ecras/TituloPagina";
 import type { Seccao } from "@/types/documento.types";
 
 export const metadata: Metadata = { title: "Termos e condições | TabelAuto", description: "O que o TabelAuto faz, o que não faz e as regras de utilização do site." };
@@ -32,7 +32,7 @@ const SECCOES: Seccao[] = [
   ] },
   { id: "precos", titulo: "Como chegamos aos preços", paragrafos: [
     "Usamos os preços pedidos em anúncios de carros usados em Portugal, recolhidos com regularidade. São preços de anúncio, não preços de venda: o valor final depende da negociação.",
-    "O preço de mercado é o valor mediano: metade dos carros semelhantes custa menos e metade custa mais. Procuramos primeiro carros do mesmo modelo, com ano e quilómetros próximos. Se houver poucos, alargamos a procura.",
+    "O preço de mercado é o valor mediano: metade dos carros semelhantes custa menos e metade custa mais. Procuramos primeiro carros do mesmo modelo, com ano e quilómetros próximos. Se houver poucos, alargamos a procura. Se indicar um intervalo ou todos os modelos de uma marca, contam os carros à venda que cabem nessa pesquisa, e um intervalo muito largo torna o preço menos exato.",
     "Com menos de três carros semelhantes, não apresentamos preço. Com menos de quinze, avisamos que o valor serve só como orientação.",
     "Quando um anúncio deixa de aparecer, dizemos que saiu do mercado. Isso não quer dizer que o carro tenha sido vendido.",
   ] },

@@ -1,4 +1,4 @@
-import { gravarAnuncios, marcarFaltas } from '../models/anuncio.model.ts';
+import { gravarAnuncios, marcarFaltas, marcarRepetidos } from '../models/anuncio.model.ts';
 import { refazerCatalogo } from '../models/catalogo.model.ts';
 import { inserirExecucao, totalUltimaCompleta } from '../models/execucao.model.ts';
 import { inserirFonte, procurarFonte } from '../models/fonte.model.ts';
@@ -53,6 +53,7 @@ export async function guardar(db: Db, nome: string, r: Resultado, data: string):
     // Uma recolha incompleta nunca encerra anúncios.
     const encerrados = completa ? await marcarFaltas(db, execucaoId, fonteId, data, FALTAS_PARA_ENCERRAR) : 0;
     await apagarRecolha(db, execucaoId);
+    await marcarRepetidos(db);
     await refazerCatalogo(db);
     await db.query('commit');
     return { fonte: nome, total, guardados: unicos.length, novos, precosAlterados, encerrados, completa, nota };

@@ -4,6 +4,7 @@ import { cabecalhos } from './middlewares/cabecalhos.ts';
 import { naoEncontrado, tratarErros } from './middlewares/erros.ts';
 import { pedidoId } from './middlewares/pedidoId.ts';
 import { registo } from './middlewares/registo.ts';
+import { aceitarBilhete } from './middlewares/sessao.ts';
 import { avaliacaoRoutes, catalogoRoutes } from './routes/avaliacao.routes.ts';
 import { comparacaoRoutes } from './routes/comparacao.routes.ts';
 import { consultaRoutes } from './routes/consulta.routes.ts';
@@ -15,7 +16,6 @@ import { mercadoRoutes } from './routes/mercado.routes.ts';
 import { linkRoutes, partilhaRoutes } from './routes/partilha.routes.ts';
 import { pesquisaRoutes } from './routes/pesquisa.routes.ts';
 import { simulacaoRoutes } from './routes/simulacao.routes.ts';
-import { criarEnvios } from './services/envio.service.ts';
 import type { Db } from './types/db.types.ts';
 import type { Contas } from './types/sessao.types.ts';
 
@@ -31,7 +31,8 @@ export function criarApp(db: Db, ambiente: Ambiente = 'real', contas?: Contas) {
   app.use('/api/avaliacoes', avaliacaoRoutes(db));
   app.use('/api/comparacoes', comparacaoRoutes(db));
   app.use('/api/simulacoes', simulacaoRoutes());
-  if (contas) app.use('/api/conta/consultas', consultaRoutes({ db, ...contas }, criarEnvios(contas)));
+  if (contas) app.use(aceitarBilhete(db, contas.segredo));
+  if (contas) app.use('/api/conta/consultas', consultaRoutes({ db, ...contas }));
   if (contas) app.use('/api/conta/partilhas', partilhaRoutes(db));
   if (contas) app.use('/api/partilhas', linkRoutes(db));
   if (contas) app.use('/api/loja', lojaRoutes({ db, ...contas }));

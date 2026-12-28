@@ -7,7 +7,6 @@ import { formatarData } from "@/lib/formatar";
 import { semContas, textoPartilha } from "@/lib/vistaPartilha";
 import { marcarPartilhada } from "@/services/consulta.service";
 import { criarPartilha, criarPdf } from "@/services/partilha.service";
-import type { Consulta } from "@/types/consulta.types";
 import type { Opcao } from "@/types/ecra.types";
 import type { CorpoPdf, DestinoPartilha, ModoPartilha, PedidoPartilha } from "@/types/partilha.types";
 
@@ -42,7 +41,7 @@ export function usePartilha(completo: PedidoPartilha, consulta: string | null = 
   useEffect(() => {
     if (!comLink || !consulta) return;
     // Se falhar, o link funciona na mesma: só o painel não o conta.
-    marcarPartilhada(consulta).then((nova) => cliente.setQueriesData<Consulta[]>({ queryKey: ["consultas"] }, (antes) => antes?.map((c) => (c.id === nova.id ? nova : c))), () => {});
+    marcarPartilhada(consulta).then(() => cliente.invalidateQueries({ queryKey: ["consultas"] }), () => {});
   }, [comLink, consulta, cliente]);
   const texto = textoPartilha(pedido), mensagem = encodeURIComponent(`${texto}\n${url}`);
   return {

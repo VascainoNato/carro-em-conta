@@ -28,9 +28,9 @@ export async function pessoas({ db, avisos }: ContextoContas, q: Quem): Promise<
   const lista = await listarPessoas(db, q.loja), ligadas = new Set(avisos.ligadas(lista.map(p => p.id)));
   return lista.map(p => ({ ...p, ligada: ligadas.has(p.id) }));
 }
-export async function conversas(db: Db, q: Quem): Promise<Conversa[]> {
+export async function conversas(db: Db, q: Quem, { quantas, aberta }: { quantas: number; aberta?: string }): Promise<Conversa[]> {
   await garantirGeral(db, q.loja);
-  return listarConversas(db, q);
+  return listarConversas(db, q, quantas, aberta);
 }
 export async function conversarCom({ db, avisos }: ContextoContas, q: Quem, pessoa: string): Promise<{ id: string }> {
   if (pessoa === q.conta) throw invalido('Escolha outra pessoa.');
@@ -113,13 +113,13 @@ export async function abrirAnexo({ db, ficheiros }: ContextoContas, q: Quem, id:
 }
 
 /** Envia o resumo da consulta e o PDF dela. Só as próprias, e com o resultado que está guardado. Sem contas, quem recebe nunca vê o lucro: nem no cartão, nem no PDF, nem ao abri-la. */
-export async function partilharConsulta(ctx: ContextoContas, q: Quem, token: string, conversa: string, { chave, consulta, texto, comContas }: { chave: string; consulta: string; texto: string; comContas: boolean }): Promise<Mensagem> {
+export async function partilharConsulta(ctx: ContextoContas, q: Quem, sessao: string, conversa: string, { chave, consulta, texto, comContas }: { chave: string; consulta: string; texto: string; comContas: boolean }): Promise<Mensagem> {
   await daConversa(ctx.db, q, conversa);
   const c = await obterConsulta(ctx.db, { contaId: q.conta, daLoja: null, noChat: null }, consulta);
   if (!c) throw falta('Esta consulta já não existe.');
   // Sem o resultado inteiro guardado, abri-la refaz os preços com os de hoje: o que se enviou e o que se abria não batiam certo.
   if (!comContas && !c.consulta.visto) throw invalido('Esta consulta é antiga e só pode seguir com as contas. Para as esconder, faça-a novamente.');
-  const pdf = await ctx.relatorios.criar(consulta, token, comContas).catch((e: any) => { console.error('Falha ao criar o PDF para o chat:', e?.code ?? 'desconhecida'); return null; });
+  const pdf = await ctx.relatorios.criar(consulta, { sessao }, comContas).catch((e: any) => { console.error('Falha ao criar o PDF para o chat:', e?.code ?? 'desconhecida'); return null; });
   if (!pdf) throw new ErroApi(503, 'SERVICO_INDISPONIVEL', 'Não foi possível preparar o PDF. Tente novamente.');
   const anexo = await receberAnexo(ctx, q, { tipo: 'documento', nome: pdf.nome }, de(pdf.dados));
   const resumo: Consulta & { visto?: unknown } = { ...(comContas ? c.consulta : semContas(c.consulta)) };

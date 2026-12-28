@@ -2,13 +2,14 @@
 
 import { ArrowLeft, Plus } from "lucide-react";
 import Link from "next/link";
-import { AbrirConsulta, ConsultaAberta } from "@/components/ConsultaAberta";
-import { ConsultaRecusada } from "@/components/ConsultaRecusada";
-import { EcraPasso } from "@/components/EcraPasso";
-import { FormularioPasso } from "@/components/FormularioPasso";
-import { PesquisaRapida } from "@/components/PesquisaRapida";
-import { ResultadoComparacao } from "@/components/ResultadoComparacao";
-import { ResumoPercurso } from "@/components/ResumoPercurso";
+import { AbrirConsulta, ConsultaAberta } from "@/components/consultas/ConsultaAberta";
+import { ConfirmarIntervalo } from "@/components/formularios/ConfirmarIntervalo";
+import { ConsultaRecusada } from "@/components/consultas/ConsultaRecusada";
+import { EcraPasso } from "@/components/ecras/EcraPasso";
+import { FormularioPasso } from "@/components/formularios/FormularioPasso";
+import { PesquisaRapida } from "@/components/formularios/PesquisaRapida";
+import { ResultadoComparacao } from "@/components/resultado/ResultadoComparacao";
+import { ResumoPercurso } from "@/components/formularios/ResumoPercurso";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useComparacao } from "@/hooks/useComparacao";
 import { useInicio } from "@/hooks/useConta";
@@ -22,7 +23,7 @@ const CABECAS = {
 const RECEBE = ["Qual é o mais barato, e por quanto", "Quanto muda o preço de um ano para o outro", "Os preços de cada ano, lado a lado"];
 
 export function Comparador() {
-  const { passo, aAbrir, consulta, atual, numero, recusa, visto, partilha, vista, ir, recomecar, resumo, juntar, pesquisa, ...formulario } = useComparacao();
+  const { passo, aAbrir, consulta, atual, numero, recusa, visto, partilha, vista, ir, recomecar, resumo, juntar, pesquisa, confirmacao, ...formulario } = useComparacao();
   const inicio = useInicio();
   if (recusa) return <ConsultaRecusada {...recusa} />;
   return (
@@ -46,6 +47,7 @@ export function Comparador() {
           </div>
         </div>
       )}
+      <ConfirmarIntervalo {...confirmacao} />
     </EcraPasso>
   );
 }

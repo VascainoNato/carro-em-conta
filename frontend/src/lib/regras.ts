@@ -29,6 +29,8 @@ export const regras = {
   opcional: z.string().transform((t) => t || null),
   ano: numero(lerInteiro, ANO).refine((n) => n >= 1950 && n <= 2039, ANO),
   anoOpcional: z.string().transform(lerInteiro).pipe(z.number().min(1950, ANO).max(2039, ANO).nullable()),
+  kmOpcional: z.string().transform(lerInteiro).pipe(z.number().max(2_000_000, "O máximo é 2.000.000 km.").nullable()),
+  dataOpcional: z.string().transform((t) => t || null).pipe(z.iso.date("Indique uma data completa.").nullable()),
   km: numero(lerInteiro, KM).refine((n) => n <= 2_000_000, "O máximo é 2.000.000 km."),
   /** Um preço: tem de ser maior do que zero. */
   preco: (mensagem: string) => numero(lerEuros, mensagem).refine((n) => n > 0, mensagem).pipe(euros),

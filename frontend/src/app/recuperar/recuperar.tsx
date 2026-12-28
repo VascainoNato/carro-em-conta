@@ -3,8 +3,8 @@
 import { MailQuestionMark, MailX } from "lucide-react";
 import { cn } from "cn";
 import Link from "next/link";
-import { CenaAvaria } from "@/components/CenaAvaria";
-import { EcraConta } from "@/components/EcraConta";
+import { CenaAvaria } from "@/components/cenas/CenaAvaria";
+import { EcraConta } from "@/components/ecras/EcraConta";
 import { buttonVariants } from "@/components/ui/button";
 import { querReenvio, useTentativa } from "@/stores/acesso.store";
 import { CAMINHO_PEDIDO } from "@/lib/recuperacao";

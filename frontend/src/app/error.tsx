@@ -1,6 +1,6 @@
 "use client";
 
-import { EcraErro } from "@/components/EcraErro";
+import { EcraErro } from "@/components/ecras/EcraErro";
 import { referenciaDe } from "@/hooks/useErro";
 
 /** Uma página que falhou ao aparecer. O cabeçalho continua no sítio. */

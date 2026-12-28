@@ -28,7 +28,7 @@ export type ConsultaComparacao = Guardada & Extract<PedidoConsulta, { tipo: "com
 export type Consulta = ConsultaAvaliacao | ConsultaCalculadora | ConsultaComparacao;
 
 /** Só o que chega para a reconhecer: enquanto está cancelada, não se vê o resultado. */
-export interface ConsultaCancelada { id: string; numero: string; nome: string | null; tipo: Consulta["tipo"]; operacao: Operacao | null; carros: { marca: string; modelo: string; ano: number | null }[]; feitaEm: string; canceladaEm: string }
+export interface ConsultaCancelada { id: string; numero: string; nome: string | null; tipo: Consulta["tipo"]; operacao: Operacao | null; carros: Pick<Filtro, "marca" | "modelo" | "ano" | "anoMin" | "anoMax">[]; feitaEm: string; canceladaEm: string }
 /** Quem abre a consulta, além de quem a fez. */
 export interface AcessosConsulta {
   /** A loja cujo responsável a vê. */ responsavel: string | null;
@@ -48,7 +48,17 @@ export interface Vistos {
 
 /** Como a pessoa vê cada consulta: pela página onde a fez. */
 export type TipoConsulta = Operacao | "comparar" | "calculadora";
-export type FiltroConsultas = "todas" | TipoConsulta;
+/** As contagens das ativas, para os números do painel e os filtros. */
+export interface ResumoConsultas {
+  total: number; canceladas: number;
+  tipos: ({ tipo: TipoConsulta; total: number } & Record<EstadoConsulta, number>)[];
+  /** Os últimos carros consultados, do mais recente para o mais antigo. */ carros: { marca: string; modelo: string; ano?: number | null }[];
+}
+/** Os filtros avançados, como a API os recebe e como vão no endereço. */
+export interface FiltrosAvancados {
+  nome?: string; veiculo?: string; resultado?: string; /** "2026-12-27". */ dataMin?: string; dataMax?: string;
+  anoMin?: number; anoMax?: number; kmMin?: number; kmMax?: number; precoMin?: number; precoMax?: number; valorMin?: number; valorMax?: number;
+}
 /** O que a consulta respondeu, ou o que se fez com ela. Vai no endereço, em "ver". */
 export type EstadoConsulta = "boas" | "medias" | "mas" | "sem-avaliacao" | "partilhadas" | "por-partilhar" | "semana";
 export interface VistaConsulta {

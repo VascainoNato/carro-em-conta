@@ -2,10 +2,10 @@
 
 import { Eye, MailX } from "lucide-react";
 import { Suspense } from "react";
-import { CenaRegisto } from "@/components/CenaRegisto";
-import { ContaAberta } from "@/components/ContaAberta";
-import { EcraConta } from "@/components/EcraConta";
-import { FormularioRegisto } from "@/components/FormularioRegisto";
+import { CenaRegisto } from "@/components/cenas/CenaRegisto";
+import { ContaAberta } from "@/components/ecras/ContaAberta";
+import { EcraConta } from "@/components/ecras/EcraConta";
+import { FormularioRegisto } from "@/components/formularios/FormularioRegisto";
 import { useConvite } from "@/hooks/useConvite";
 import { useRegisto, type ConviteRegisto } from "@/hooks/useRegisto";
 

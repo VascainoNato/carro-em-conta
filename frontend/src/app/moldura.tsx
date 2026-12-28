@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import { AvisoAmbiente } from "@/components/AvisoAmbiente";
-import { Cabecalho } from "@/components/Cabecalho";
-import { Comboio } from "@/components/Comboio";
-import { Cortina } from "@/components/Cortina";
-import { JanelaErro } from "@/components/JanelaErro";
-import { Laco } from "@/components/Laco";
-import { MenuLateral } from "@/components/MenuLateral";
-import { Rodape } from "@/components/Rodape";
+import { AvisoAmbiente } from "@/components/ecras/AvisoAmbiente";
+import { Cabecalho } from "@/components/menu/Cabecalho";
+import { Comboio } from "@/components/cenas/Comboio";
+import { Cortina } from "@/components/cenas/Cortina";
+import { FundoEstradas } from "@/components/cenas/FundoEstradas";
+import { JanelaErro } from "@/components/ecras/JanelaErro";
+import { Laco } from "@/components/cenas/Laco";
+import { MenuLateral } from "@/components/menu/MenuLateral";
+import { Rodape } from "@/components/menu/Rodape";
 import { PAINEL } from "@/hooks/useConta";
 import { useAmbiente } from "@/hooks/useHealth";
 import { useLigacaoChat } from "@/hooks/useLigacaoChat";
@@ -39,7 +40,7 @@ export function Moldura({ children }: { children: ReactNode }) {
       {/* A estrutura é a mesma com e sem menu: ao entrar ou sair da conta, a página não perde o que tem escrito. */}
       <div className={lateral ? "flex min-h-0 flex-1" : "contents"}>
         <MenuLateral />
-        <main id="conteudo" data-chat={encheEcra(caminho) || undefined} className={`flex min-w-0 flex-col overflow-x-clip ${semMenu || ocupaEcra(caminho) || encheEcra(caminho) ? "" : "pb-14 lg:pb-20"} ${comRodape ? "" : "flex-1"}`}>{children}</main>
+        <main id="conteudo" data-chat={encheEcra(caminho) || undefined} className={`relative isolate flex min-w-0 flex-col overflow-x-clip ${semMenu || ocupaEcra(caminho) || encheEcra(caminho) ? "" : "pb-14 lg:pb-20"} ${comRodape ? "" : "flex-1"}`}><FundoEstradas />{children}</main>
       </div>
       {comRodape && <Rodape />}
       <Comboio />

@@ -1,9 +1,10 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { z } from "zod";
 import { formatarData, formatarQuando, plural } from "@/lib/formatar";
+import type { PaginaDe } from "@/lib/http";
 import { pode } from "@/lib/permissoes";
 import { regras, validar } from "@/lib/regras";
 import { cancelarConsulta, obterAcessos, obterCanceladas, reativarConsulta, renomearConsulta, retirarAcesso } from "@/services/consulta.service";
@@ -12,8 +13,9 @@ import { avisarConsultas, gerirConsulta, tirarLinha, usePainelStore } from "@/st
 import type { AcessosConsulta, Consulta, JanelaConsulta } from "@/types/consulta.types";
 import { mensagemDe } from "./useCodigo";
 import { useConta } from "./useConta";
-import { acertarConsultas, chaveCanceladas, chaveConsultas, pedidoConsultas } from "./useConsultaGuardada";
+import { acertarConsultas, chaveConsultas, COMUM_CONSULTAS, pedidoResumo } from "./useConsultaGuardada";
 import { montarCancelada, montarConsulta } from "./useConsultas";
+import { usePaginacao, usePaginaLocal, useRecuarPagina } from "./usePaginacao";
 
 /** O tempo de a linha sair da lista (ver "consulta" em globals.css). */
 const SAIDA = 250;
@@ -21,17 +23,14 @@ export const NOME_MAXIMO = 60;
 const ESQUEMA = z.object({ nome: regras.textoOpcional(NOME_MAXIMO) });
 const chaveAcessos = (contaId: string | undefined, id: string) => ["acessos", contaId, id];
 const juntar = (partes: string[]) => new Intl.ListFormat("pt-PT").format(partes);
-const porData = (a: Consulta, b: Consulta) => Date.parse(b.feitaEm) - Date.parse(a.feitaEm);
+/** Muda as linhas de todas as páginas já vistas, para se ver logo a diferença. A seguir, a API acerta as páginas e as contagens. */
+const mudarListas = (cliente: QueryClient, contaId: string | undefined, mudar: (linhas: Consulta[]) => Consulta[]) =>
+  cliente.setQueriesData<PaginaDe<Consulta>>({ queryKey: [...chaveConsultas(contaId), "lista"] }, (antes) => antes && { ...antes, itens: mudar(antes.itens) });
 
 /** Que janela está aberta, e sobre que consulta. Cada lista só mostra as que abriu. */
 export function useGerirConsulta() {
-  const lista = useId(), gerir = usePainelStore((s) => s.gerir);
-  const { data } = useQuery({ ...pedidoConsultas(useConta().conta?.id), enabled: false });
-  const consulta = gerir?.lista === lista ? data?.find((c) => c.id === gerir.id) : undefined;
-  return {
-    abrir: (janela: JanelaConsulta, id: string) => gerirConsulta({ janela, id, lista }), fechar: () => gerirConsulta(null),
-    janela: consulta && gerir ? gerir.janela : null, consulta: consulta ?? null,
-  };
+  const lista = useId(), gerir = usePainelStore((s) => s.gerir), aberta = gerir?.lista === lista ? gerir : null;
+  return { abrir: (janela: JanelaConsulta, consulta: Consulta) => gerirConsulta({ janela, consulta, lista }), fechar: () => gerirConsulta(null), janela: aberta?.janela ?? null, consulta: aberta?.consulta ?? null };
 }
 
 export function useRenomearConsulta(c: Consulta, fechar: () => void) {
@@ -39,7 +38,7 @@ export function useRenomearConsulta(c: Consulta, fechar: () => void) {
   const [nome, setNome] = useState(c.nome ?? ""), [erro, setErro] = useState<string>();
   const envio = useMutation({
     mutationFn: (novo: string) => renomearConsulta(c.id, novo), meta: { discreto: true },
-    onSuccess: (nova) => { cliente.setQueryData<Consulta[]>(chaveConsultas(contaId), (antes) => antes?.map((x) => (x.id === nova.id ? nova : x))); void cliente.invalidateQueries({ queryKey: ["loja", contaId] }); fechar(); },
+    onSuccess: (nova) => { mudarListas(cliente, contaId, (l) => l.map((x) => (x.id === nova.id ? nova : x))); acertarConsultas(cliente, contaId); fechar(); },
   });
   return {
     nome, erro: erro ?? mensagemDe(envio.error) ?? undefined, aGravar: envio.isPending, carro: montarConsulta({ ...c, nome: null }, new Date()).carro,
@@ -68,14 +67,16 @@ export function useAcessosConsulta(id: string) {
     },
   });
   const agora = new Date(dataUpdatedAt);
+  const conversas = usePaginaLocal("acessos-pessoas", data?.conversas ?? [], id), links = usePaginaLocal("acessos-links", data?.links ?? [], id);
   return {
     aCarregar: !data && !error, erro: data ? null : error?.message ?? null, repetir: () => { void refetch(); },
     responsavel: data?.responsavel ?? null, comEquipa: pode(conta, "chat:usar"),
-    conversas: (data?.conversas ?? []).map((v) => ({
+    paginasConversas: conversas.paginacao, paginasLinks: links.paginacao,
+    conversas: conversas.linhas.map((v) => ({
       id: v.id, nome: nomeDe(v), grupo: v.tipo !== "direta",
       detalhe: [v.tipo !== "direta" && (v.pessoas.length ? juntar(v.pessoas) : "Ninguém com acesso"), `Enviada: ${formatarQuando(v.enviadaEm, agora)}`].filter(Boolean).join(" · "), ve: v.comContas ? "Vê tudo" : "Só o preço de mercado",
     })),
-    links: (data?.links ?? []).map((l) => ({ id: l.id, titulo: l.titulo, detalhe: `Criado a ${formatarData(l.criadaEm.slice(0, 10))}. Funciona até ${formatarData(l.expiraEm.slice(0, 10))}.` })),
+    links: links.linhas.map((l) => ({ id: l.id, titulo: l.titulo, detalhe: `Criado a ${formatarData(l.criadaEm.slice(0, 10))}. Funciona até ${formatarData(l.expiraEm.slice(0, 10))}.` })),
     aConfirmar, perguntar: (qual: string | null) => { tirar.reset(); setAConfirmar(qual); },
     aTirar: tirar.isPending ? tirar.variables.id : null, erroTirar: tirar.error ? "Não foi possível remover o acesso. Tente novamente." : null,
     retirar: (conversa: string) => { if (!tirar.isPending) tirar.mutate({ que: "conversa", id: conversa }); }, desativar: (link: string) => { if (!tirar.isPending) tirar.mutate({ que: "link", id: link }); },
@@ -91,7 +92,7 @@ export function useCancelarConsulta(c: Consulta, fechar: () => void) {
     onSuccess: () => {
       fechar(); tirarLinha(c.id); avisarConsultas("Consulta cancelada. Pode reativá-la em Consultas, no separador Canceladas.");
       // A linha sai do ecrã antes de sair da lista.
-      setTimeout(() => { cliente.setQueryData<Consulta[]>(chaveConsultas(contaId), (antes) => antes?.filter((x) => x.id !== c.id)); tirarLinha(null); acertarConsultas(cliente, contaId); }, SAIDA);
+      setTimeout(() => { mudarListas(cliente, contaId, (l) => l.filter((x) => x.id !== c.id)); tirarLinha(null); acertarConsultas(cliente, contaId); }, SAIDA);
     },
   });
   const quem = data ? [...data.conversas.map(nomeDe), ...(data.responsavel ? ["o responsável da loja"] : []), ...(data.links.length ? [`quem tiver ${plural(data.links.length, "link", "links")}`] : [])] : [];
@@ -102,18 +103,19 @@ export function useReativarConsulta(aoReativar?: () => void) {
   const cliente = useQueryClient(), contaId = useConta().conta?.id;
   const envio = useMutation({
     mutationFn: reativarConsulta, meta: { discreto: true },
-    onSuccess: (c) => {
-      cliente.setQueryData<Consulta[]>(chaveConsultas(contaId), (antes) => antes && [c, ...antes.filter((x) => x.id !== c.id)].sort(porData));
-      acertarConsultas(cliente, contaId);
-      aoReativar?.();
-    },
+    onSuccess: () => { acertarConsultas(cliente, contaId); aoReativar?.(); },
   });
   return { reativar: (id: string) => { if (!envio.isPending) envio.mutate(id); }, aReativar: envio.isPending ? envio.variables : null, erro: envio.error ? "Não foi possível reativar. Tente novamente." : null };
 }
 
-export function useCanceladas() {
-  const contaId = useConta().conta?.id;
-  const { data, dataUpdatedAt, error, refetch } = useQuery({ queryKey: chaveCanceladas(contaId), queryFn: ({ signal }) => obterCanceladas(signal), enabled: contaId !== undefined, retry: false, meta: { discreto: true } });
+/** "aVer": as linhas só se pedem quando se abre o separador. Quantas são vem no resumo. */
+export function useCanceladas(aVer: boolean) {
+  const contaId = useConta().conta?.id, { pagina, porPagina, mudarPagina, mudarPorPagina } = usePaginacao("canceladas");
+  const { data: resumo } = useQuery(pedidoResumo(contaId));
+  const { data, dataUpdatedAt, error, refetch, isPlaceholderData } = useQuery({
+    ...COMUM_CONSULTAS, queryKey: [...chaveConsultas(contaId), "canceladas", pagina, porPagina], queryFn: ({ signal }) => obterCanceladas({ pagina, porPagina }, signal), enabled: aVer && contaId !== undefined, placeholderData: keepPreviousData,
+  });
+  useRecuarPagina(pagina, isPlaceholderData ? undefined : data?.paginas, mudarPagina);
   const { reativar, aReativar, erro } = useReativarConsulta(() => avisarConsultas("Consulta reativada. Volta a estar disponível para as mesmas pessoas."));
-  return { total: data?.length ?? null, linhas: (data ?? []).map((c) => montarCancelada(c, new Date(dataUpdatedAt))), aCarregar: !data && !error, erro: data ? null : error?.message ?? null, repetir: () => { void refetch(); }, reativar: (id: string) => { avisarConsultas(null); reativar(id); }, aReativar, erroReativar: erro };
+  return { total: resumo?.canceladas ?? null, paginacao: { pagina, paginas: data?.paginas ?? 1, total: data?.total ?? 0, porPagina, mudarPagina, mudarPorPagina }, aMudar: isPlaceholderData, linhas: (data?.itens ?? []).map((c) => montarCancelada(c, new Date(dataUpdatedAt))), aCarregar: !data && !error, erro: data ? null : error?.message ?? null, repetir: () => { void refetch(); }, reativar: (id: string) => { avisarConsultas(null); reativar(id); }, aReativar, erroReativar: erro };
 }

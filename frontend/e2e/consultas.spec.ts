@@ -11,7 +11,7 @@ test("comprar como particular: diz se o preço é bom", async ({ page }) => {
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Ver se é bom preço" }).click();
   await expect(page.getByText("Indique o preço pedido.")).toBeVisible();
-  await page.getByLabel("Preço pedido").fill("15000");
+  await page.getByLabel("Preço pedido", { exact: true }).fill("15000");
   await page.getByRole("button", { name: "Ver se é bom preço" }).click();
   await expect(page.getByRole("heading", { name: "O seu resultado" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Resultado" })).toContainText(/Caro|Acima/);
@@ -122,3 +122,91 @@ test("calculadora: refaz as contas ao mudar os valores", async ({ page }) => {
   await expect(page.getByRole("radio", { name: /^% venda/ })).toBeChecked();
   await semScrollHorizontal(page);
 });
+
+test("comprar como profissional, sem querer lucro: só compara o preço, e reabre igual", async ({ browser, contextOptions, viewport }) => {
+  const dono = await criarConta("lojista", "Nuno Próprio");
+  const page = await (await abrirComo(browser, dono, { ...contextOptions, viewport })).newPage();
+  await page.goto("/comprar/profissional");
+  await escolherClio(page);
+  await page.getByRole("button", { name: "Continuar" }).click();
+  const visto = page.getByRole("checkbox", { name: /revender com lucro/ });
+  await expect(visto).toBeChecked();
+  await page.getByText("Vou comprar para revender com lucro").click();
+  await expect(visto).not.toBeChecked();
+  // Sem lucro, também não há IVA sobre a margem.
+  await expect(page.getByRole("textbox", { name: /ganhar/ })).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { name: /IVA/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Ver se é bom preço" }).click();
+  await expect(page.getByText("Indique o preço pedido.")).toBeVisible();
+  // Voltar a pôr o visto traz os campos do lucro, sem o erro antigo.
+  await visto.focus();
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("textbox", { name: /ganhar/ })).toBeVisible();
+  await expect(page.getByText("Indique o preço pedido.")).toHaveCount(0);
+  await page.keyboard.press("Space");
+  await page.getByLabel("Preço pedido", { exact: true }).fill("15000");
+  await semScrollHorizontal(page);
+  await page.getByRole("button", { name: "Ver se é bom preço" }).click();
+  const resultado = page.getByRole("region", { name: "Resultado" });
+  await expect(resultado).toContainText(/Caro|Acima/);
+  await expect(resultado).not.toContainText(/lucro|IVA/i);
+  await expect(resultado.getByRole("heading", { name: "O que os anúncios mostram" })).toBeVisible();
+  await expect(resultado.getByRole("heading", { name: "Posição do preço" })).toBeVisible();
+  await semScrollHorizontal(page);
+
+  await page.goto("/painel/consultas");
+  await page.getByRole("link", { name: /Ver o resultado/ }).click();
+  await expect(page.getByText("Consulta feita:")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Resultado" })).not.toContainText(/lucro/i);
+});
+
+test("calculadora: sem querer lucro, o máximo é o preço de mercado menos as reparações", async ({ page }) => {
+  await page.goto("/avancado");
+  await escolherClio(page);
+  await page.getByRole("button", { name: "Calcular" }).click();
+  await page.getByText("Profissional", { exact: true }).click();
+  await page.getByRole("textbox", { name: /ganhar/ }).fill("10");
+  await page.getByText("Vou comprar para revender com lucro").click();
+  await expect(page.getByRole("textbox", { name: /ganhar|poupar/ })).toHaveCount(0);
+  await expect(page.getByText("Máximo a oferecer").first()).toBeVisible();
+  await expect(page.getByText("Quanto quer poupar")).toHaveCount(0);
+  await page.getByText("Vou vender", { exact: true }).click();
+  await expect(page.getByRole("checkbox", { name: /revender com lucro/ })).toHaveCount(0);
+  await semScrollHorizontal(page);
+});
+
+for (const { tipo, endereco } of [{ tipo: "particular", endereco: "/comprar/particular" }, { tipo: "lojista", endereco: "/comprar/profissional" }] as const) {
+  test(`comprar sem saber o preço, com conta de ${tipo}: mostra o de mercado e reabre igual`, async ({ browser, contextOptions, viewport }) => {
+    const dono = await criarConta(tipo, "Sara Semvalor");
+    const page = await (await abrirComo(browser, dono, { ...contextOptions, viewport })).newPage();
+    await page.goto(endereco);
+    await escolherClio(page);
+    await page.getByRole("button", { name: "Continuar" }).click();
+    if (tipo === "lojista") await page.getByText("Vou comprar para revender com lucro").click();
+    // As três opções estão à vista, e cada uma pede só o que é preciso.
+    await expect(page.getByRole("radio", { name: "Preço certo" })).toBeChecked();
+    await expect(page.getByLabel(/Reparações/)).toBeVisible();
+    await page.getByRole("button", { name: "Ver se é bom preço" }).click();
+    await expect(page.getByText("Indique o preço pedido.")).toBeVisible();
+    await page.getByText("Intervalo", { exact: true }).click();
+    await expect(page.getByRole("group", { name: "O seu orçamento" })).toBeVisible();
+    await expect(page.getByLabel(/Reparações/)).toHaveCount(0);
+    await page.getByText("Não sei", { exact: true }).click();
+    await expect(page.getByRole("group", { name: "O seu orçamento" })).toHaveCount(0);
+    await semScrollHorizontal(page);
+    await page.getByRole("button", { name: "Ver o preço de mercado" }).click();
+
+    const resultado = page.getByRole("region", { name: "Resultado" });
+    await expect(resultado).toContainText("Preço de mercado para este carro");
+    await expect(resultado.getByRole("heading", { name: "O que os anúncios mostram" })).toBeVisible();
+    await expect(resultado).not.toContainText(/orçamento|NaN|undefined/);
+    await semScrollHorizontal(page);
+
+    await page.goto("/painel/consultas");
+    await page.getByRole("link", { name: /Ver o resultado/ }).click();
+    await expect(page.getByText("Consulta feita:")).toBeVisible();
+    await page.getByRole("button", { name: "Alterar dados" }).click();
+    await page.getByRole("button", { name: "Continuar" }).click();
+    await expect(page.getByRole("radio", { name: "Não sei" })).toBeChecked();
+  });
+}

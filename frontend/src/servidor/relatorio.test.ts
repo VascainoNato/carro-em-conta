@@ -13,18 +13,18 @@ const avaliacao = {
   analise: null, venda: null, faixas: [], porAno: [], porKm: [], veiculos: [], avisos: [],
 } as unknown as Avaliacao;
 const contas = { perfil: "lojista", operacao: "vender", objetivo: 1000, reparacao: 0, preco: 7000, iva: true, mediana: null };
-const simulacao = { valor: 8500, rotulo: "Anuncie por", ganho: null, veredicto: null, contas: [], vendaAStand: null, avisos: [] };
+const simulacao = { valor: 8500, rotulo: "Preço a anunciar", ganho: null, veredicto: null, contas: [], vendaAStand: null, avisos: [] };
 
-let pasta = "", pedidos: { url: string; corpo: unknown; cookie?: string }[] = [], recusar = false, ativos = true, suspensos = false, feitas: object | null = null;
+let pasta = "", pedidos: { url: string; corpo: unknown; cookie?: string; bilhete?: string }[] = [], recusar = false, ativos = true, suspensos = false, feitas: object | null = null, guardada: { entrada: object; intervalo: object | null } = { entrada, intervalo: null };
 beforeAll(() => { pasta = mkdtempSync(path.join(tmpdir(), "qc-")); process.env.PASTA_FICHEIROS = pasta; });
 afterAll(() => rmSync(pasta, { recursive: true }));
 beforeEach(() => {
-  pedidos = []; recusar = false; ativos = true; suspensos = false; feitas = null; desenharPdf.mockClear();
+  pedidos = []; recusar = false; ativos = true; suspensos = false; feitas = null; guardada = { entrada, intervalo: null }; desenharPdf.mockClear();
   global.fetch = jest.fn(async (url: string, o: RequestInit) => {
-    pedidos.push({ url, corpo: o.body ? JSON.parse(String(o.body)) : null, cookie: (o.headers as Record<string, string>).cookie });
+    pedidos.push({ url, corpo: o.body ? JSON.parse(String(o.body)) : null, cookie: (o.headers as Record<string, string>).cookie, bilhete: (o.headers as Record<string, string>)["x-bilhete"] });
     if (recusar) return Response.json({ sucesso: false, erro: { codigo: "PEDIDO_INVALIDO", mensagem: "O ano não é válido.", pedidoId: "x" } });
     if (url.endsWith("/partilhas/ativas")) return Response.json({ sucesso: true, dados: ativos && !suspensos ? JSON.parse(String(o.body)).codigos : [], meta: { suspensos: suspensos ? JSON.parse(String(o.body)).codigos : [] } });
-    return Response.json({ sucesso: true, dados: url.includes("/conta/consultas/") ? { tipo: "avaliacao", id: "x", numero: "TA-7K4M-92QX", nome: "Cliente João", feitaEm: "2026-11-02T10:00:00.000Z", entrada, contas: feitas, visto: { avaliacao: { ...avaliacao, precos: { ...avaliacao.precos!, mercado: 7777 } }, simulacao: null } } : url.endsWith("/conta") ? { nome: "Ana Silva", stand: null } : url.endsWith("/simulacoes") ? simulacao : avaliacao });
+    return Response.json({ sucesso: true, dados: url.includes("/conta/consultas/") ? { tipo: "avaliacao", id: "x", numero: "TA-7K4M-92QX", nome: "Cliente João", feitaEm: "2026-11-02T10:00:00.000Z", entrada: guardada.entrada, contas: feitas, visto: { avaliacao: { ...avaliacao, ...(guardada.intervalo && { intervalo: guardada.intervalo }), precos: { ...avaliacao.precos!, mercado: 7777 } }, simulacao: null } } : url.endsWith("/conta") ? { nome: "Ana Silva", stand: null } : url.endsWith("/simulacoes") ? simulacao : avaliacao });
   }) as unknown as typeof fetch;
 });
 const enviar = async (qual: "responderPdf" | "responderPartilha", corpo: unknown, cabecalhos: Record<string, string> = {}) =>
@@ -62,6 +62,21 @@ test("de uma consulta já feita, usa os preços guardados nesse dia", async () =
   // O link fica preso à consulta, e o nome que a pessoa lhe deu não sai.
   expect(pedidos.find((x) => x.url.endsWith("/conta/partilhas"))?.corpo).toMatchObject({ consulta }); expect(JSON.stringify(p)).not.toContain("João");
 });
+test("em “só o preço de mercado”, o intervalo que a pessoa pretende não sai da consulta guardada", async () => {
+  const consulta = "7f1f9a52-6a1c-4c0e-9a59-0d4a3ce0b112", pretende = { precoMin: 8123, precoMax: 9456 };
+  guardada = { entrada: { ...entrada, ...pretende }, intervalo: { codigo: "dificil", mensagem: "O seu intervalo está acima do mercado", diferenca: -1, dentro: 2 } };
+  const ler = async (doPedido: object) => JSON.stringify(await (await import("./relatorio")).lerPartilha((await (await enviar("responderPartilha", { pedido: { tipo: "avaliacao", consulta, entrada: { ...entrada, ...doPedido }, contas: null } }, { cookie: "s=1" })).json()).dados.codigo));
+  expect(await ler({})).not.toMatch(/8123|9456|O seu intervalo/);
+  expect(await ler(pretende)).toMatch(/8123.*O seu intervalo/);
+});
+test("os intervalos do pedido chegam à API", async () => {
+  const comIntervalo = { ...entrada, modelo: null, ano: null, anoMin: 2015, anoMax: 2020, km: null, kmMin: 0, kmMax: 90000, precoMin: 1, precoMax: 2 };
+  await enviar("responderPdf", { pedido: { tipo: "avaliacao", entrada: comIntervalo, contas: null } });
+  expect(pedidos.find((p) => p.url.endsWith("/avaliacoes"))?.corpo).toEqual(comIntervalo);
+  const modelos = [{ marca: "BMW", modelo: null, ano: null, anoMin: 2015, combustivel: null }, { marca: "BMW", modelo: "x1", km: 5, combustivel: null }];
+  await enviar("responderPdf", { pedido: { tipo: "comparacao", modelos } });
+  expect(pedidos.find((p) => p.url.endsWith("/comparacoes"))?.corpo).toEqual({ modelos });
+});
 test("um link fora do prazo, desconhecido ou estranho não abre nada", async () => {
   const { dados } = await (await enviar("responderPartilha", { pedido: { tipo: "avaliacao", entrada, contas: null } })).json();
   const { lerPartilha } = await import("./relatorio");
@@ -87,6 +102,20 @@ test("a API pede o PDF só com o número da consulta, e sem sessão não o receb
   expect(pedidos.every((p) => p.cookie === "sessao=1")).toBe(true);
   global.fetch = jest.fn(async () => Response.json({ sucesso: false, erro: { codigo: "SEM_SESSAO", mensagem: "Entre na sua conta.", pedidoId: "x" } })) as unknown as typeof fetch;
   expect((await enviar("responderPdf", { consulta })).status).toBe(401);
+});
+
+test("a fila pede o PDF com um bilhete, sem sessão e sem gastar o limite dos outros", async () => {
+  const consulta = "7f1f9a52-6a1c-4c0e-9a59-0d4a3ce0b111";
+  expect((await enviar("responderPdf", { consulta }, { "x-bilhete": "abc" })).status).toBe(200);
+  expect(pedidos.map((p) => [new URL(p.url).pathname, p.bilhete, p.cookie]).sort()).toEqual([["/api/conta", "abc", undefined], [`/api/conta/consultas/${consulta}`, "abc", undefined], [`/api/conta/consultas/${consulta}`, "abc", undefined]]);
+  process.env.PROXY_INDICA_IP = "sim";
+  try {
+    const de = (ip: string, corpo: unknown, bilhete = "abc") => enviar("responderPdf", corpo, { "x-forwarded-for": ip, "x-bilhete": bilhete });
+    for (let i = 0; i < 65; i++) expect((await de("10.0.0.1", { consulta })).status).toBe(200);
+    // O bilhete só isenta o pedido de uma consulta guardada: qualquer outro PDF conta sempre.
+    const outros = []; for (let i = 0; i < 61; i++) outros.push((await de("10.0.0.2", { pedido: { tipo: "avaliacao", entrada, contas: null } })).status);
+    expect([outros.slice(0, 60).every((x) => x === 200), outros[60]]).toEqual([true, 429]);
+  } finally { delete process.env.PROXY_INDICA_IP; }
 });
 
 test("um link com dono fica registado na conta e deixa de abrir quando ele o desativa", async () => {

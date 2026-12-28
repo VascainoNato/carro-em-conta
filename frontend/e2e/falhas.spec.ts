@@ -7,7 +7,7 @@ test("com a API parada, aparece o aviso e dá para tentar de novo sem perder o f
   await page.goto("/comprar/particular");
   await escolherClio(page);
   await page.getByRole("button", { name: "Continuar" }).click();
-  await page.getByLabel("Preço pedido").fill("9000");
+  await page.getByLabel("Preço pedido", { exact: true }).fill("9000");
   await page.route("**/api/**", (r) => r.fulfill(parada));
   await page.getByRole("button", { name: "Ver se é bom preço" }).click();
   const aviso = page.getByRole("dialog", { name: "Ocorreu um erro" });

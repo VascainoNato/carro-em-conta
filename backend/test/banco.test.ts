@@ -37,6 +37,16 @@ test('mediana ignora o mesmo carro repetido noutro site', async () => {
   const { resumo: m } = await mercado(db, { marca: 'renault', modelo: 'clio', ano: 2020 });
   assert.equal(m.anuncios, 4); assert.equal(m.mediana, 12500);
 });
+test('repetidos: conta o anúncio mais antigo, e outro toma o lugar dele quando sai do mercado', async () => {
+  const db = await bd('a', 'b'), dez = (n: number) => Array.from({ length: 10 }, (_, i) => an(String(n + i), 10000, { km: 90000 + n * 100 + i * 10 }));
+  const deA = dez(100), deB = dez(200), igual = { km: 80000 };
+  await guardar(db, 'a', ok([an('1', 10000, igual), ...deA]), '2026-01-01');
+  await guardar(db, 'b', ok([an('2', 10000, igual), ...deB]), '2026-01-01');
+  const quem = async () => (await db.query(`select id_externo id, principal p, principal_estado pe from anuncio where id_externo in ('1', '2') order by 1`)).rows;
+  assert.deepEqual(await quem(), [{ id: '1', p: true, pe: true }, { id: '2', p: false, pe: false }]);
+  for (const d of ['02', '03', '04']) await guardar(db, 'a', ok(deA), `2026-01-${d}`);
+  assert.deepEqual(await quem(), [{ id: '1', p: true, pe: true }, { id: '2', p: false, pe: true }], 'o que ficou à venda passa a contar entre os ativos');
+});
 test('sem autorização registada, não grava', async () => {
   const db = await bd('a'); await db.query('update fonte set autorizada=false');
   await assert.rejects(guardar(db, 'a', ok([an('1', 1)]), '2026-01-01'), /autorização/);

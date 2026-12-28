@@ -12,14 +12,12 @@ import { obterEvolucao, obterMercado } from "@/services/mercado.service";
 import { useAcoes, useFormulario } from "@/stores/formulario.store";
 import { usePainelStore } from "@/stores/painel.store";
 import type { MarcaCatalogo } from "@/types/avaliacao.types";
-import type { Consulta } from "@/types/consulta.types";
 import type { CampoEscolha, VistaModelo } from "@/types/ecra.types";
 import type { Evolucao, Filtro, Mercado, PontoAno } from "@/types/mercado.types";
 import type { Operacao } from "@/types/simulacao.types";
 import { aplicarEscolha, comecarPelo, modelosDe, montarEscolhas, preencherCom, SEM_ERROS, VAZIO, type Valores } from "./useAvaliacao";
 import { useConta } from "./useConta";
-import { pedidoConsultas } from "./useConsultaGuardada";
-import { carrosDe } from "./useConsultas";
+import { pedidoResumo } from "./useConsultaGuardada";
 import { useVeiculos } from "./useMercado";
 
 type Modelo = Pick<Filtro, "marca" | "modelo" | "ano">;
@@ -31,16 +29,16 @@ const NO_ECRA = 6, CONSULTADOS = 3, SUGESTOES = 4;
 const ANOS = 7, MINIMO_POR_BARRA = 3;
 
 /** Primeiro os que a pessoa consultou, do mais recente para o mais antigo. O resto são os que têm mais anúncios. */
-export function escolherModelos(catalogo: MarcaCatalogo[], consultas: Consulta[]): Modelo[] {
+export function escolherModelos(catalogo: MarcaCatalogo[], consultados: Modelo[]): Modelo[] {
   const todos = catalogo.flatMap((m) => m.modelos.map((x) => ({ marca: m.marca, modelo: x.modelo, anuncios: x.anuncios, parte: x.parte })));
   const existe = new Set(todos.map(idDe));
-  const seus = semRepetir(consultas.flatMap(carrosDe)).filter((m) => existe.has(idDe(m))).slice(0, CONSULTADOS);
+  const seus = semRepetir(consultados).filter((m) => existe.has(idDe(m))).slice(0, CONSULTADOS);
   return semRepetir([...seus, ...todos.filter((m) => !m.parte).sort((a, b) => b.anuncios - a.anuncios)]).slice(0, NO_ECRA);
 }
 
 /** O carro com que o painel abre: o último consultado, com o ano, ou o que tem mais anúncios. */
-export function primeiroCarro(catalogo: MarcaCatalogo[], consultas: Consulta[]): Valores {
-  const ultimo = consultas.flatMap(carrosDe).find((c) => modelosDe(catalogo, c.marca).some((m) => m.modelo === c.modelo)) ?? escolherModelos(catalogo, [])[0];
+export function primeiroCarro(catalogo: MarcaCatalogo[], consultados: Modelo[]): Valores {
+  const ultimo = consultados.find((c) => modelosDe(catalogo, c.marca).some((m) => m.modelo === c.modelo)) ?? escolherModelos(catalogo, [])[0];
   return ultimo ? preencherCom({ marca: ultimo.marca, modelo: ultimo.modelo, ano: ultimo.ano }, catalogo) : VAZIO;
 }
 
@@ -85,14 +83,14 @@ const COMUM = { staleTime: 5 * 60_000, retry: false, meta: { discreto: true } };
 /** Os modelos a mostrar e a ligação de cada um para o formulário já preenchido. */
 function useModelos() {
   const { conta } = useConta();
-  const consultas = useQuery(pedidoConsultas(conta?.id));
+  const consultas = useQuery(pedidoResumo(conta?.id));
   const catalogo = useQuery({ ...PEDIDO_CATALOGO, ...COMUM, enabled: conta !== null });
   // Espera pelas consultas, para não mostrar um modelo e trocá-lo logo a seguir.
   const pronto = catalogo.data && !consultas.isPending;
   return {
     catalogo,
-    modelos: pronto ? escolherModelos(catalogo.data, consultas.data ?? []) : [],
-    primeiro: pronto ? primeiroCarro(catalogo.data, consultas.data ?? []) : VAZIO,
+    modelos: pronto ? escolherModelos(catalogo.data, consultas.data?.carros ?? []) : [],
+    primeiro: pronto ? primeiroCarro(catalogo.data, consultas.data?.carros ?? []) : VAZIO,
     href: (operacao: Operacao, v: Pick<Valores, "marca" | "grupo" | "modelo" | "ano">) => {
       const versao = modelosDe(catalogo.data ?? [], v.marca).some((m) => m.parte && m.modelo === v.modelo);
       return comCarro(caminhoDe(operacao, perfilDe(conta)), { marca: v.marca, modelo: versao ? v.modelo : v.grupo, ano: v.ano });
@@ -125,7 +123,7 @@ export function usePanorama() {
       return { id: idDe(atual!), anos: e.porAno, vista: montarModelo(atual!, m, e), recolha: m.meta.ultimaRecolha };
     },
   });
-  const { tabela, mudarPagina } = useVeiculos(atual, { retry: false, meta: COMUM.meta });
+  const { tabela, paginacao, aMudar } = useVeiculos(atual, { retry: false, meta: COMUM.meta });
   const dados = atual ? mercado.data : undefined;
   return {
     loja, /** Já se sabe que carros mostrar. */ pronto: modelos.length > 0,
@@ -134,7 +132,7 @@ export function usePanorama() {
     usarAtalho: (id: string) => { const m = modelos.find((x) => idDe(x) === id); if (m) setEscrito({ ...preencherCom(m, catalogo), ano: v.ano }); },
     /** Falta escolher o modelo. */ incompleto: escrito !== VAZIO && !atual,
     vista: dados?.vista ?? null, /** Já se escolheu outro carro e ainda se vê o anterior. */ aAtualizar: mercado.isPlaceholderData,
-    tabela, mudarPagina,
+    tabela, paginacao, aMudar,
     recolha: dados?.recolha ? `Dados de ${formatarData(dados.recolha)}` : null,
     comprar: atual ? href("comprar", v) : "", vender: atual ? href("vender", v) : "",
     /** Ainda não há carros recolhidos. */ vazio: pedido.data?.length === 0,

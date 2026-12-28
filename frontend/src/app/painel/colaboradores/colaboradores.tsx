@@ -1,10 +1,10 @@
 "use client";
 
-import { ConsultasLoja } from "@/components/ConsultasLoja";
-import { EcraErro } from "@/components/EcraErro";
-import { ListaColaboradores } from "@/components/ListaColaboradores";
-import { SemAcesso } from "@/components/SemAcesso";
-import { SemSessao } from "@/components/SemSessao";
+import { ConsultasLoja } from "@/components/loja/ConsultasLoja";
+import { EcraErro } from "@/components/ecras/EcraErro";
+import { ListaColaboradores } from "@/components/loja/ListaColaboradores";
+import { SemAcesso } from "@/components/ecras/SemAcesso";
+import { SemSessao } from "@/components/ecras/SemSessao";
 import { useConta } from "@/hooks/useConta";
 import { referenciaDe } from "@/hooks/useErro";
 import { pode } from "@/lib/permissoes";

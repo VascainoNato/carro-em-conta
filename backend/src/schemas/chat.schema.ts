@@ -8,6 +8,8 @@ const chave = z.uuid('Tente enviar novamente.');
 export const conversaIdSchema = z.object({ id: id('Esta conversa não existe.') });
 export const mensagemIdSchema = z.object({ id: z.coerce.number('Esta mensagem não existe.').int().positive() });
 export const anexoIdSchema = z.object({ id: id('Este ficheiro não existe.') });
+/** "aberta" vem sempre na resposta, mesmo que seja antiga. */
+export const conversasSchema = z.object({ quantas: z.coerce.number().int().min(1).max(1000).default(30), aberta: z.uuid().optional().catch(undefined) });
 export const paginaSchema = z.object({ antes: z.coerce.number().int().positive().optional() });
 export const diretaSchema = z.object({ pessoa: id('Escolha uma pessoa.') });
 export const grupoSchema = z.object({

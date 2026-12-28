@@ -3,18 +3,19 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { CampoIva } from "@/components/CampoIva";
-import { AbrirConsulta, ConsultaAberta } from "@/components/ConsultaAberta";
-import { ConsultaRecusada } from "@/components/ConsultaRecusada";
-import { EcraPasso } from "@/components/EcraPasso";
-import { FormularioPasso } from "@/components/FormularioPasso";
-import { ResultadoAvaliacao } from "@/components/ResultadoAvaliacao";
-import { ResumoPercurso } from "@/components/ResumoPercurso";
-import { Seletor } from "@/components/Seletor";
+import { CampoIva, CampoLucro } from "@/components/campos/CampoVisto";
+import { AbrirConsulta, ConsultaAberta } from "@/components/consultas/ConsultaAberta";
+import { ConfirmarIntervalo } from "@/components/formularios/ConfirmarIntervalo";
+import { ConsultaRecusada } from "@/components/consultas/ConsultaRecusada";
+import { EcraPasso } from "@/components/ecras/EcraPasso";
+import { FormularioPasso } from "@/components/formularios/FormularioPasso";
+import { ResultadoAvaliacao } from "@/components/resultado/ResultadoAvaliacao";
+import { ResumoPercurso } from "@/components/formularios/ResumoPercurso";
+import { Seletor } from "@/components/campos/Seletor";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useAvaliacao } from "@/hooks/useAvaliacao";
 import { PAINEL, useInicio } from "@/hooks/useConta";
-import { montarEtapas, PERCURSOS } from "@/lib/percurso";
+import { COMPRAR_SEM_PRECO, montarEtapas, PERCURSOS } from "@/lib/percurso";
 import type { Operacao, Perfil } from "@/types/simulacao.types";
 import { Partilhar } from "./partilhar";
 
@@ -22,9 +23,9 @@ interface Props { operacao: Operacao; perfil: Perfil }
 const VOLTAR = "h-12 px-4 text-base";
 
 function Percurso({ operacao, perfil }: Props) {
-  const { passo, aAbrir, consulta, atual, numero, recusa, visto, partilha, vista, ir, recomecar, resumo, percurso, situacao, opcoesSituacao, mudarSituacao, mostrarIva, iva, mudarIva, ...formulario } = useAvaliacao(operacao, perfil);
+  const { passo, aAbrir, consulta, atual, numero, recusa, visto, partilha, vista, ir, recomecar, resumo, percurso, situacao, opcoesSituacao, mudarSituacao, comLucro, mudarLucro, semPreco, mostrarIva, iva, mudarIva, confirmacao, ...formulario } = useAvaliacao(operacao, perfil);
   const comSessao = useInicio() === PAINEL;
-  const textos = PERCURSOS[percurso];
+  const textos = { ...PERCURSOS[percurso], ...(semPreco && COMPRAR_SEM_PRECO) };
   const cabecas = {
     carro: { titulo: operacao === "vender" ? "Que carro quer vender?" : "Que carro quer comprar?", texto: "Quanto mais pormenores indicar, melhor será a comparação." },
     valores: textos.valores,
@@ -44,7 +45,7 @@ function Percurso({ operacao, perfil }: Props) {
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[2fr_1fr] lg:gap-8">
           <FormularioPasso key={passo} {...formulario}
-            antes={situacao && <Seletor nome="situacao" legenda="Já comprou o carro?" legendaVisivel opcoes={opcoesSituacao} valor={situacao} mudar={mudarSituacao} />}
+            antes={situacao && <Seletor nome="situacao" legenda="Já comprou o carro?" legendaVisivel opcoes={opcoesSituacao} valor={situacao} mudar={mudarSituacao} /> || comLucro !== null && <CampoLucro valor={comLucro} mudar={mudarLucro} />}
             depois={mostrarIva && <CampoIva valor={iva} mudar={mudarIva} />}
             botao={passo === "carro" ? "Continuar" : textos.botao} voltar={
             passo === "carro"
@@ -54,6 +55,7 @@ function Percurso({ operacao, perfil }: Props) {
           <ResumoPercurso percurso={textos.nome} linhas={resumo} recebe={textos.recebe} />
         </div>
       )}
+      <ConfirmarIntervalo {...confirmacao} />
     </EcraPasso>
   );
 }

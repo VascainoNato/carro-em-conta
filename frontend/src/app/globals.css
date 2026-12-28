@@ -61,6 +61,8 @@
   --bom: #0aac23;
   --atencao: #fbb315;
   --mau: #dc3c3d;
+  /* O detalhe cheio dos ícones das páginas sem cor própria. */
+  --detalhe-icone: #1a56c4;
   --background: #f4f6f9;
   --foreground: #14213a;
   --card: #ffffff;
@@ -171,8 +173,8 @@
   @apply outline-none focus-visible:ring-3 focus-visible:ring-ring/50;
 }
 
-/* O fundo das conversas: os desenhos do site, a traço. Fica parado enquanto as mensagens deslizam. */
-.chat-fundo { background: #e3e9f1 url("/chat-fundo.svg") 0 0 / 360px 360px; }
+/* O fundo das conversas: um tom por cima das estradas, para os balões se destacarem. */
+.chat-fundo { background: rgb(214 223 235 / 0.5); }
 /* A ponta de um balão, só na primeira mensagem seguida da mesma pessoa. */
 .bolha-ponta::before { content: ""; position: absolute; top: 0; width: 0.6rem; height: 0.75rem; background: inherit; }
 .bolha-ponta.de-outro { border-top-left-radius: 0; }
@@ -628,6 +630,68 @@ html[data-parados]::view-transition-new(cabecalho), html[data-parados]::view-tra
   /* Ao entrar na conta, o carro só chega depois de o ecrã se abrir. */
   html:is([data-viagem], :has(.partida)) :is(.painel, .painel-lista) * { animation-play-state: paused !important; }
 }
+
+/* Estradas com veículos de todos os tipos a passar devagar. No painel ficam nos espaços entre os cartões, sem passar por trás de texto; nas outras páginas, atrás de tudo (ver FundoEstradas.tsx). */
+.painel-fundo { position: relative; isolation: isolate; container-type: inline-size; background: var(--background); }
+.fundo-estradas { position: absolute; z-index: -1; inset: 0; overflow: clip; container-type: inline-size; pointer-events: none; }
+.fundo-estradas > div { position: sticky; top: 0; display: flex; height: 100dvh; flex-direction: column; justify-content: space-around; }
+.fundo-estradas .faixa { position: relative; top: 0; flex: none; color: rgb(15 39 71 / 0.12); }
+.faixa { position: absolute; z-index: -1; top: -4.5rem; left: 50%; width: 100cqw; height: 4rem; overflow: hidden; pointer-events: none; color: rgb(15 39 71 / 0.18); transform: translateX(-50%); }
+.faixa::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: repeating-linear-gradient(90deg, currentColor 0 1.5rem, transparent 1.5rem 2.75rem); }
+.faixa-fim { top: auto; bottom: 1.5rem; }
+.faixa-veiculo { position: absolute; bottom: 2px; left: 0; height: 2.5rem; transform: translateX(calc(var(--onde) * 100cqw)); }
+.faixa[data-sentido="tras"] .faixa-veiculo > svg { transform: scaleX(-1); }
+@media (max-width: 47.99rem) { .faixa-veiculo + .faixa-veiculo { display: none; } }
+@media (min-width: 48rem) { .faixa-veiculo { height: 3.5rem; } }
+@media (prefers-reduced-motion: no-preference) {
+  .faixa-veiculo { animation: atravessar var(--tempo-faixa) calc(var(--onde) * var(--tempo-faixa) * -1) linear infinite; }
+  .faixa[data-sentido="tras"] .faixa-veiculo { animation-direction: reverse; }
+  html:is([data-viagem], :has(.partida)) .faixa-veiculo { animation-play-state: paused; }
+}
+@keyframes atravessar { from { transform: translateX(-100%); } to { transform: translateX(100cqw); } }
+
+/* Texto que assenta diretamente no fundo: a estrada esbate-se à volta dele, para não o riscar. */
+@layer components {
+  .sobre-estrada { position: relative; }
+  .sobre-estrada::before { content: ""; position: absolute; z-index: -1; inset: -0.5rem -0.75rem; background: var(--background); filter: blur(0.4rem); }
+}
+
+/* ---------- Páginas de uma lista ---------- */
+/* Os botões têm 2.25rem de altura à vista, e 2.75rem para tocar. */
+/* A placa: azul, com o filete branco, cortada em seta para o lado para onde se vai. */
+.placa-seta { --bico: 0.8rem; display: flex; height: 2.75rem; align-items: center; border-radius: 0.5rem; cursor: pointer; font-family: var(--font-heading); font-size: 0.875rem; font-weight: 700; color: white; }
+.placa-seta-aro { padding: 2px; background: var(--primary); clip-path: polygon(0 0, calc(100% - var(--bico)) 0, 100% 50%, calc(100% - var(--bico)) 100%, 0 100%); transition: transform 0.2s, background-color 0.2s; }
+.placa-seta-fundo { position: relative; isolation: isolate; display: flex; height: 2rem; min-width: 2.75rem; align-items: center; justify-content: center; gap: 0.25rem; padding-inline: 0.625rem 1rem; }
+/* O filete é uma seta branca com outra azul por cima, para também acompanhar o bico. */
+.placa-seta-fundo::before, .placa-seta-fundo::after { content: ""; position: absolute; z-index: -1; }
+.placa-seta-fundo::before { inset: 0; background: white; clip-path: polygon(0 0, calc(100% - var(--bico)) 0, 100% 50%, calc(100% - var(--bico)) 100%, 0 100%); }
+.placa-seta-fundo::after { inset: 2px 2.6px 2px 2px; background: var(--primary); clip-path: polygon(0 0, calc(100% - var(--bico) + 0.5px) 0, 100% 50%, calc(100% - var(--bico) + 0.5px) 100%, 0 100%); }
+.placa-seta[data-sentido="tras"] .placa-seta-aro { clip-path: polygon(var(--bico) 0, 100% 0, 100% 100%, var(--bico) 100%, 0 50%); }
+.placa-seta[data-sentido="tras"] .placa-seta-fundo { padding-inline: 1rem 0.625rem; }
+.placa-seta[data-sentido="tras"] .placa-seta-fundo::before { clip-path: polygon(var(--bico) 0, 100% 0, 100% 100%, var(--bico) 100%, 0 50%); }
+.placa-seta[data-sentido="tras"] .placa-seta-fundo::after { inset: 2px 2px 2px 2.6px; clip-path: polygon(calc(var(--bico) - 0.5px) 0, 100% 0, 100% 100%, calc(var(--bico) - 0.5px) 100%, 0 50%); }
+/* Sem uso, fica só o contorno. */
+.placa-seta:disabled { cursor: default; color: var(--muted-foreground); }
+.placa-seta:disabled .placa-seta-aro, .placa-seta:disabled .placa-seta-fundo::after { background: var(--card); }
+.placa-seta:disabled .placa-seta-fundo::before { background: var(--border); }
+@media (prefers-reduced-motion: no-preference) {
+  .placa-seta:enabled:hover .placa-seta-aro { transform: translateX(3px); }
+  .placa-seta[data-sentido="tras"]:enabled:hover .placa-seta-aro { transform: translateX(-3px); }
+}
+
+/* Quantos itens se veem: um semáforo com três luzes. A escolhida está acesa e brilha; as outras mostram o vidro da sua cor, sem luz. O aro claro mostra-a a quem não distingue as cores. */
+.semaforo { position: relative; isolation: isolate; display: flex; padding-inline: 0.25rem; }
+.semaforo::before { content: ""; position: absolute; z-index: -1; inset: 0.125rem 0; border-radius: 0.75rem; background: linear-gradient(#2b3038, #14171c); box-shadow: inset 0 0 0 1px #3d434d, 0 1px 3px rgb(0 0 0 / 0.35); }
+.semaforo-luz { --luz: var(--bom); display: flex; width: 2.25rem; height: 2.75rem; align-items: center; justify-content: center; cursor: pointer; }
+/* A sombra de cima é a pala que tapa o sol. */
+.semaforo-luz > span { display: flex; width: 1.875rem; height: 1.875rem; align-items: center; justify-content: center; border-radius: 50%; font-family: var(--font-heading); font-size: 0.8125rem; font-weight: 700; font-variant-numeric: tabular-nums; color: white; text-shadow: 0 1px 2px rgb(0 0 0 / 0.8); background: radial-gradient(circle at 50% 70%, color-mix(in srgb, var(--luz) 62%, #0b0d10), color-mix(in srgb, var(--luz) 46%, #0b0d10) 75%); box-shadow: inset 0 0.15rem 0.15rem rgb(0 0 0 / 0.45), 0 0 0 1px #000; transition: box-shadow 0.2s, color 0.2s; }
+.semaforo-luz:nth-child(2) { --luz: var(--sol); }
+.semaforo-luz:nth-child(3) { --luz: var(--mau); }
+.semaforo-luz:hover > span { box-shadow: inset 0 0.15rem 0.15rem rgb(0 0 0 / 0.45), 0 0 0 1.5px var(--luz); }
+.semaforo-luz:has(:checked) > span { color: #101418; text-shadow: none; background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--luz) 55%, white), var(--luz) 70%); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--luz) 35%, white), 0 0 0.4rem color-mix(in srgb, var(--luz) 70%, transparent); }
+.semaforo-luz:has(:focus-visible) > span { outline: 2px solid white; outline-offset: 2px; }
+/* Com o dedo, cada luz ocupa mais espaço. */
+@media (pointer: coarse) { .semaforo-luz { width: 2.75rem; } }
 
 /* A mensagem abre um instante depois de se sair do campo: se fosse logo, o botão fugia de baixo do rato a meio do clique. */
 .campo-erro { overflow: hidden; animation: abrir-erro 0.25s 0.2s backwards; }

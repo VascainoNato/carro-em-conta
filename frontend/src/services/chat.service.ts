@@ -5,7 +5,7 @@ const conversa = (id: string) => `/chat/conversas/${encodeURIComponent(id)}`;
 export const urlAnexo = (id: string) => `/api/chat/anexos/${id}`;
 
 export const obterPessoas = (signal?: AbortSignal) => pedir<Pessoa[]>("/chat/pessoas", { signal });
-export const obterConversas = (signal?: AbortSignal) => pedir<Conversa[]>("/chat/conversas", { signal });
+export const obterConversas = (p: { quantas: number; aberta?: string | null }, signal?: AbortSignal) => pedir<Conversa[]>(comParametros("/chat/conversas", p), { signal });
 export async function obterMensagens(id: string, antes: number | null, signal?: AbortSignal): Promise<PaginaMensagens> {
   const { dados, meta } = await pedirComMeta<Mensagem[]>(comParametros(`${conversa(id)}/mensagens`, { antes }), { signal });
   return { mensagens: dados, haMais: meta?.haMais === true };

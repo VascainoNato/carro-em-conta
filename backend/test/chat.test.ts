@@ -108,6 +108,17 @@ test('mensagens: repetir um envio não duplica, as páginas não saltam nenhuma,
   assert.equal((await m.db.query('select texto from mensagem where id = $1', [a!.json.dados.id])).rows[0].texto, '');
   assert.equal((await m.escrever(m.dono, id, '   ')).estado, 400); assert.equal((await m.escrever(m.dono, id, 'a'.repeat(4001))).estado, 400);
 });
+test('conversas: vêm as mais recentes, e a que está aberta vem sempre', async () => {
+  const m = await equipa(), ids: string[] = [];
+  for (let i = 0; i < 5; i++) {
+    const id = (await m.pedir('POST', '/chat/conversas/grupo', { nome: `Grupo ${i}`, pessoas: [m.rita.id] }, m.dono.cookie)).json.dados.id;
+    ids.push(id); await m.escrever(m.dono, id, `olá ${i}`);
+  }
+  const ver = async (q: string, p: P = m.dono) => (await m.pedir('GET', `/chat/conversas?${q}`, undefined, p.cookie)).json.dados.map((c: any) => c.id) as string[];
+  assert.deepEqual(await ver('quantas=2'), [ids[4], ids[3]]);
+  assert.deepEqual((await ver(`quantas=2&aberta=${ids[0]}`)).sort(), [ids[4], ids[3], ids[0]].sort());
+  assert.ok(!(await ver(`quantas=2&aberta=${ids[0]}`, m.rui)).includes(ids[0]!), 'quem não está na conversa não a recebe por saber o id');
+});
 test('ritmo: uma pessoa a enviar sem parar é travada', async () => {
   const m = await equipa(), id = (await m.conversas(m.dono))[0].id, r = await Promise.all(Array.from({ length: 65 }, () => m.escrever(m.dono, id, 'x')));
   assert.equal(r.filter(x => x.estado === 429).length, 5); assert.equal((await m.escrever(m.rita, id, 'eu não')).estado, 200);

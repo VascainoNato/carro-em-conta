@@ -5,13 +5,16 @@ import { useEffect } from "react";
 import { conversasCom, conversasLidas, juntarMensagem, tirarMensagem, totalPorLer } from "@/lib/chat";
 import { pode } from "@/lib/permissoes";
 import { abrirLigacao, obterConversas, obterPessoas } from "@/services/chat.service";
-import { abrirChat, mostrarQueEscreve, mudarLigada, pararDeEscrever } from "@/stores/chat.store";
+import { abrirChat, mostrarQueEscreve, mudarLigada, pararDeEscrever, useChatStore } from "@/stores/chat.store";
 import type { Conversa, Evento, Mensagem, PaginaMensagens, Pessoa } from "@/types/chat.types";
 import type { Conta } from "@/types/conta.types";
 import { PEDIDO_CONTA, useConta } from "./useConta";
 
 export const chavesChat = (eu: string | undefined) => ({ tudo: ["chat", eu], conversas: ["chat", eu, "conversas"], pessoas: ["chat", eu, "pessoas"], mensagens: (id: string) => ["chat", eu, "mensagens", id] });
-export const pedidoConversas = (conta: Conta | null) => ({ queryKey: chavesChat(conta?.id).conversas, queryFn: ({ signal }: { signal: AbortSignal }) => obterConversas(signal), enabled: pode(conta, "chat:usar"), retry: false, staleTime: 60_000, meta: { discreto: true } });
+/** A conversa do endereço. Vem sempre na lista, mesmo que seja antiga. */
+const abertaAgora = () => new URLSearchParams(window.location.search).get("conversa");
+/** As mais recentes. Quantas são não vai na chave: ao pedir mais, a lista cresce no mesmo sítio, e os avisos da ligação continuam a acertar nela. */
+export const pedidoConversas = (conta: Conta | null) => ({ queryKey: chavesChat(conta?.id).conversas, queryFn: ({ signal }: { signal: AbortSignal }) => obterConversas({ quantas: useChatStore.getState().quantas, aberta: abertaAgora() }, signal), enabled: pode(conta, "chat:usar"), retry: false, staleTime: 60_000, meta: { discreto: true } });
 export const pedidoPessoas = (conta: Conta | null) => ({ queryKey: chavesChat(conta?.id).pessoas, queryFn: ({ signal }: { signal: AbortSignal }) => obterPessoas(signal), enabled: pode(conta, "chat:usar"), retry: false, staleTime: 60_000, meta: { discreto: true } });
 
 type Paginas = InfiniteData<PaginaMensagens, number | null>;

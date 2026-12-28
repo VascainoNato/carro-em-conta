@@ -1,6 +1,7 @@
 import type { Avisos, Ficheiros } from './chat.types.ts';
 import type { Db } from './db.types.ts';
 import type { Correio } from './email.types.ts';
+import type { Fila } from './fila.types.ts';
 import type { Moradas } from './morada.types.ts';
 import type { Relatorios } from './relatorio.types.ts';
 
@@ -9,6 +10,8 @@ export interface Contas {
   correio: Correio;
   moradas: Moradas;
   relatorios: Relatorios;
+  /** O que se faz à parte, sem a pessoa esperar. */
+  fila: Fila;
   /** Entrega o que acontece no chat a quem está ligado. */
   avisos: Avisos;
   /** Os ficheiros do chat. */

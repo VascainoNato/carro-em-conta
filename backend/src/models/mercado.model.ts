@@ -1,21 +1,28 @@
+import { ANUNCIOS_DO_PERFIL, margemKm, PROXIMOS } from '../config/regras.ts';
 import { separarVersao } from '../config/versoes.ts';
 import type { Db } from '../types/db.types.ts';
-import type { DistanciaDistrito, FiltroMercado, PontoAno, PontoDia, PontoKm, PrecosMercado, SaidasMercado, VeiculoBruto } from '../types/mercado.types.ts';
+import type { ModeloProximo } from '../types/avaliacao.types.ts';
+import type { CarroDoPerfil, DistanciaDistrito, FiltroMercado, PontoAno, PontoDia, PontoKm, PrecosMercado, SaidasMercado, VeiculoBruto } from '../types/mercado.types.ts';
 
 type Campo = keyof FiltroMercado;
 
 /** Monta o filtro com parâmetros. "sem" tira um campo, para comparar anos ou km entre si. */
 function filtrar(f: FiltroMercado, sem: Campo[] = []) {
-  const { modelo, variante } = separarVersao(f.modelo);
-  const p: unknown[] = [f.marca, modelo];
-  const c = ['lower(a.marca) = lower($1)', 'a.modelo = lower($2)'];
+  const p: unknown[] = [f.marca], c = ['lower(a.marca) = lower($1)'];
   const juntar = (campo: Campo, sql: (n: string) => string) => {
     const v = f[campo];
     if (v === undefined || v === null || sem.includes(campo)) return;
     p.push(v); c.push(sql(`$${p.length}`));
   };
-  if (variante) { p.push(variante); c.push(`a.variante = $${p.length}`); }
+  if (f.modelo !== null) {
+    const { modelo, variante } = separarVersao(f.modelo);
+    p.push(modelo); c.push(`a.modelo = lower($${p.length})`);
+    if (variante) { p.push(variante); c.push(`a.variante = $${p.length}`); }
+  }
   juntar('ano', n => `a.ano = ${n}`);
+  juntar('anoMin', n => `a.ano >= ${n}`);
+  juntar('anoMax', n => `a.ano <= ${n}`);
+  if (typeof f.km === 'number' && !sem.includes('km')) { const m = margemKm(f.km); p.push(Math.max(0, Math.round(f.km - m)), Math.round(f.km + m)); c.push(`a.km between $${p.length - 1} and $${p.length}`); }
   juntar('kmMin', n => `a.km >= ${n}`);
   juntar('kmMax', n => `a.km <= ${n}`);
   juntar('combustivel', n => `a.combustivel = ${n}`);
@@ -24,8 +31,8 @@ function filtrar(f: FiltroMercado, sem: Campo[] = []) {
   return { onde: c.join(' and '), p };
 }
 
-/** O mesmo carro publicado noutro site conta uma só vez, mesmo que os dois anúncios venham da mesma fonte. */
-const unico = (estado?: string) => `not exists (select 1 from anuncio b where b.chave = a.chave and (b.fonte_id, b.id) < (a.fonte_id, a.id)${estado ? ` and b.estado = '${estado}'` : ''})`;
+/** O mesmo carro publicado noutro site conta uma só vez. Quem conta fica marcado no fim de cada recolha (ver marcarRepetidos). */
+const UNICO = 'a.principal', UNICO_NO_ESTADO = 'a.principal_estado';
 const MEDIANA = 'round(percentile_cont(0.5) within group (order by a.preco_atual))::int';
 /** Data da primeira recolha de cada fonte: quem já lá estava tem data de início desconhecida. */
 const INICIO = '(select min(e.data) from execucao e where e.fonte_id = a.fonte_id)';
@@ -36,14 +43,15 @@ export async function precosAtivos(db: Db, f: FiltroMercado): Promise<PrecosMerc
       round(percentile_cont(0.25) within group (order by a.preco_atual))::int de,
       round(percentile_cont(0.75) within group (order by a.preco_atual))::int ate,
       count(*) filter (where a.preco_atual < a.preco_inicial)::int baixaram,
+      (select count(distinct data)::int from execucao where estado = 'completa') dias,
       coalesce(array_agg(a.preco_atual order by a.preco_atual), '{}') precos
-    from anuncio a where a.estado = 'ativo' and ${onde} and ${unico('ativo')}`, p)).rows[0];
+    from anuncio a where a.estado = 'ativo' and ${onde} and ${UNICO_NO_ESTADO}`, p)).rows[0];
 }
 
 export async function saidasDoMercado(db: Db, f: FiltroMercado): Promise<SaidasMercado> {
   const { onde, p } = filtrar(f);
   return (await db.query(`select count(*)::int saidas, round(percentile_cont(0.5) within group (order by a.encerrado_em - a.primeira_vez))::int dias
-    from anuncio a where a.estado = 'encerrado' and ${onde} and a.primeira_vez > ${INICIO} and ${unico('encerrado')}`, p)).rows[0];
+    from anuncio a where a.estado = 'encerrado' and ${onde} and a.primeira_vez > ${INICIO} and ${UNICO_NO_ESTADO}`, p)).rows[0];
 }
 
 export async function ultimaRecolha(db: Db): Promise<string | null> {
@@ -55,7 +63,7 @@ export async function medianaPorDia(db: Db, f: FiltroMercado, dias: number): Pro
   const { onde, p } = filtrar(f);
   return (await db.query(`with dia as (
       select distinct data from execucao where estado = 'completa' and data > (select max(data) from execucao) - $${p.length + 1}::int),
-    carro as (select a.id, a.primeira_vez, a.ultima_vez from anuncio a where ${onde} and ${unico()})
+    carro as (select a.id, a.primeira_vez, a.ultima_vez from anuncio a where ${onde} and ${UNICO})
     select d.data::text, round(percentile_cont(0.5) within group (order by h.preco))::int mediana, count(*)::int anuncios
     from dia d join carro c on d.data between c.primeira_vez and c.ultima_vez
       cross join lateral (select preco from historico_preco h where h.anuncio_id = c.id and h.data <= d.data order by h.data desc limit 1) h
@@ -63,17 +71,17 @@ export async function medianaPorDia(db: Db, f: FiltroMercado, dias: number): Pro
 }
 
 export async function medianaPorAno(db: Db, f: FiltroMercado): Promise<PontoAno[]> {
-  const { onde, p } = filtrar(f, ['ano']);
+  const { onde, p } = filtrar(f, ['ano', 'anoMin', 'anoMax']);
   return (await db.query(`select a.ano, ${MEDIANA} mediana, count(*)::int anuncios
-    from anuncio a where a.estado = 'ativo' and a.ano is not null and ${onde} and ${unico('ativo')} group by a.ano order by a.ano`, p)).rows;
+    from anuncio a where a.estado = 'ativo' and a.ano is not null and ${onde} and ${UNICO_NO_ESTADO} group by a.ano order by a.ano`, p)).rows;
 }
 
 export async function medianaPorKm(db: Db, f: FiltroMercado, faixas: number[]): Promise<PontoKm[]> {
-  const { onde, p } = filtrar(f, ['kmMin', 'kmMax']);
+  const { onde, p } = filtrar(f, ['km', 'kmMin', 'kmMax']);
   const n = `$${p.length + 1}::int[]`;
   return (await db.query(`select (${n})[i] de, (${n})[i + 1] ate, mediana, anuncios from (
       select width_bucket(a.km, ${n}) i, ${MEDIANA} mediana, count(*)::int anuncios
-      from anuncio a where a.estado = 'ativo' and a.km is not null and ${onde} and ${unico('ativo')} group by 1) x order by i`, [...p, faixas])).rows;
+      from anuncio a where a.estado = 'ativo' and a.km is not null and ${onde} and ${UNICO_NO_ESTADO} group by 1) x order by i`, [...p, faixas])).rows;
 }
 
 const COLUNAS = `a.id::text, a.modelo, a.variante, a.versao, a.ano, a.km, a.combustivel, a.caixa, a.preco_atual preco, a.preco_inicial,
@@ -83,7 +91,7 @@ const COLUNAS = `a.id::text, a.modelo, a.variante, a.versao, a.ano, a.km, a.comb
 export async function veiculosEntreAnos(db: Db, f: FiltroMercado, anoMin: number, anoMax: number): Promise<VeiculoBruto[]> {
   const { onde, p } = filtrar(f);
   return (await db.query(`select ${COLUNAS} from anuncio a join fonte f on f.id = a.fonte_id
-    where a.estado = 'ativo' and a.km is not null and ${onde} and a.ano between $${p.length + 1} and $${p.length + 2} and ${unico('ativo')}`, [...p, anoMin, anoMax])).rows;
+    where a.estado = 'ativo' and a.km is not null and ${onde} and a.ano between $${p.length + 1} and $${p.length + 2} and ${UNICO_NO_ESTADO}`, [...p, anoMin, anoMax])).rows;
 }
 
 type Contagens = { no_distrito: number; sem_distrito: number };
@@ -94,6 +102,20 @@ export async function veiculosAtivos(db: Db, f: FiltroMercado, limite: number, s
   const n = p.length;
   return (await db.query(`select ${COLUNAS}, (count(*) filter (where z.km = 0) over ())::int no_distrito, (count(*) filter (where a.distrito is null) over ())::int sem_distrito
     from anuncio a join fonte f on f.id = a.fonte_id left join unnest($${n + 3}::text[], $${n + 4}::int[]) z(distrito, km) on z.distrito = a.distrito
-    where a.estado = 'ativo' and ${onde} and ${unico('ativo')}
+    where a.estado = 'ativo' and ${onde} and ${UNICO_NO_ESTADO}
     order by z.km nulls last, a.preco_atual, a.id limit $${n + 1} offset $${n + 2}`, [...p, limite, salto, distancias.map(d => d.distrito), distancias.map(d => d.km)])).rows;
+}
+
+/** O preço do meio de cada modelo em cada ano, só com anúncios suficientes. */
+export async function precosDosModelos(db: Db): Promise<ModeloProximo[]> {
+  return (await db.query(`select a.marca, a.modelo, a.ano, ${MEDIANA} mediana, round(percentile_cont(0.5) within group (order by a.km))::int km, count(*)::int anuncios
+    from anuncio a where a.estado = 'ativo' and a.ano is not null and a.marca is not null and a.modelo is not null and a.modelo <> 'versao nao indicada' and ${UNICO_NO_ESTADO}
+    group by a.marca, a.modelo, a.ano having count(*) >= $1`, [PROXIMOS.minimo])).rows;
+}
+
+/** O que se sabe de cada carro à venda, para descrever o modelo. */
+export async function carrosDoModelo(db: Db, f: FiltroMercado): Promise<CarroDoPerfil[]> {
+  const { onde, p } = filtrar(f);
+  return (await db.query(`select a.ano, a.km, a.preco_atual preco, a.combustivel, a.caixa, a.distrito from anuncio a
+    where a.estado = 'ativo' and ${onde} and ${UNICO_NO_ESTADO} order by a.ultima_vez desc, a.id desc limit $${p.length + 1}`, [...p, ANUNCIOS_DO_PERFIL])).rows;
 }

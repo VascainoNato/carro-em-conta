@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { avaliarCompra, avaliarVenda, simular } from '../src/services/simulacao.service.ts';
+import { avaliarVenda } from '../src/hooks/venda.hook.ts';
+import { avaliarCompra, simular } from '../src/services/simulacao.service.ts';
 import type { EntradaSimulacao } from '../src/types/simulacao.types.ts';
 
 const e = (x: Partial<EntradaSimulacao>): EntradaSimulacao =>

@@ -2,14 +2,17 @@ import { Router } from 'express';
 import { responder } from '../middlewares/resposta.ts';
 import { contaDe, exigirPermissao, exigirSessao, semCache } from '../middlewares/sessao.ts';
 import { validar } from '../middlewares/validar.ts';
-import { ativasSchema, linkIdSchema, partilhaSchema } from '../schemas/partilha.schema.ts';
+import { ativasSchema, linkIdSchema, linksSchema, partilhaSchema } from '../schemas/partilha.schema.ts';
 import { linksAtivos, listarLinks, registarLink, revogarLink } from '../services/partilha.service.ts';
 import type { Db } from '../types/db.types.ts';
 
 /** Os links que cada um criou. */
 export const partilhaRoutes = (db: Db) => Router()
   .use(semCache, exigirSessao(db), exigirPermissao('consultas:proprias'))
-  .get('/', async (_req, res) => responder(res, await listarLinks(db, contaDe(res).id)))
+  .get('/', async (req, res) => {
+    const { links, meta } = await listarLinks(db, contaDe(res).id, validar(linksSchema, req, 'query'));
+    responder(res, links, meta);
+  })
   .post('/', async (req, res) => responder(res, await registarLink(db, contaDe(res), validar(partilhaSchema, req, 'body'))))
   .delete('/:id', async (req, res) => responder(res, await revogarLink(db, contaDe(res).id, validar(linkIdSchema, req, 'params').id)));
 

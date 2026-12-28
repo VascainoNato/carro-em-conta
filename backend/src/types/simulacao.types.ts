@@ -44,5 +44,7 @@ export interface Simulacao {
   lucro: { valor: number; doCusto: number; daVenda: number } | null;
   /** Estimativa de venda a um stand, só para o particular que vende. */
   vendaAStand: { de: number; ate: number } | null;
+  /** Só para o lojista: o lucro se vender ao preço de mercado, e um pouco abaixo. "custo" é o preço pedido ou pago ou, sem ele, o máximo a pagar. */
+  cenarios: { custo: number; comMaximo: boolean; vendas: { abaixo: number; venda: number; lucro: number }[]; /** O preço de venda em que o lucro é zero. */ semLucro: number } | null;
   avisos: string[];
 }

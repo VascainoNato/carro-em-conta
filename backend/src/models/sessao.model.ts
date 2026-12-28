@@ -45,4 +45,5 @@ export async function apagarExpirados(db: Db) {
   await db.query(`delete from convite where expira_em < now() - interval '30 days'`);
   await db.query('delete from partilha where expira_em <= now()');
   await db.query('delete from sessao where expira_em <= now()');
+  await db.query(`delete from envio where feito_em < now() - interval '1 day'`);
 }

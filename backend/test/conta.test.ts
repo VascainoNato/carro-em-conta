@@ -15,6 +15,7 @@ import { tratarErros } from '../src/middlewares/erros.ts';
 import { exigirPermissao, exigirSessao } from '../src/middlewares/sessao.ts';
 import { limparExpirados } from '../src/services/sessao.service.ts';
 import { bd } from './apoio/bd.ts';
+import { SEM_FILA } from './apoio/contas.ts';
 
 const servidores: Server[] = [];
 after(() => { for (const s of servidores) s.close(); });
@@ -34,7 +35,7 @@ async function montar({ falha, ...opcoes }: { proxyIndicaIp?: boolean; cookieSeg
   const db = await bd();
   await carregarConcelhos(db);
   const emails: { para: string; responderPara?: string; assunto: string; texto: string; html: string }[] = [];
-  const base = await escutar(criarApp(db, 'real', { correio: { enviar: async m => { if (falha?.(m.para)) throw Object.assign(new Error(`recusado: ${m.para}`), { code: 'EENVELOPE' }); emails.push(m); } }, moradas: { procurar: async () => null }, relatorios, segredo: 's'.repeat(32), siteUrl: 'http://localhost:3100', avisos: criarCentral().avisos, ficheiros: criarFicheiros(tmpdir()), recuperacaoPara: EQUIPA, cookieSeguro: false, proxyIndicaIp: false, ...opcoes }));
+  const base = await escutar(criarApp(db, 'real', { correio: { enviar: async m => { if (falha?.(m.para)) throw Object.assign(new Error(`recusado: ${m.para}`), { code: 'EENVELOPE' }); emails.push(m); } }, moradas: { procurar: async () => null }, relatorios, fila: SEM_FILA, segredo: 's'.repeat(32), siteUrl: 'http://localhost:3100', avisos: criarCentral().avisos, ficheiros: criarFicheiros(tmpdir()), recuperacaoPara: EQUIPA, cookieSeguro: false, proxyIndicaIp: false, ...opcoes }));
   const pedir = async (metodo: string, caminho: string, corpo?: unknown, cookie = '', extra: Record<string, string> = {}) => {
     const r = await fetch(`${base}/api${caminho}`, { method: metodo, headers: { ...(corpo !== undefined && { 'content-type': 'application/json' }), cookie, ...extra }, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
     return { estado: r.status, json: await r.json() as any, cookie: r.headers.get('set-cookie') ?? '', cache: r.headers.get('cache-control') };

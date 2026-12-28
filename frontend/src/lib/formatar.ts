@@ -1,4 +1,4 @@
-import type { Filtro } from "@/types/mercado.types";
+import type { Filtro, Limites } from "@/types/mercado.types";
 import { separarMilhares } from "./mascara";
 
 const data = new Intl.DateTimeFormat("pt-PT", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
@@ -69,14 +69,40 @@ export function nomeFonte(id: string) {
 }
 
 const NOMES: Record<string, string> = { hibrido: "Híbrido", eletrico: "Elétrico", gpl: "GPL", automatica: "Automática", serie: "Série", gti: "GTI", rs: "RS", amg: "AMG", gr: "GR", opc: "OPC", sd: "SD", se: "SE", versao: "(versão", nao: "não", indicada: "indicada)" };
-export const capitalizar = (t: string) => t.split(" ").map((p) => NOMES[p] ?? (/^(rs|sq)\d$/.test(p) ? p.toUpperCase() : p.charAt(0).toUpperCase() + p.slice(1))).join(" ");
-export const nomeModelo = (f: Filtro) => `${f.marca} ${capitalizar(f.modelo)}`;
+/** Modelos que se escrevem com letras maiúsculas: GLC, HR-V, CX-5, XC40, ID.3… */
+const SIGLAS = /^((rs|sq)\d|(cla|cls|gl[abceks]|eq[abcesv]|[chz]r-v|cr-[xz]|c-hr|lbx|nsx|mcv|mg[abf]?|mgtf|[ehz]s|zt(-t)?|ct|gs|is|l[cs]|nx|r[cxz]|sc|ux)|(cx|mx)-?\d+|(xc|ex|ec|ev)\d+|id\.\d)$/;
+export const capitalizar = (t: string) => t.split(" ").map((p) => NOMES[p] ?? (SIGLAS.test(p) ? p.toUpperCase() : p.charAt(0).toUpperCase() + p.slice(1))).join(" ");
+/** Só o modelo: "Série 3", ou "Todos os modelos". */
+export const soModelo = (f: Pick<Filtro, "modelo">) => (f.modelo === null ? "Todos os modelos" : capitalizar(f.modelo));
+export const nomeModelo = (f: Pick<Filtro, "marca" | "modelo">) => (f.modelo === null ? `${f.marca} (todos os modelos)` : `${f.marca} ${capitalizar(f.modelo)}`);
+
+type Ano = Pick<Limites, "anoMin" | "anoMax"> & { ano?: number | null };
+type Km = Pick<Limites, "kmMin" | "kmMax"> & { km?: number | null };
+const conhecido = (n?: number | null) => typeof n === "number";
+/** "de 2018", "de 2018 a 2021", "desde 2018" ou "até 2021". Vazio sem ano nenhum. */
+export function textoAno({ ano, anoMin, anoMax }: Ano): string {
+  if (ano) return `de ${ano}`;
+  if (anoMin && anoMax) return anoMin === anoMax ? `de ${anoMin}` : `de ${anoMin} a ${anoMax}`;
+  return anoMin ? `desde ${anoMin}` : anoMax ? `até ${anoMax}` : "";
+}
+/** "80.000 km", "entre 50.000 e 100.000 km", "desde 50.000 km" ou "até 100.000 km". */
+export function textoKm({ km, kmMin, kmMax }: Km): string {
+  if (conhecido(km)) return formatarKm(km!);
+  if (conhecido(kmMin) && conhecido(kmMax)) return `entre ${formatarNumero(kmMin!)} e ${formatarKm(kmMax!)}`;
+  return conhecido(kmMin) ? `desde ${formatarKm(kmMin!)}` : conhecido(kmMax) ? `até ${formatarKm(kmMax!)}` : "";
+}
+/** "9.000 € a 11.000 €", "desde 9.000 €" ou "até 11.000 €". */
+export function textoPrecos(min?: number | null, max?: number | null): string {
+  if (min && max) return `${formatarValor(min)} a ${formatarValor(max)}`;
+  return min ? `desde ${formatarValor(min)}` : max ? `até ${formatarValor(max)}` : "";
+}
+export const comAno = (nome: string, a: Ano) => [nome, textoAno(a)].filter(Boolean).join(" ");
 /** Nome do modelo para escolher: os que têm várias versões vêm juntos num grupo. */
 export const nomeGrupo = (m: { grupo: string | null; modelo: string }) => m.grupo ?? capitalizar(m.modelo);
 
 export function detalheFiltro(f: Filtro): string {
   return [
-    f.ano, f.versao, f.combustivel && capitalizar(f.combustivel), f.caixa && capitalizar(f.caixa),
-    f.kmMin && `desde ${formatarKm(f.kmMin)}`, f.kmMax && `até ${formatarKm(f.kmMax)}`,
+    textoAno(f).replace(/^de /, ""), f.versao, f.combustivel && capitalizar(f.combustivel), f.caixa && capitalizar(f.caixa),
+    conhecido(f.km) ? `cerca de ${formatarKm(f.km!)}` : textoKm(f),
   ].filter(Boolean).join(" · ") || "Todos os anos";
 }

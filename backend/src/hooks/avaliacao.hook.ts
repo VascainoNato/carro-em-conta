@@ -1,33 +1,45 @@
 import { FAIXAS_KM, KM_POR_ANO, MINIMO_POR_BARRA, PARECIDOS_MINIMO, PARECIDOS_SUFICIENTES, PASSOS_PARECIDOS } from '../config/regras.ts';
 import { descreverMini } from '../config/mini.ts';
 import { juntarVersao, nomeFamilia, nomeVersao, ordemVersao, versoesProximas } from '../config/versoes.ts';
-import type { Criterio, MarcaCatalogo, ModeloCatalogo, Precos } from '../types/avaliacao.types.ts';
+import type { Criterio, EntradaAvaliacao, MarcaCatalogo, ModeloCatalogo, Precos } from '../types/avaliacao.types.ts';
 import type { PontoKm } from '../types/mercado.types.ts';
 
-interface Carro { ano: number | null; km: number | null; preco: number }
-type Alvo = { ano: number; km: number };
+/** Um lado a null está em aberto. */
+export const dentroDe = (v: number, min: number | null | undefined, max: number | null | undefined) => v >= (min ?? -Infinity) && v <= (max ?? Infinity);
+
+interface Carro { modelo?: string; ano: number | null; km: number | null; preco: number }
+/** O ano e os km exatos ou, sem eles, os limites do intervalo. */
+type Alvo = Pick<EntradaAvaliacao, 'ano' | 'km' | 'anoMin' | 'anoMax' | 'kmMin' | 'kmMax'>;
 
 /** O mesmo carro em vários sites, com preços diferentes: fica o mais barato. Um km redondo pode ser coincidência. */
 export function semRepetidos<T extends Carro>(carros: T[]): T[] {
   const vistos = new Set<string>();
   return [...carros].sort((a, b) => a.preco - b.preco).filter(c => {
     if (!c.km || c.km % 1000 === 0) return true;
-    const chave = `${c.ano}|${c.km}`;
+    const chave = `${c.modelo ?? ''}|${c.ano}|${c.km}`;
     return !vistos.has(chave) && Boolean(vistos.add(chave));
   });
 }
 
-export const distancia = (c: Carro, alvo: Alvo) => Math.abs((c.ano ?? 0) - alvo.ano) * KM_POR_ANO + Math.abs((c.km ?? 0) - alvo.km);
+/** Dentro de um intervalo, todos os anos e todos os km servem por igual. */
+export const distancia = (c: Carro, alvo: Alvo) => (alvo.ano === null ? 0 : Math.abs((c.ano ?? 0) - alvo.ano) * KM_POR_ANO) + (alvo.km === null ? 0 : Math.abs((c.km ?? 0) - alvo.km));
 
-/** Usa o critério mais apertado que dê exemplos suficientes. Devolve do mais parecido para o menos. */
+export function criterioDe(alvo: Alvo, p: (typeof PASSOS_PARECIDOS)[number]): Criterio {
+  const margem = Math.max(p.km, (alvo.km ?? 0) * p.percentagem);
+  return {
+    ...(alvo.ano === null ? { anoMin: alvo.anoMin ?? null, anoMax: alvo.anoMax ?? null } : { anoMin: alvo.ano - p.anos, anoMax: alvo.ano + p.anos }),
+    ...(alvo.km === null ? { kmMin: alvo.kmMin ?? null, kmMax: alvo.kmMax ?? null } : { kmMin: Math.max(0, Math.round(alvo.km - margem)), kmMax: Math.round(alvo.km + margem) }),
+  };
+}
+
+/** Usa o critério mais apertado que dê exemplos suficientes. Só alarga o que é exato: um intervalo é a pessoa que o escolhe. Devolve do mais parecido para o menos e, em caso de empate, pela ordem em que vieram. */
 export function escolherParecidos<T extends Carro>(carros: T[], alvo: Alvo): { criterio: Criterio; parecidos: T[]; passo: number } {
   let escolha!: { criterio: Criterio; parecidos: T[]; passo: number };
   for (const [passo, p] of PASSOS_PARECIDOS.entries()) {
-    const margem = Math.max(p.km, alvo.km * p.percentagem);
-    const criterio = { anoMin: alvo.ano - p.anos, anoMax: alvo.ano + p.anos, kmMin: Math.max(0, Math.round(alvo.km - margem)), kmMax: Math.round(alvo.km + margem) };
-    const parecidos = carros.filter(c => c.ano !== null && c.km !== null && c.ano >= criterio.anoMin && c.ano <= criterio.anoMax && c.km >= criterio.kmMin && c.km <= criterio.kmMax);
+    const criterio = criterioDe(alvo, p);
+    const parecidos = carros.filter(c => c.ano !== null && c.km !== null && dentroDe(c.ano, criterio.anoMin, criterio.anoMax) && dentroDe(c.km, criterio.kmMin, criterio.kmMax));
     escolha = { criterio, parecidos, passo };
-    if (parecidos.length >= PARECIDOS_SUFICIENTES) break;
+    if (parecidos.length >= PARECIDOS_SUFICIENTES || (alvo.ano === null && alvo.km === null)) break;
   }
   return { ...escolha, parecidos: escolha.parecidos.sort((a, b) => distancia(a, alvo) - distancia(b, alvo)) };
 }
@@ -72,7 +84,7 @@ export function precosPorKm(carros: Carro[]): PontoKm[] {
   });
 }
 
-const TODAS = 'Não sei a versão (todas)';
+const TODAS = 'Todas as versões';
 
 /** A linha do modelo todo e, por baixo, as versões com carros suficientes para dar um preço. */
 function juntarVersoes(modelo: string, linhas: LinhaCatalogo[]): (ModeloCatalogo & { ordem: number })[] {

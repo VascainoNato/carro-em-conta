@@ -1,10 +1,10 @@
 "use client";
 
 import { Eye, Mail, Share2 } from "lucide-react";
-import { BOTAO_PDF, BotaoPdf } from "@/components/BotaoPdf";
-import { EnviarParaChat } from "@/components/EnviarParaChat";
-import { JanelaPartilha } from "@/components/JanelaPartilha";
-import { JanelaPdf } from "@/components/JanelaPdf";
+import { BOTAO_PDF, BotaoPdf } from "@/components/partilha/BotaoPdf";
+import { EnviarParaChat } from "@/components/partilha/EnviarParaChat";
+import { JanelaPartilha } from "@/components/partilha/JanelaPartilha";
+import { JanelaPdf } from "@/components/partilha/JanelaPdf";
 import { Button } from "@/components/ui/button";
 import { useConta } from "@/hooks/useConta";
 import { DESTINOS, MODOS, usePartilha, usePdf } from "@/hooks/usePartilha";

@@ -20,6 +20,13 @@ export async function marcarFaltas(db: Db, execucaoId: number, fonteId: number, 
   return r.rows.filter(x => x.estado === 'encerrado').length;
 }
 
+/** Escolhe, entre os anúncios do mesmo carro, o que conta. Correr sempre que mudem anúncios: as contas do mercado confiam nesta marca. Sem chave, um anúncio não tem iguais. */
+export async function marcarRepetidos(db: Db) {
+  await db.query(`update anuncio a set principal = x.p, principal_estado = x.pe
+    from (select id, chave is null or row_number() over (partition by chave order by fonte_id, id) = 1 p, chave is null or row_number() over (partition by chave, estado order by fonte_id, id) = 1 pe from anuncio) x
+    where x.id = a.id and (a.principal, a.principal_estado) is distinct from (x.p, x.pe)`);
+}
+
 /** Volta a ler o modelo e a versão dos anúncios já gravados, com as regras de hoje. Devolve quantos mudaram. */
 export async function reclassificar(db: Db, classificar: (marca: string, modelo: string, titulo: string, combustivel: string | null) => { modelo: string | null; variante: string | null }): Promise<number> {
   const { rows } = await db.query('select id::text, marca, modelo, variante, titulo, combustivel from anuncio where marca is not null and modelo is not null');

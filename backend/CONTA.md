@@ -30,7 +30,9 @@ As respostas têm o formato habitual: `{ sucesso, dados }` ou `{ sucesso, erro }
 | `GET /api/conta` | | `Conta` |
 | `PATCH /api/conta` | `{ nome?, morada? }`, com a morada sempre completa | `Conta` |
 | `PUT /api/conta/tipo` | `{ tipo: "particular", fecharLoja?: true }` ou `{ tipo: "lojista", nomeStand, nif }` | `Conta` |
-| `GET /api/conta/consultas?estado=` | | `ativas` (por omissão): `Consulta[]`, da mais recente para a mais antiga. `canceladas`: `ConsultaCancelada[]`, sem preços |
+| `GET /api/conta/consultas?estado=&tipo=&ver=` | | Uma página. `ativas` (por omissão): `Consulta[]`, da mais recente para a mais antiga. `canceladas`: `ConsultaCancelada[]`, sem preços. `tipo` (`comprar`, `vender`, `comparar`, `calculadora`) e `ver` (`boas`, `medias`, `mas`, `sem-avaliacao`) só filtram as ativas. São as luzes do semáforo do site: `preco-normal` conta em `medias` |
+| `GET /api/conta/consultas/resumo` | | `ResumoConsultas`: quantas há de cada tipo e resposta, quantas canceladas e os últimos carros. Com filtros avançados, conta só as que os cumprem |
+| `GET /api/conta/consultas/pesquisa?q=` | | Até 20 consultas ativas com todas as palavras, por carro, nome, número, km ou preço. `meta.total` diz quantas há. Sem `q`, as 5 últimas |
 | `GET /api/conta/consultas/numero/:numero` | | A consulta com este número, com ou sem traços. As mesmas regras de acesso |
 | `GET /api/conta/consultas/:id` | | `Consulta & { visto }`: o resultado inteiro, como se viu nesse dia. `NAO_ENCONTRADO` se não existir ou não a puder ver. Abre para o dono, para o lojista da loja e para quem a recebeu no chat |
 | `POST /api/conta/consultas` | `PedidoConsulta`, conforme o `tipo` (ver abaixo) | `Consulta`. Envia também o PDF para o email da conta |
@@ -41,8 +43,18 @@ As respostas têm o formato habitual: `{ sucesso, dados }` ou `{ sucesso, erro }
 | `GET /api/conta/consultas/:id/acessos` | | `AcessosConsulta`: responsável, conversas e links |
 | `DELETE /api/conta/consultas/:id/acessos/:conversa` | | `null`. Apaga dessa conversa a mensagem e o PDF |
 | `DELETE /api/conta?fecharLoja=sim` | | `null`. Apaga a conta e não tem volta: pedir confirmação. `fecharLoja` só é preciso numa loja com vendedores |
-| `GET /api/conta/partilhas` | | Os links criados com sessão, que ainda abrem |
+| `GET /api/conta/partilhas` | | Uma página dos links criados com sessão, que ainda abrem |
 | `DELETE /api/conta/partilhas/:id` | | `null`. O link deixa de abrir |
+
+**Filtros avançados.** `/conta/consultas` e `/conta/consultas/resumo` aceitam, todos opcionais e a somar uns aos outros:
+
+- `nome` (o nome dado ou o número) e `veiculo` (marca e modelo). Cada palavra tem de ser o início de uma palavra, sem contar acentos nem maiúsculas.
+- `resultado`: o código do veredicto (`compensa`, `caro`…) ou `sem-avaliacao`.
+- Intervalos, com `Min` e `Max` incluídos: `data` (dia em Portugal, `2026-12-27`), `ano`, `km`, `preco` (o que a pessoa indicou) e `valor` (o que a lista mostra). `Min` maior do que `Max` é `PEDIDO_INVALIDO`.
+- Uma consulta feita com um intervalo aparece se ele se cruzar com o que se procura. Um lado em aberto não tem limite.
+- Numa comparação, `ano` serve se um dos carros servir. Os quilómetros e o preço não se guardam para procurar, por isso esses dois filtros deixam-na de fora.
+
+**Páginas.** Todas as listas aceitam `pagina` (a partir de 1) e `porPagina` (10, 20 ou 50; outro valor é `PEDIDO_INVALIDO`) e trazem `meta: { total, pagina, paginas }`. O mesmo vale em `/api/loja/consultas` e `/api/mercado/veiculos`. Uma página depois da última vem vazia, com o `total` certo.
 
 ```ts
 interface PedidoCodigo { entradaId: string; expiraEmSegundos: number; reenviarEmSegundos: number }
@@ -89,11 +101,13 @@ type Consulta = { id: string; numero: string; nome: string | null; feitaEm: stri
   | { tipo: "comparacao"; modelos: Filtro[]; resultados: { anuncios: number; mediana: number | null }[] }); // resultados[i] é de modelos[i]
 ```
 
+**Intervalos.** `entrada` pode ter `modelo`, `ano` e `km` a `null`, com `anoMin`, `anoMax`, `kmMin`, `kmMax`, `precoMin` e `precoMax`. Só vêm os que a pessoa indicou, e as consultas antigas não os têm. Em `modelos`, o mesmo, sem os do preço. Quem recebe a consulta sem contas nunca vê `precoMin`, `precoMax` nem `visto.avaliacao.intervalo`.
+
 **Lucro em percentagem.** Só no lojista. Com `objetivoEm: "percentagem"`, `objetivo` vai de 0 a 100 e é uma parte do custo total: o que se paga pelo carro mais as despesas. Com `"percentagem-venda"`, vai de 0 a 80 e é uma parte do preço de venda, já com a negociação. O site começa na do custo ao comprar e na da venda ao vender. Sem `objetivoEm`, o valor é em euros, como nas consultas antigas. A resposta traz `lucro: { valor, doCusto, daVenda }`, com o lucro em euros e em percentagem do custo e do preço de venda.
 
 **O que se viu.** Ao guardar, fica também o resultado inteiro desse dia, em `visto`. Não vem na lista, só em `GET /api/conta/consultas/:id`:
 
-- `avaliacao`: `{ avaliacao, simulacao }`, as respostas de `/avaliacoes` e de `/simulacoes` (`null` sem contas).
+- `avaliacao`: `{ avaliacao, simulacao }`, as respostas de `/avaliacoes` e de `/simulacoes` (`null` sem contas). Desde o relatório mais completo, `avaliacao.detalhe` traz a régua, a linha do preço ao longo dos km (`linha`, com o preço mediano de cada grupo de carros), os pesos do ano e dos km, os grupos e a base da comparação. As consultas antigas não o têm e mostram só o que ficou guardado.
 - `calculadora`: o mesmo, mais `mercado: { resumo, meta, evolucao, veiculos }`, com a primeira página de carros.
 - `comparacao`: `{ modelos }`, a resposta de `/comparacoes`.
 - `null` nas consultas guardadas antes de isto existir.
@@ -101,16 +115,19 @@ type Consulta = { id: string; numero: string; nome: string | null; feitaEm: stri
 1 resultado = 1 consulta. Repetir no mesmo dia atualiza a linha (o `id` mantém-se) e passa-a para cima. Noutro dia cria outra, para não se perder o que se viu antes. São a mesma consulta:
 
 - `avaliacao`: o mesmo pedido, com tudo igual.
-- `calculadora`: o mesmo carro (marca, modelo, ano, km, combustível, caixa). Mudar valores, ou passar de comprar a vender, atualiza as contas. O site pode enviar quando a pessoa para de escrever, sem encher a lista.
+- `calculadora`: o mesmo carro (marca, modelo, ano, km, combustível, caixa e os intervalos). Mudar valores, ou passar de comprar a vender, atualiza as contas. O site pode enviar quando a pessoa para de escrever, sem encher a lista.
 - `comparacao`: os mesmos modelos, por qualquer ordem.
 
 Na `calculadora`, a resposta traz `entrada.preco` a null e `entrada.reparacao` a 0, porque os valores do negócio estão em `contas`, e `entrada.operacao` igual a `contas.operacao`. Na `comparacao` não há `entrada`: o painel tem de olhar para `tipo` antes de a ler, e isso deve ficar feito antes de se começar a enviar este tipo.
 
 **PDF por email.** Cada `POST` envia o PDF do resultado para o email da conta, sem o site pedir nada. O endereço vem sempre da sessão. Abrir uma consulta já feita não envia.
 
-- O PDF é desenhado pelo site: a API pede-o em `SITE_URL/pdf`, com o `id` da consulta e a sessão da pessoa. O site tem de estar ligado.
+- O pedido fica numa fila no PostgreSQL (`pg-boss`, esquema `pgboss`), gravado na mesma transação que a consulta: ou ficam os dois, ou nenhum. Não precisa de Redis.
+- Quem trata da fila é `npm run fila`, que tem de estar sempre ligado num servidor. Se parar, os pedidos esperam e seguem quando voltar. Neste computador, a API também trata dela.
+- O PDF é desenhado pelo site: pede-se em `SITE_URL/pdf`, com o `id` da consulta e um bilhete assinado, que só abre essa consulta e dura 5 minutos. A sessão da pessoa nunca vai para a fila. O site tem de estar ligado.
 - Na `calculadora` segue um só email, 30 segundos depois da última mudança.
-- Se falhar, tenta mais três vezes em cerca de 12 minutos. Até 60 por hora e por conta. Os que estão à espera perdem-se se a API reiniciar, ou se a pessoa sair da conta antes.
+- Se falhar, tenta mais cinco vezes, com esperas que duplicam a partir de 30 segundos (cerca de 15 minutos ao todo). Até 60 por hora e por conta, contados no banco.
+- Os códigos de entrada, a recuperação e os convites não passam pela fila, de propósito: a pessoa está à espera, e o código teria de ficar escrito no banco.
 
 `Lagoa` existe duas vezes (Faro e Ilha de São Miguel): mostrar sempre o distrito ao lado do concelho.
 

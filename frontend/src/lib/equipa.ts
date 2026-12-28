@@ -1,5 +1,6 @@
 import type { Colaborador, Convite } from "@/types/loja.types";
 import { formatarData, formatarNumero, formatarQuando, iniciaisDe } from "./formatar";
+import { cortarPagina } from "./paginas";
 import { simples } from "./texto";
 
 export type EstadoPessoa = "ativo" | "convidado" | "suspenso";
@@ -13,7 +14,6 @@ export interface LinhaEquipa {
   consultas: string; desde: string;
   /** Para ordenar. */ numero: number; data: string;
 }
-export const POR_PAGINA = 10;
 const FUNCOES = { particular: "Particular", lojista: "Responsável", vendedor: "Vendedor" };
 
 export const linhaDaPessoa = (c: Colaborador): LinhaEquipa => ({
@@ -34,15 +34,14 @@ const COMPARAR: Record<ColunaEquipa, (a: LinhaEquipa, b: LinhaEquipa) => number>
   desde: (a, b) => a.data.localeCompare(b.data),
 };
 
-interface Vista { procura: string; filtro: FiltroEquipa; /** Sem escolha: o responsável, a equipa por nome e, no fim, os convites. */ ordem: OrdemEquipa | null; pagina: number }
+interface Vista { procura: string; filtro: FiltroEquipa; /** Sem escolha: o responsável, a equipa por nome e, no fim, os convites. */ ordem: OrdemEquipa | null; pagina: number; porPagina: number }
 /** O que aparece na lista com a procura, o filtro, a ordem e a página escolhidos. */
-export function montarEquipa(todas: LinhaEquipa[], { procura, filtro, ordem, pagina }: Vista) {
+export function montarEquipa(todas: LinhaEquipa[], { procura, filtro, ordem, pagina, porPagina }: Vista) {
   const texto = simples(procura.trim());
   const achadas = todas.filter((l) => simples(`${l.nome} ${l.email ?? ""}`).includes(texto));
   const contagens: Record<FiltroEquipa, number> = { todos: achadas.length, ativo: 0, convidado: 0, suspenso: 0 };
   for (const l of achadas) contagens[l.estado]++;
   const lista = achadas.filter((l) => filtro === "todos" || l.estado === filtro)
     .sort((a, b) => (ordem ? COMPARAR[ordem.por](a, b) * (ordem.desce ? -1 : 1) : grupo(a) - grupo(b)) || COMPARAR.nome(a, b));
-  const paginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA)), atual = Math.min(pagina, paginas);
-  return { linhas: lista.slice((atual - 1) * POR_PAGINA, atual * POR_PAGINA), total: lista.length, contagens, pagina: atual, paginas };
+  return { ...cortarPagina(lista, pagina, porPagina), contagens };
 }

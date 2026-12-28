@@ -74,7 +74,7 @@ test('com a versão escolhida só contam os carros dela; sem ela, contam todos',
   assert.deepEqual([v.parecidos, v.precos?.mercado, v.veiculos[0]!.versao, v.avisos.some(a => /Juntámos/.test(a))], [9, 30040, '320d 2.0', false]);
   assert.equal((await ver('serie 3')).parecidos, 20, 'os M3 ficam de fora'); assert.equal((await ver('m3')).precos?.mercado, 90040);
   assert.deepEqual((await catalogo(db))[0]!.modelos.map(m => [m.modelo, m.anuncios, m.grupo, m.versao, m.parte]), [
-    ['m3', 9, null, null, false], ['serie 3', 20, 'Série 3', 'Não sei a versão (todas)', false], ['serie 3 318d', 9, 'Série 3', '318d', true], ['serie 3 320d', 9, 'Série 3', '320d', true]]);
+    ['m3', 9, null, null, false], ['serie 3', 20, 'Série 3', 'Todas as versões', false], ['serie 3 318d', 9, 'Série 3', '318d', true], ['serie 3 320d', 9, 'Série 3', '320d', true]]);
 });
 test('com poucos carros junta as versões mais próximas e diz quais', async () => {
   const { ver } = await comBmw([['BMW 3 SERIES 320D 2.0 190', 4, 30000], ['BMW 3 SERIES 318D 2.0 150', 3, 25000], ['BMW 3 SERIES 325D 2.0 224', 3, 35000], ['BMW 3 SERIES 330D 3.0 265', 9, 60000], ['BMW 3 SERIES 320I 2.0 184', 9, 1000]]);
@@ -84,5 +84,5 @@ test('com poucos carros junta as versões mais próximas e diz quais', async () 
 test('sem versões próximas não inventa: diz para escolher todas', async () => {
   const { ver } = await comBmw([['BMW 3 SERIES 340I 3.0 326', 2, 50000], ['BMW 3 SERIES 318D 2.0 150', 9, 20000]]);
   const v = await ver('serie 3 340i');
-  assert.equal(v.precos, null); assert.ok(v.avisos.some(a => /Não sei a versão/.test(a)));
+  assert.equal(v.precos, null); assert.ok(v.avisos.some(a => /Todas as versões/.test(a)));
 });

@@ -3,12 +3,12 @@
 import { MailCheck } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { CenaRegisto } from "@/components/CenaRegisto";
-import { ContaAberta } from "@/components/ContaAberta";
-import { EcraConta } from "@/components/EcraConta";
-import { Etapas } from "@/components/Etapas";
-import { FormularioCodigo } from "@/components/FormularioCodigo";
-import { FormularioRegisto } from "@/components/FormularioRegisto";
+import { CenaRegisto } from "@/components/cenas/CenaRegisto";
+import { ContaAberta } from "@/components/ecras/ContaAberta";
+import { EcraConta } from "@/components/ecras/EcraConta";
+import { Etapas } from "@/components/formularios/Etapas";
+import { FormularioCodigo } from "@/components/formularios/FormularioCodigo";
+import { FormularioRegisto } from "@/components/formularios/FormularioRegisto";
 import { useRegisto } from "@/hooks/useRegisto";
 import { caminhoRegisto, montarEtapasRegisto } from "@/lib/registo";
 import type { Perfil } from "@/types/simulacao.types";

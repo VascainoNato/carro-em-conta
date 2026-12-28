@@ -1,6 +1,7 @@
 import { CONVITE_DIAS, CONVITE_ESPERA, CONVITES_POR_DIA, PESSOAS_POR_LOJA, TERMOS_VERSAO } from '../config/conta.ts';
 import { hashToken, novoToken } from '../hooks/conta.hook.ts';
 import { emailConvite } from '../hooks/email.hook.ts';
+import { metaDaPagina } from '../hooks/pagina.hook.ts';
 import { demasiadosPedidos, ErroApi } from '../middlewares/erroApi.ts';
 import { listarConsultasLoja } from '../models/consulta.model.ts';
 import { contaPorEmail, inserirVendedor } from '../models/conta.model.ts';
@@ -8,11 +9,11 @@ import { cancelarConvite, contarEquipa, esperaDoConvite, gravarConvite, lerConvi
 import type { Conta, MoradaEntrada } from '../types/conta.types.ts';
 import type { Db } from '../types/db.types.ts';
 import type { Convite, ConviteAberto, Equipa } from '../types/loja.types.ts';
+import type { Fatia } from '../types/pagina.types.ts';
 import type { ContextoContas } from '../types/sessao.types.ts';
 import { confirmarConcelho } from './conta.service.ts';
 import { abrirSessao } from './sessao.service.ts';
 
-const POR_PAGINA = 20;
 const noEmail = (mensagem: string) => new ErroApi(400, 'PEDIDO_INVALIDO', 'Há campos por corrigir.', [{ campo: 'email', mensagem }]);
 const semConvite = () => new ErroApi(404, 'NAO_ENCONTRADO', 'Este convite já não é válido. Peça outro ao responsável da loja.');
 const semColaborador = () => new ErroApi(404, 'NAO_ENCONTRADO', 'Este colaborador não existe.');
@@ -55,9 +56,9 @@ export async function darAcesso({ db, avisos }: ContextoContas, lojaId: string, 
   return null;
 }
 
-export async function consultasDaLoja(db: Db, lojaId: string, { colaborador, pagina }: { colaborador?: string; pagina: number }) {
-  const { consultas, total } = await listarConsultasLoja(db, lojaId, colaborador, pagina, POR_PAGINA);
-  return { consultas, meta: { total, pagina, paginas: Math.max(1, Math.ceil(total / POR_PAGINA)) } };
+export async function consultasDaLoja(db: Db, lojaId: string, { colaborador, ...f }: { colaborador?: string } & Fatia) {
+  const { consultas, total } = await listarConsultasLoja(db, lojaId, colaborador, f);
+  return { consultas, meta: metaDaPagina(total, f) };
 }
 
 export async function verConvite(db: Db, token: string): Promise<ConviteAberto> {

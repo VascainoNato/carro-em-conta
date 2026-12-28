@@ -1,9 +1,11 @@
 export interface FiltroMercado {
   marca: string;
-  /** "serie 3" conta todas as versões; "serie 3 320d" só uma. */
-  modelo: string;
-  /** Sem ano, junta todos os anos. */
-  ano?: number | null;
+  /** "serie 3" conta todas as versões; "serie 3 320d" só uma. A null, todos os modelos da marca. */
+  modelo: string | null;
+  /** Sem ano nem intervalo, junta todos os anos. */
+  ano?: number | null; anoMin?: number | null; anoMax?: number | null;
+  /** Conta os carros com quilómetros próximos destes. */
+  km?: number | null;
   kmMin?: number | null; kmMax?: number | null;
   combustivel?: string | null; caixa?: string | null;
   /** Motorização, completa ou só a cilindrada: "1.5 dci" ou "1.5". */
@@ -12,6 +14,8 @@ export interface FiltroMercado {
 
 export interface PrecosMercado {
   anuncios: number; mediana: number | null; de: number | null; ate: number | null; baixaram: number;
+  /** Dias com recolha completa. */
+  dias: number;
   /** Todos os preços, do mais baixo para o mais alto. */
   precos: number[];
 }
@@ -24,7 +28,9 @@ export interface FaixaPreco { de: number; ate: number | null; quantos: number }
 
 export interface ResumoMercado {
   anuncios: number; mediana: number | null; de: number | null; ate: number | null;
-  baixaram: number; percentagemBaixaram: number | null;
+  baixaram: number;
+  /** null enquanto não houver dias de recolha suficientes para se ver uma descida. */
+  percentagemBaixaram: number | null;
   saidasDoMercado: number;
   /** null enquanto não houver saídas suficientes: o site mostra "a recolher dados". */
   diasAteSair: number | null;
@@ -48,7 +54,7 @@ export interface VeiculoBruto {
   distrito: string | null;
 }
 export interface Veiculo {
-  id: string;
+  id: string; modelo: string;
   /** A versão e a motorização, o que se souber: "320d 2.0". */
   versao: string | null; ano: number | null; km: number | null; combustivel: string | null; caixa: string | null;
   preco: number; baixou: number; diasAnunciado: number;
@@ -73,4 +79,15 @@ export interface ModeloComparado {
   filtro: FiltroMercado; resumo: ResumoMercado; meta: MetaMercado; porAno: PontoAno[];
   /** Diferença média de preço entre um ano e o anterior. */
   diferencaPorAno: number | null;
+  /** null sem carros à venda. */
+  perfil: PerfilModelo | null;
+  /** O ano deste modelo com o preço mais próximo de um valor igual para todos. "ano" a null: nenhum chega perto. */
+  mesmoValor: { valor: number; ano: number | null; mediana: number | null } | null;
 }
+export interface GrupoPreco { nome: string; mediana: number; anuncios: number }
+/** Quanto o preço desce, em euros, por cada ano a mais e por cada 10.000 km a mais. "porAno" a null: são todos do mesmo ano. */
+export interface PesosPreco { porAno: number | null; por10Mil: number; carros: number }
+export interface CarroDoPerfil { ano: number | null; km: number | null; preco: number; combustivel: string | null; caixa: string | null; distrito: string | null }
+/** "parte": em percentagem dos carros em que se sabe. */
+export interface MaisComum { nome: string; parte: number }
+export interface PerfilModelo { km: number | null; combustivel: MaisComum | null; caixa: MaisComum | null; distrito: MaisComum | null; pesos: PesosPreco | null }

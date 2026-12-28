@@ -1,13 +1,13 @@
 "use client";
 
 import { MessageCirclePlus } from "lucide-react";
-import { Carro } from "@/components/Carro";
-import { ConversaAberta } from "@/components/ConversaAberta";
-import { EcraErro } from "@/components/EcraErro";
-import { JanelaConversa } from "@/components/JanelaConversa";
-import { ListaConversas } from "@/components/ListaConversas";
-import { SemAcesso } from "@/components/SemAcesso";
-import { SemSessao } from "@/components/SemSessao";
+import { Carro } from "@/components/cenas/Carro";
+import { ConversaAberta } from "@/components/chat/ConversaAberta";
+import { EcraErro } from "@/components/ecras/EcraErro";
+import { JanelaConversa } from "@/components/chat/JanelaConversa";
+import { ListaConversas } from "@/components/chat/ListaConversas";
+import { SemAcesso } from "@/components/ecras/SemAcesso";
+import { SemSessao } from "@/components/ecras/SemSessao";
 import { Button } from "@/components/ui/button";
 import { useConversas } from "@/hooks/useChat";
 import { useConta } from "@/hooks/useConta";

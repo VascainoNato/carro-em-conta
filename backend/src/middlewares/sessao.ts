@@ -1,6 +1,7 @@
 import type { CookieOptions, Request, RequestHandler, Response } from 'express';
 import { SESSAO_DIAS } from '../config/conta.ts';
-import { lerSessao } from '../services/sessao.service.ts';
+import { lerBilhete } from '../hooks/bilhete.hook.ts';
+import { contaComAcesso, lerSessao } from '../services/sessao.service.ts';
 import { pode } from '../config/permissoes.ts';
 import type { Conta } from '../types/conta.types.ts';
 import type { Db } from '../types/db.types.ts';
@@ -16,10 +17,17 @@ export const lerToken = (req: Pick<Request, 'headers'>) => req.headers.cookie?.s
 
 /** Só deixa passar quem tem sessão. A conta fica em res.locals.conta. */
 export const exigirSessao = (db: Db): RequestHandler => async (req, res, next) => {
+  if (res.locals.conta) return next(); // Veio com um bilhete.
   const token = lerToken(req);
   const conta = token ? await lerSessao(db, token) : null;
   if (!conta) throw new ErroApi(401, 'SEM_SESSAO', 'Inicie sessão para continuar.');
   res.locals.conta = conta;
+  next();
+};
+/** Quem traz um bilhete da fila só lê a consulta dele e o nome da conta: qualquer outro pedido segue como se não o trouxesse. */
+export const aceitarBilhete = (db: Db, segredo: string): RequestHandler => async (req, res, next) => {
+  const texto = req.headers['x-bilhete'], bilhete = typeof texto === 'string' ? lerBilhete(segredo, texto) : null;
+  if (bilhete && req.method === 'GET' && [`/api/conta/consultas/${bilhete.consulta}`, '/api/conta'].includes(req.path)) res.locals.conta = (await contaComAcesso(db, bilhete.conta)) ?? undefined;
   next();
 };
 export const contaDe = (res: Response) => res.locals.conta as Conta;

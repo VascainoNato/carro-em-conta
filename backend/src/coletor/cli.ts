@@ -7,9 +7,10 @@ import { agente, recolherWeb } from './web.ts';
 import { fonteAutorizada, guardar, registarFonte } from './comparar.ts';
 import { fontesPorRecolher, pedidosGastos, ultimasRecolhas } from '../models/execucao.model.ts';
 import { classificar } from '../config/versoes.ts';
-import { reclassificar } from '../models/anuncio.model.ts';
+import { marcarRepetidos, reclassificar } from '../models/anuncio.model.ts';
 import { refazerCatalogo } from '../models/catalogo.model.ts';
 import { autorizarFonte } from '../models/fonte.model.ts';
+import { criarBoss, prepararFila } from '../fila/fila.ts';
 import { hoje } from '../config/datas.ts';
 import { lerCsv } from './csv.ts';
 import { escolherRecolhas, limitesApi, orcamentoDeHoje } from '../config/orcamento.ts';
@@ -50,6 +51,9 @@ export async function correr([cmd, ...a]: string[]) {
       await db.query(await readFile(new URL('../../db/schema.sql', import.meta.url), 'utf8'));
       const mudaram = await reclassificar(db, classificar);
       if (mudaram) console.log(`${mudaram} anúncios com o modelo ou a versão acertados.`);
+      const boss = await criarBoss(db, 'preparar');
+      try { await prepararFila(boss); } finally { await boss.stop({ graceful: false }); }
+      await marcarRepetidos(db);
       await refazerCatalogo(db);
       await carregarConcelhos(db);
       for (const f of fontes) await registarFonte(db, f.nome, f.autorizacaoRef);

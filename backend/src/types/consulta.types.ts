@@ -42,7 +42,28 @@ export type Consulta = { id: string; /** "TA-7K4M-92QX": o que se diz a quem dá
 /** "visto" a null: guardada antes de se guardar o resultado inteiro. */
 export type ConsultaVista = Consulta & { visto: VistoConsulta | null };
 /** Só o que chega para a reconhecer e reativar: sem preços nem contas. */
-export interface ConsultaCancelada { id: string; numero: string; nome: string | null; tipo: Consulta['tipo']; operacao: 'comprar' | 'vender' | null; carros: { marca: string; modelo: string; ano: number | null }[]; feitaEm: string; canceladaEm: string }
+export interface ConsultaCancelada { id: string; numero: string; nome: string | null; tipo: Consulta['tipo']; operacao: 'comprar' | 'vender' | null; carros: { marca: string; modelo: string | null; ano: number | null; anoMin?: number; anoMax?: number }[]; feitaEm: string; canceladaEm: string }
+
+/** O que se pode ver da lista: o que a consulta respondeu, ou o que se fez com ela. */
+export const VER = ['boas', 'medias', 'mas', 'sem-avaliacao', 'partilhadas', 'por-partilhar', 'semana'] as const;
+export type Ver = (typeof VER)[number];
+export type TipoLista = 'comprar' | 'vender' | 'comparar' | 'calculadora';
+/** O que a consulta respondeu, um a um. "sem-avaliacao" é não ter resposta. */
+export const RESULTADOS = ['bom-preco', 'preco-normal', 'caro', 'compensa', 'so-se-baixar', 'acima-do-limite', 'cabe-no-mercado', 'apertado', 'dificil', 'sem-avaliacao'] as const satisfies (CodigoPreco | CodigoVeredicto | 'sem-avaliacao')[];
+/** Os filtros avançados. Somam-se uns aos outros, e os limites também contam. */
+export interface FiltroAvancado {
+  /** O nome que se lhe deu, ou o número. */ nome?: string; /** Marca e modelo. */ veiculo?: string; resultado?: (typeof RESULTADOS)[number];
+  /** Dias em Portugal: "2026-12-27". */ dataMin?: string; dataMax?: string; anoMin?: number; anoMax?: number; kmMin?: number; kmMax?: number;
+  /** O preço que a pessoa indicou. */ precoMin?: number; precoMax?: number; /** O preço que a lista mostra. */ valorMin?: number; valorMax?: number;
+}
+export interface FiltroLista extends FiltroAvancado { tipo?: TipoLista; ver?: Ver }
+/** As contagens das ativas, para os números do painel e os filtros. */
+export interface ResumoConsultas {
+  total: number; canceladas: number;
+  tipos: ({ tipo: TipoLista; total: number } & Record<Ver, number>)[];
+  /** Os últimos carros consultados, sem repetir e do mais recente para o mais antigo. */
+  carros: { marca: string; modelo: string; ano: number | null }[];
+}
 
 /** Quem abre a consulta, além de quem a fez. */
 export interface AcessosConsulta {

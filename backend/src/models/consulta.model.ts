@@ -1,19 +1,86 @@
 import type { ConsultaLoja } from '../types/loja.types.ts';
-import type { AcessosConsulta, Consulta, ConsultaCancelada, ConsultaVista, PedidoConsulta, ResultadoConsulta, VistoConsulta } from '../types/consulta.types.ts';
+import { saltar } from '../hooks/pagina.hook.ts';
+import { palavrasDe } from '../hooks/pesquisa.hook.ts';
+import type { Fatia } from '../types/pagina.types.ts';
+import { VER } from '../types/consulta.types.ts';
+import type { AcessosConsulta, Consulta, ConsultaCancelada, ConsultaVista, FiltroAvancado, FiltroLista, PedidoConsulta, ResultadoConsulta, ResumoConsultas, Ver, VistoConsulta } from '../types/consulta.types.ts';
 import type { Db } from '../types/db.types.ts';
 
 const tratar = (l: any): Consulta => ({ id: l.id, numero: l.numero, nome: l.nome, tipo: 'avaliacao', ...l.pedido, ...l.resultado, feitaEm: new Date(l.feita_em).toISOString(), partilhadaEm: l.partilhada_em && new Date(l.partilhada_em).toISOString() });
 
 const COLUNAS = 'id, numero, nome, pedido, resultado, feita_em, partilhada_em';
 
-export async function listarConsultas(db: Db, contaId: string): Promise<Consulta[]> {
-  return (await db.query(`select ${COLUNAS} from consulta where conta_id = $1 and cancelada_em is null order by feita_em desc`, [contaId])).rows.map(tratar);
+/** O que cada escolha da lista quer dizer. */
+const resposta = (r: string) => `resposta = '${r}'`;
+const NORMAL = `(resultado->'veredicto'->>'codigo' = 'preco-normal')`;
+const SERVE: Record<Ver, string> = {
+  // No semáforo do site, o preço normal é amarelo. A coluna junta-o às boas, por isso troca-se aqui.
+  boas: `(${resposta('boas')} and not ${NORMAL})`, medias: `(${resposta('medias')} or ${resposta('boas')} and ${NORMAL})`, mas: resposta('mas'), 'sem-avaliacao': resposta('sem-avaliacao'),
+  partilhadas: 'partilhada_em is not null', 'por-partilhar': 'partilhada_em is null', semana: `feita_em > now() - interval '7 days'`,
+};
+
+/** As ativas desta conta que cumprem os filtros. Os valores vão sempre à parte, nunca no texto do SQL. */
+function filtrarAtivas(contaId: string, f: FiltroLista): { onde: string; valores: unknown[] } {
+  const valores: unknown[] = [contaId], c = ['conta_id = $1', 'cancelada_em is null'];
+  const juntar = (v: unknown, sql: (n: string) => string) => { if (v !== undefined) { valores.push(v); c.push(sql(`$${valores.length}`)); } };
+  // Cada palavra tem de ser o início de uma palavra. Só com sinais, como "???", não há nada que sirva.
+  const palavras = (coluna: string, texto?: string) => { if (texto) { const l = palavrasDe(texto); if (l.length) juntar(l.map(p => `% ${p}%`), n => `${coluna} like all(${n}::text[])`); else c.push('false'); } };
+  const dia = (n: string) => `(${n}::date)::timestamp at time zone 'Europe/Lisbon'`;
+  juntar(f.tipo, n => `tipo_lista = ${n}`);
+  if (f.ver) c.push(SERVE[f.ver]);
+  palavras('nomes', f.nome); palavras('carros', f.veiculo);
+  if (f.resultado === 'sem-avaliacao') c.push(SERVE['sem-avaliacao']); else juntar(f.resultado, n => `resultado->'veredicto'->>'codigo' = ${n}`);
+  juntar(f.dataMin, n => `feita_em >= ${dia(n)}`); juntar(f.dataMax, n => `feita_em < ${dia(`(${n}::date + 1)`)}`);
+  // Numa comparação basta que um dos carros sirva.
+  if (f.anoMin !== undefined || f.anoMax !== undefined) { valores.push(f.anoMin ?? null, f.anoMax ?? null); const n = valores.length; c.push(`exists (select 1 from unnest(anos) a where a >= coalesce($${n - 1}::int, a) and a <= coalesce($${n}::int, a))`); }
+  // Quem indicou um intervalo aparece se ele se cruzar com o que se procura.
+  juntar(f.kmMin, n => `km_ate >= ${n}::numeric`); juntar(f.kmMax, n => `km <= ${n}::numeric`);
+  juntar(f.precoMin, n => `preco_ate >= ${n}::numeric`); juntar(f.precoMax, n => `preco <= ${n}::numeric`);
+  juntar(f.valorMin, n => `valor >= ${n}::numeric`); juntar(f.valorMax, n => `valor <= ${n}::numeric`);
+  return { onde: c.join(' and '), valores };
 }
-export async function listarCanceladas(db: Db, contaId: string): Promise<ConsultaCancelada[]> {
-  return (await db.query('select id, numero, nome, pedido, feita_em, cancelada_em from consulta where conta_id = $1 and cancelada_em is not null order by cancelada_em desc, feita_em desc', [contaId])).rows.map(({ pedido: p, ...l }: any) => ({
+
+/** Uma página das ativas, da mais recente para a mais antiga. O id desempata, para nenhuma aparecer em duas páginas. */
+export async function listarConsultas(db: Db, contaId: string, filtro: FiltroLista, f: Fatia): Promise<{ consultas: Consulta[]; total: number }> {
+  const { onde, valores } = filtrarAtivas(contaId, filtro), n1 = valores.length + 1;
+  const [linhas, n] = await Promise.all([
+    db.query(`select ${COLUNAS} from consulta where ${onde} order by feita_em desc, id limit $${n1} offset $${n1 + 1}`, [...valores, f.porPagina, saltar(f)]),
+    db.query(`select count(*)::int n from consulta where ${onde}`, valores),
+  ]);
+  return { total: n.rows[0].n, consultas: linhas.rows.map(tratar) };
+}
+/** Quantas ativas há de cada tipo, no total e em cada escolha, só entre as que cumprem os filtros. */
+export async function contarConsultas(db: Db, contaId: string, filtro: FiltroAvancado = {}): Promise<Pick<ResumoConsultas, 'tipos' | 'canceladas'>> {
+  const { onde, valores } = filtrarAtivas(contaId, filtro);
+  const [tipos, n] = await Promise.all([
+    db.query(`select tipo_lista tipo, count(*)::int total, ${VER.map(v => `(count(*) filter (where ${SERVE[v]}))::int "${v}"`).join(', ')} from consulta where ${onde} group by tipo_lista`, valores),
+    db.query('select count(*)::int n from consulta where conta_id = $1 and cancelada_em is not null', [contaId]),
+  ]);
+  return { tipos: tipos.rows, canceladas: n.rows[0].n };
+}
+/** Os carros das últimas consultas, do mais recente para o mais antigo, com repetidos. */
+export async function ultimosCarros(db: Db, contaId: string, quantas: number): Promise<ResumoConsultas['carros']> {
+  return (await db.query(`select c->>'marca' marca, c->>'modelo' modelo, (c->>'ano')::int ano
+    from (select pedido, feita_em, id from consulta where conta_id = $1 and cancelada_em is null order by feita_em desc, id limit $2) x,
+      jsonb_array_elements(coalesce(x.pedido->'modelos', jsonb_build_array(x.pedido->'entrada'))) with ordinality t(c, n)
+    where c->>'marca' is not null and c->>'modelo' is not null order by x.feita_em desc, x.id, t.n`, [contaId, quantas])).rows;
+}
+/** Cada palavra tem de ser o início de uma palavra da consulta. Primeiro as que têm no nome tudo o que se escreveu. Sem palavras, são as últimas. "palavras" já só tem letras sem acentos e algarismos. */
+export async function procurarConsultas(db: Db, contaId: string, palavras: string[], quantas: number): Promise<{ consultas: Consulta[]; total: number }> {
+  const { rows } = await db.query(`select ${COLUNAS}, count(*) over ()::int total from consulta where conta_id = $1 and cancelada_em is null and procura like all($2::text[])
+    order by split_part(procura, '|', 1) like $3 desc, feita_em desc, id limit $4`, [contaId, palavras.map(p => `% ${p}%`), `% ${palavras.join(' ')}%`, quantas]);
+  return { consultas: rows.map(tratar), total: rows[0]?.total ?? 0 };
+}
+export async function listarCanceladas(db: Db, contaId: string, f: Fatia): Promise<{ consultas: ConsultaCancelada[]; total: number }> {
+  const filtro = 'conta_id = $1 and cancelada_em is not null';
+  const [linhas, n] = await Promise.all([
+    db.query(`select id, numero, nome, pedido, feita_em, cancelada_em from consulta where ${filtro} order by cancelada_em desc, id limit $2 offset $3`, [contaId, f.porPagina, saltar(f)]),
+    db.query(`select count(*)::int n from consulta where ${filtro}`, [contaId]),
+  ]);
+  return { total: n.rows[0].n, consultas: linhas.rows.map(({ pedido: p, ...l }: any) => ({
     id: l.id, numero: l.numero, nome: l.nome, tipo: p.tipo ?? 'avaliacao', operacao: p.contas?.operacao ?? p.entrada?.operacao ?? null,
-    carros: (p.modelos ?? [p.entrada]).map((m: any) => ({ marca: m.marca, modelo: m.modelo, ano: m.ano ?? null })), feitaEm: new Date(l.feita_em).toISOString(), canceladaEm: new Date(l.cancelada_em).toISOString(),
-  }));
+    carros: (p.modelos ?? [p.entrada]).map((m: any) => ({ marca: m.marca, modelo: m.modelo, ano: m.ano ?? null, ...(m.anoMin && { anoMin: m.anoMin }), ...(m.anoMax && { anoMax: m.anoMax }) })), feitaEm: new Date(l.feita_em).toISOString(), canceladaEm: new Date(l.cancelada_em).toISOString(),
+  })) };
 }
 
 interface QuemAbre { contaId: string; daLoja: string | null; noChat: string | null }
@@ -26,9 +93,9 @@ const COM_ACESSO = `from consulta c cross join lateral (select bool_or(m.com_con
  * Uma cancelada não abre para ninguém, nem para quem a fez. As outras, só para quem tem acesso. O resultado inteiro não vai na lista, que ficava pesada.
  * "comContas" é falso para quem só a recebeu sem as contas do lucro: nunca lhe devolver a consulta inteira.
  */
-export async function obterConsulta(db: Db, { contaId, daLoja, noChat }: QuemAbre, id: string): Promise<{ consulta: ConsultaVista; comContas: boolean } | null> {
-  const l = (await db.query(`select ${COLUNAS}, visto, coalesce(conta_id = $1 or loja_id = $3::uuid, false) or coalesce(chat.com_contas, false) com_contas ${COM_ACESSO} and cancelada_em is null`, [contaId, id, daLoja, noChat])).rows[0];
-  return l ? { consulta: { ...tratar(l), visto: l.visto }, comContas: l.com_contas } : null;
+export async function obterConsulta(db: Db, { contaId, daLoja, noChat }: QuemAbre, id: string): Promise<{ consulta: ConsultaVista; comContas: boolean; propria: boolean } | null> {
+  const l = (await db.query(`select ${COLUNAS}, visto, coalesce(conta_id = $1 or loja_id = $3::uuid, false) or coalesce(chat.com_contas, false) com_contas, conta_id = $1 propria ${COM_ACESSO} and cancelada_em is null`, [contaId, id, daLoja, noChat])).rows[0];
+  return l ? { consulta: { ...tratar(l), visto: l.visto }, comContas: l.com_contas, propria: l.propria } : null;
 }
 
 /** Se está cancelada, e se foi esta conta que a fez. Null se estiver ativa, não existir ou esta conta não a pudesse abrir. */
@@ -37,10 +104,10 @@ export async function obterCancelada(db: Db, { contaId, daLoja, noChat }: QuemAb
 }
 
 /** As consultas feitas na loja, com quem as fez. O que cada um fez antes de entrar não vem. */
-export async function listarConsultasLoja(db: Db, lojaId: string, colaborador: string | undefined, pagina: number, quantas: number): Promise<{ consultas: ConsultaLoja[]; total: number }> {
+export async function listarConsultasLoja(db: Db, lojaId: string, colaborador: string | undefined, f: Fatia): Promise<{ consultas: ConsultaLoja[]; total: number }> {
   const filtro = 'q.loja_id = $1 and q.cancelada_em is null and ($2::uuid is null or q.conta_id = $2::uuid)', valores = [lojaId, colaborador ?? null];
   const [linhas, n] = await Promise.all([
-    db.query(`select q.id, q.numero, q.nome, q.pedido, q.resultado, q.feita_em, q.partilhada_em, c.id autor_id, c.nome autor from consulta q join conta c on c.id = q.conta_id where ${filtro} order by q.feita_em desc, q.id limit $3 offset $4`, [...valores, quantas, (pagina - 1) * quantas]),
+    db.query(`select q.id, q.numero, q.nome, q.pedido, q.resultado, q.feita_em, q.partilhada_em, c.id autor_id, c.nome autor from consulta q join conta c on c.id = q.conta_id where ${filtro} order by q.feita_em desc, q.id limit $3 offset $4`, [...valores, f.porPagina, saltar(f)]),
     db.query(`select count(*)::int n from consulta q where ${filtro}`, valores),
   ]);
   return { total: n.rows[0].n, consultas: linhas.rows.map((l: any) => ({ ...tratar(l), autor: { id: l.autor_id, nome: l.autor } })) };
@@ -49,20 +116,20 @@ export async function listarConsultasLoja(db: Db, lojaId: string, colaborador: s
 /** O que faz de duas consultas do mesmo dia a mesma: 1 resultado, 1 linha. */
 function identidade(p: PedidoConsulta): unknown {
   // Na calculadora cada valor que muda refaz as contas: conta o carro, e ficam as últimas contas.
-  if (p.tipo === 'calculadora') { const { marca, modelo, ano, km, combustivel, caixa } = p.entrada; return { tipo: p.tipo, carro: { marca, modelo, ano, km, combustivel, caixa } }; }
+  if (p.tipo === 'calculadora') { const { marca, modelo, ano, km, combustivel, caixa, anoMin, anoMax, kmMin, kmMax } = p.entrada; return { tipo: p.tipo, carro: { marca, modelo, ano, km, combustivel, caixa, anoMin, anoMax, kmMin, kmMax } }; }
   // Comparar A com B é o mesmo que comparar B com A.
   if (p.tipo === 'comparacao') return { tipo: p.tipo, modelos: p.modelos.map(m => JSON.stringify(m)).sort() };
   return { entrada: p.entrada, contas: p.contas };
 }
 
+/** O número é ao acaso: se já existir, o banco recusa. */
+export const numeroRepetido = (e: any) => e?.code === '23505' && e.constraint === 'consulta_numero';
+
 /** Ficam todas. Repetir a mesma consulta no mesmo dia atualiza a que já existe, com o mesmo número e nome; noutro dia é outra, para não se perder o que se viu antes. */
 export async function guardarConsulta(db: Db, { contaId, lojaId }: { contaId: string; lojaId: string | null }, p: PedidoConsulta, r: ResultadoConsulta, visto: VistoConsulta, dia: string): Promise<Consulta> {
-  const gravar = async () => (await db.query(`insert into consulta (conta_id, pedido, resultado, chave, visto, loja_id) values ($1, $2::jsonb, $3::jsonb, md5($4::jsonb::text) || ':' || $6::text, $5::jsonb, $7)
+  return tratar((await db.query(`insert into consulta (conta_id, pedido, resultado, chave, visto, loja_id) values ($1, $2::jsonb, $3::jsonb, md5($4::jsonb::text) || ':' || $6::text, $5::jsonb, $7)
     on conflict (conta_id, chave) do update set pedido = excluded.pedido, resultado = excluded.resultado, visto = excluded.visto, loja_id = excluded.loja_id, feita_em = now()
-    returning ${COLUNAS}`, [contaId, JSON.stringify(p), JSON.stringify(r), JSON.stringify(identidade(p)), JSON.stringify(visto), dia, lojaId])).rows[0];
-  // O número é ao acaso: se já existir, o banco recusa e tenta-se com outro.
-  const repetido = (e: any) => { if (e?.code !== '23505' || e.constraint !== 'consulta_numero') throw e; return gravar(); };
-  return tratar(await gravar().catch(repetido).catch(repetido));
+    returning ${COLUNAS}`, [contaId, JSON.stringify(p), JSON.stringify(r), JSON.stringify(identidade(p)), JSON.stringify(visto), dia, lojaId])).rows[0]);
 }
 
 /** Undefined se não for desta conta. */

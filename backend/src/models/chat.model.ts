@@ -34,14 +34,15 @@ export async function garantirGeral(db: Db, loja: string) {
     from conversa v join conta c on c.loja_id = v.loja_id where v.loja_id = $1 and v.tipo = 'geral' on conflict do nothing`, [loja]);
 }
 
-export async function listarConversas(db: Db, q: Quem): Promise<Conversa[]> {
-  return (await db.query(`with minhas as (${MINHAS})
-    select v.id, v.tipo tipo_conversa, v.nome nome_conversa, u.*,
-      (select json_agg(json_build_object('id', p.conta_id, 'lida', p.lida)) from participante p where p.conversa_id = v.id and p.saiu_em is null) participantes,
+/** As mais recentes, e sempre as que têm mensagens por ler e a que está aberta: sem elas, o aviso do menu contava mal. */
+export async function listarConversas(db: Db, q: Quem, quantas: number, aberta?: string): Promise<Conversa[]> {
+  return (await db.query(`with minhas as (${MINHAS}), todas as (
+    select v.id, v.tipo tipo_conversa, v.nome nome_conversa, u.*, coalesce(u.criada_em, v.criada_em) mexida_em,
       (select count(*)::int from mensagem m where m.conversa_id = v.id and m.id > greatest(n.lida, n.desde) and m.autor_id is distinct from $1 and m.apagada_em is null) por_ler
     from minhas n join conversa v on v.id = n.conversa_id
-    left join lateral (select ${MENSAGEM.replace('m.id,', 'm.id mensagem_id,')} from ${DE} where m.conversa_id = v.id and m.id > n.desde order by m.id desc limit 1) u on true
-    order by coalesce(u.criada_em, v.criada_em) desc, v.id`, [q.conta, q.loja])).rows
+    left join lateral (select ${MENSAGEM.replace('m.id,', 'm.id mensagem_id,')} from ${DE} where m.conversa_id = v.id and m.id > n.desde order by m.id desc limit 1) u on true)
+    select t.*, (select json_agg(json_build_object('id', p.conta_id, 'lida', p.lida)) from participante p where p.conversa_id = t.id and p.saiu_em is null) participantes
+    from (select *, row_number() over (order by mexida_em desc, id) n from todas) t where t.n <= $3 or t.por_ler > 0 or t.id = $4::uuid order by t.n`, [q.conta, q.loja, quantas, aberta ?? null])).rows
     .map((l: any) => ({ id: l.id, tipo: l.tipo_conversa, nome: l.nome_conversa, participantes: l.participantes.map((p: any) => ({ id: p.id, lida: Number(p.lida) })), porLer: l.por_ler, ultima: l.mensagem_id ? tratar({ ...l, id: l.mensagem_id }) : null }));
 }
 

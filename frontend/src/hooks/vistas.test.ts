@@ -32,8 +32,16 @@ test("o gráfico de preços destaca a faixa do valor e explica-a", () => {
   expect(montarFaixas([], null)).toBeNull();
 });
 test("cada cenário mostra só os seus campos", () => {
-  expect(montarCampos("particular-vender", valores).map((c) => c.id)).toEqual(["objetivo", "reparacao", "desconto"]);
-  expect(montarCampos("particular-comprar", valores).map((c) => c.id)).toEqual(["objetivo", "reparacao", "preco"]);
+  expect(montarCampos("particular", "vender", valores).map((c) => c.id)).toEqual(["objetivo", "reparacao", "desconto"]);
+  expect(montarCampos("particular", "comprar", valores).map((c) => c.id)).toEqual(["objetivo", "reparacao", "preco"]);
+  expect(montarCampos("lojista", "comprar", valores, false).map((c) => c.id)).toEqual(["reparacao", "preco"]);
+  expect(montarCampos("lojista", "vender", valores, false)).toEqual(montarCampos("lojista", "vender", valores));
+});
+test("comprar sem querer lucro: conta como particular, e o lucro que ficou escrito não entra", () => {
+  const semNada = { ...valores, objetivo: "abc", desconto: "999" };
+  expect(montarEntrada("lojista", "comprar", semNada, true, 12900, false)).toEqual({ entrada: { perfil: "particular", operacao: "comprar", mediana: 12900, objetivo: 0, reparacao: 600, preco: 10200, desconto: 0.05, iva: false } });
+  expect(montarEntrada("particular", "comprar", { ...valores, objetivo: "" }, true, 12900)).toMatchObject({ entrada: { objetivo: 0 } });
+  expect(montarEntrada("lojista", "comprar", { ...valores, objetivo: "" }, true, 12900)).toHaveProperty("falta");
 });
 test("monta o pedido ou diz o que falta", () => {
   expect(montarEntrada("lojista", "comprar", valores, true, 12900)).toEqual({ entrada: { perfil: "lojista", operacao: "comprar", mediana: 12900, objetivo: 1500, reparacao: 600, preco: 10200, desconto: 0.05, iva: true } });
@@ -74,7 +82,7 @@ test("a comparação diz qual é o mais barato e por quanto, e esconde as linhas
   const m = (modelo: string, mediana: number | null, ano?: number): ModeloComparado => ({ filtro: { marca: "X", modelo, ano }, resumo: { ...resumo, mediana }, meta, porAno: [], diferencaPorAno: null });
   const v = montarComparacao([m("a", 20000, 2020), m("b", 17500)]);
   expect(semEspacos(v.frase!)).toBe("O X B é o mais barato: menos 2.500 € do que o X A.");
-  expect(v.colunas.map((c) => c.selos)).toEqual([[], ["Mais barato"]]);
+  expect(v.colunas.map((c) => [c.lugar?.mensagem, c.selos])).toEqual([["Mais caro", []], ["Mais barato", []]]);
   expect(v.linhas.map((l) => l.rotulo)).not.toContain("Tempo até sair do mercado");
   expect(v.avisos[0]).toMatch(/mesmo ano em todos/);
   expect(montarComparacao([m("a", 9000), m("b", 9000)]).frase).toBeNull();

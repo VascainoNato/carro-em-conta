@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { JanelaPdf } from "@/components/JanelaPdf";
+import { JanelaPdf } from "@/components/partilha/JanelaPdf";
 import { descarregar } from "@/lib/descarregar";
 import { ErroHttp } from "@/lib/http";
 import { desenharPaginas } from "@/lib/leitorPdf";

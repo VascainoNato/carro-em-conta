@@ -7,13 +7,13 @@ Diz se compensa comprar ou vender um carro usado em Portugal, a partir dos preç
 
 ## Desenvolver com dados inventados (QA)
 
-Na primeira vez, copiar `.env.example` para `.env` (a senha do PostgreSQL) e `backend/.env.qa.example` para `backend/.env.qa` e preencher o `CODIGO_SEGREDO`, que em QA começa por `qa-`.
+Na primeira vez, copiar `backend/.env.example` para `backend/.env` (tem a senha do PostgreSQL) e `backend/.env.qa.example` para `backend/.env.qa` e preencher o `CODIGO_SEGREDO`, que em QA começa por `qa-`.
 
-Precisa de Node 22 ou superior e do Docker ligado.
+Precisa de Node 22.12 ou superior e do Docker ligado.
 
 ```bash
-docker compose up -d --wait              # PostgreSQL na porta 5433 e emails em http://localhost:8025
 cd backend && npm install
+docker compose up -d --wait              # PostgreSQL na porta 5433 e emails em http://localhost:8025
 npm run qa:semear                        # refaz o banco carros_qa com 30 dias de mercado inventado
 npm run qa:dev                           # API em http://localhost:3333
 cd ../frontend && npm install
@@ -60,7 +60,18 @@ Avisos que `/avaliacoes` pode devolver em `avisos`:
 
 - foram juntas versões parecidas, porque havia menos de 8 carros da versão escolhida;
 - há tão poucos carros da versão que não se dá preço, e sugere-se comparar com todas;
+- o intervalo de anos é muito largo: 8 anos ou mais (`ANOS_INTERVALO_LARGO`; o site tem o mesmo valor em `lib/intervalo.ts`, para perguntar antes de pesquisar);
+- foram pesquisados todos os modelos da marca, ou há poucos carros dentro do intervalo pedido;
 - os preços são muito diferentes entre si: o terceiro quartil passa o dobro do primeiro (`DISPERSAO_MAXIMA` em `src/config/regras.ts`).
+
+**Intervalos e todos os modelos.** Em `/avaliacoes`:
+
+- `modelo: null` são todos os modelos da marca. Tem de vir escrito; a resposta traz `porModelo`, com o preço de cada um.
+- No lugar de `ano` e de `km` podem vir `anoMin`/`anoMax` e `kmMin`/`kmMax`. Basta um dos lados. O valor exato e o intervalo ao mesmo tempo, ou nenhum deles, são `PEDIDO_INVALIDO`.
+- Um intervalo nunca se alarga. Só o que é exato alarga quando há poucos carros.
+- `precoMin`/`precoMax`, no lugar de `preco`: o que se pretende receber (vender) ou o orçamento (comprar). A resposta vem em `intervalo`.
+
+`/mercado` e `/comparacoes` aceitam os mesmos limites, e sem `modelo` contam a marca toda. Aí, `km` conta os carros com quilómetros próximos.
 
 Em `/catalogo`, as versões trazem `parte: true`: já estão contadas na linha "todas" e não se somam outra vez.
 
@@ -87,7 +98,7 @@ cd frontend && npm run test:e2e                      # tudo, em telemóvel e em 
 npm run test:e2e -- partilha --project=computador    # só um ficheiro, num só tamanho
 ```
 
-Precisa do Google Chrome, do Docker ligado (`docker compose up -d --wait`), de `backend/.env.qa` e do banco de QA com carros (`npm run qa:semear`).
+Precisa do Google Chrome, do Docker ligado (`docker compose up -d --wait`, em `backend/`), de `backend/.env.qa` e do banco de QA com carros (`npm run qa:semear`).
 
 O comando compila o site e liga uma API e um site só para os testes, nas portas 3444 e 3101. Usa o banco `carros_qa`, os emails ficam no Mailpit e os ficheiros vão para uma pasta temporária. Recusa outro banco. No fim apaga as contas que criou, que começam todas por `e2e-`. Os servidores de desenvolvimento podem ficar ligados.
 
@@ -99,6 +110,7 @@ Os testes estão em `frontend/e2e`. Quando um falha, a imagem do ecrã fica em `
 - Frontend: `services → hooks → páginas → components`.
   - Os dados da API ficam no React Query. O que está aberto, escolhido ou escrito fica no Zustand, em `src/stores`.
   - Um componente lê hooks e stores em vez de receber props de passagem. Nunca chama a API nem o React Query diretamente.
+  - Em `src/components` há uma pasta por assunto (`campos`, `menu`, `resultado`, `consultas`...), com os testes ao lado. `base` tem as peças usadas em todo o site e `ui` as do shadcn.
   - As peças simples (botões, campos, gráficos) continuam a receber props.
 
 O lint recusa imports que saltem camadas.
@@ -120,7 +132,9 @@ Os sites reais estão bloqueados no banco `carros` até este trabalho estar feit
 - [ ] Dicionário de versões feito com títulos reais
 - [ ] Senha do PostgreSQL, HTTPS, limite de pedidos na API, cópias de segurança e registos
 - [ ] Contas: fornecedor de email em `SMTP_URL`, com domínio próprio, SPF, DKIM e DMARC
-- [ ] Contas: confirmar que o servidor da API chega a `SITE_URL/pdf`, de onde vêm os PDF enviados por email
+- [ ] Correr `npm run bd` no banco de produção antes de publicar cada versão que mude `backend/db/schema.sql`
+- [ ] Ter `npm run fila` sempre ligado num servidor, tal como `npm run agendar`: a Vercel não os corre. Sem ele, os PDF por email ficam à espera
+- [ ] Contas: confirmar que o servidor da fila chega a `SITE_URL/pdf`, de onde vêm os PDF enviados por email
 - [ ] Contas: `SITE_URL` com https, para o cookie ser `Secure`, e um `CODIGO_SEGREDO` só de produção
 - [ ] Contas: proxy à frente do Next que escreva sempre o `X-Forwarded-For`, e só então `PROXY_INDICA_IP=sim`. Sem isso não há limite de emails por IP
 - [ ] Contas: confirmar com a GEO API PT os limites e o uso comercial, que o site deles não indica, e referi-la na política de privacidade

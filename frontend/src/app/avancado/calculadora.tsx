@@ -2,22 +2,25 @@
 
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { Avisos } from "@/components/Avisos";
-import { Cartao } from "@/components/Cartao";
-import { AbrirConsulta, ConsultaAberta } from "@/components/ConsultaAberta";
-import { ConsultaRecusada } from "@/components/ConsultaRecusada";
-import { EcraPasso } from "@/components/EcraPasso";
-import { FormularioPasso } from "@/components/FormularioPasso";
-import { FormularioSimulacao } from "@/components/FormularioSimulacao";
-import { GraficoBarras } from "@/components/GraficoBarras";
-import { GraficoLinha } from "@/components/GraficoLinha";
-import { Indicadores } from "@/components/Indicadores";
-import { ListaPrecos } from "@/components/ListaPrecos";
-import { PesquisaRapida } from "@/components/PesquisaRapida";
-import { Resposta } from "@/components/Resposta";
-import { ResumoPercurso } from "@/components/ResumoPercurso";
-import { Seletor } from "@/components/Seletor";
-import { TabelaVeiculos } from "@/components/TabelaVeiculos";
+import { Avisos } from "@/components/resultado/Avisos";
+import { Cartao } from "@/components/base/Cartao";
+import { AbrirConsulta, ConsultaAberta } from "@/components/consultas/ConsultaAberta";
+import { ConfirmarIntervalo } from "@/components/formularios/ConfirmarIntervalo";
+import { ConsultaRecusada } from "@/components/consultas/ConsultaRecusada";
+import { EcraPasso } from "@/components/ecras/EcraPasso";
+import { FormularioPasso } from "@/components/formularios/FormularioPasso";
+import { FormularioSimulacao } from "@/components/formularios/FormularioSimulacao";
+import { GraficoBarras } from "@/components/graficos/GraficoBarras";
+import { GraficoLinha } from "@/components/graficos/GraficoLinha";
+import { Indicadores } from "@/components/resultado/Indicadores";
+import { ListaPrecos } from "@/components/resultado/ListaPrecos";
+import { PesquisaRapida } from "@/components/formularios/PesquisaRapida";
+import { Resposta } from "@/components/resultado/Resposta";
+import { ReguaPreco } from "@/components/resultado/ReguaPreco";
+import { ResumoFactos } from "@/components/resultado/ResumoFactos";
+import { ResumoPercurso } from "@/components/formularios/ResumoPercurso";
+import { Seletor } from "@/components/campos/Seletor";
+import { TabelaVeiculos } from "@/components/resultado/TabelaVeiculos";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useCalculadora } from "@/hooks/useCalculadora";
 import { useInicio } from "@/hooks/useConta";
@@ -33,7 +36,7 @@ const CABECAS = {
 const RECEBE = ["O preço de mercado para este carro", "Até quanto pagar, ou por quanto anunciar", "O cálculo detalhado, com IVA"];
 
 export function Calculadora() {
-  const { passo, aAbrir, consulta, atual, numero, recusa, visto, partilha, vista: v, ir, recomecar, resumo, pesquisa, simulador: s, mercado: m, ...formulario } = useCalculadora();
+  const { passo, aAbrir, consulta, atual, numero, recusa, visto, partilha, vista: v, ir, recomecar, resumo, pesquisa, simulador: s, mercado: m, notaMercado, confirmacao, ...formulario } = useCalculadora();
   const inicio = useInicio();
   if (recusa) return <ConsultaRecusada {...recusa} />;
   return (
@@ -47,7 +50,7 @@ export function Calculadora() {
               <Seletor nome="operacao" legenda="O que vai fazer" legendaVisivel opcoes={OPERACOES} valor={s.operacao} mudar={(operacao) => mudarSimulador({ operacao })} />
               <div>
                 <h2 className="mb-3 text-lg font-semibold">Os seus valores</h2>
-                <FormularioSimulacao loja={s.loja} campos={s.campos} mostrarIva={s.mostrarIva} />
+                <FormularioSimulacao loja={s.loja} campos={s.campos} mostrarIva={s.mostrarIva} mostrarLucro={s.mostrarLucro} />
               </div>
             </section>
             <div className="lg:sticky lg:top-20">
@@ -60,20 +63,23 @@ export function Calculadora() {
             </div>
           </div>
           {v.avisos.length > 0 && <div className="flex flex-col gap-2 rounded-xl border border-atencao bg-atencao/10 p-4"><Avisos mensagens={v.avisos} /></div>}
+          <ResumoFactos conclusao={v.resumo.conclusao} factos={v.resumo.factos} base={v.resumo.base} />
+          <ReguaPreco regua={v.resumo.regua} />
           <div className="grid gap-6 empty:hidden md:grid-cols-2">
             {v.precos.length > 0 && <Cartao titulo="Preços no mercado"><p className="text-muted-foreground">{v.comparacao}</p><ListaPrecos precos={v.precos} /></Cartao>}
+            {v.graficos.modelos && <div className="cartao flex flex-col [&>figure]:flex-1"><GraficoBarras {...v.graficos.modelos} /></div>}
             {v.graficos.precos && <div className="cartao flex flex-col [&>figure]:flex-1"><GraficoBarras {...v.graficos.precos} /></div>}
           </div>
           {m.indicadores.length > 0 && (
             <Cartao titulo="Como está o mercado">
-              <p className="mb-5 text-muted-foreground">Carros deste modelo e deste ano, com qualquer quilometragem.</p>
+              <p className="mb-5 text-muted-foreground">{notaMercado}</p>
               <div className="flex flex-col gap-7">
                 <Indicadores itens={m.indicadores} />
                 {m.evolucao && <GraficoLinha titulo="Evolução do preço" linha={m.evolucao} />}
                 {m.tabela && m.tabela.linhas.length > 0 && (
                   <details className="min-w-0 border-t pt-3">
                     <summary className="foco w-fit cursor-pointer rounded-sm py-2 font-medium text-primary hover:underline">Ver os carros à venda</summary>
-                    <TabelaVeiculos tabela={m.tabela} mudarPagina={m.mudarPagina} />
+                    <TabelaVeiculos tabela={m.tabela} paginacao={m.paginacao} aMudar={m.aMudar} />
                   </details>
                 )}
               </div>
@@ -90,6 +96,7 @@ export function Calculadora() {
           </div>
         </div>
       )}
+      <ConfirmarIntervalo {...confirmacao} />
     </EcraPasso>
   );
 }

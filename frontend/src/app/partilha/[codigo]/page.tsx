@@ -2,9 +2,9 @@ import { cn } from "cn";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ResultadoAvaliacao } from "@/components/ResultadoAvaliacao";
-import { ResultadoComparacao } from "@/components/ResultadoComparacao";
-import { NumeroConsulta } from "@/components/NumeroConsulta";
+import { ResultadoAvaliacao } from "@/components/resultado/ResultadoAvaliacao";
+import { ResultadoComparacao } from "@/components/resultado/ResultadoComparacao";
+import { NumeroConsulta } from "@/components/consultas/NumeroConsulta";
 import { buttonVariants } from "@/components/ui/button";
 import { formatarData } from "@/lib/formatar";
 import { montarPartilha } from "@/lib/vistaPartilha";
@@ -29,7 +29,7 @@ async function Resultado({ params }: Props) {
     <div className="contentor pt-8 md:pt-10">
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between md:mb-8">
         <div className="min-w-0">
-          <h1 className="text-3xl font-bold tracking-tight text-balance md:text-4xl">{v.titulo}</h1>
+          <h1 className="sobre-estrada w-fit text-3xl font-bold tracking-tight text-balance md:text-4xl">{v.titulo}</h1>
           <p className="mt-2 text-lg text-muted-foreground">{p.autor ? <>Partilhado por <strong className="font-semibold text-foreground">{p.autor}</strong> a </> : "Partilhado a "}{formatarData(p.criadaEm.slice(0, 10))}. {p.precosDe ? <>Os preços são de {formatarData(p.precosDe.slice(0, 10))}.</> : "Os preços são desse dia."}</p>
           {p.numero && <NumeroConsulta numero={p.numero} />}
         </div>

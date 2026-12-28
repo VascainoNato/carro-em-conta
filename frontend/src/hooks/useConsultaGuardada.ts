@@ -4,22 +4,23 @@ import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-quer
 import { useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { ErroHttp } from "@/lib/http";
-import { guardarConsulta, obterConsulta, obterConsultas } from "@/services/consulta.service";
+import { limitesDe } from "@/lib/intervalo";
+import { guardarConsulta, obterConsulta, obterResumo } from "@/services/consulta.service";
 import type { Conta } from "@/types/conta.types";
 import type { Consulta, PedidoConsulta } from "@/types/consulta.types";
 import { PEDIDO_CONTA } from "./useConta";
 import { referenciaDe } from "./useErro";
 
-/** Com a conta na chave, quem entra a seguir no mesmo navegador nunca vê o histórico de quem saiu. */
+/** O princípio de tudo o que são listas e contagens de consultas. Com a conta na chave, quem entra a seguir no mesmo navegador nunca vê o histórico de quem saiu. */
 export const chaveConsultas = (contaId?: string) => ["consultas", contaId];
-export const pedidoConsultas = (contaId?: string) => ({
-  queryKey: chaveConsultas(contaId), queryFn: ({ signal }: { signal: AbortSignal }) => obterConsultas(signal), enabled: contaId !== undefined, retry: false, staleTime: 60_000, meta: { discreto: true },
+export const COMUM_CONSULTAS = { retry: false, staleTime: 60_000, meta: { discreto: true } };
+export const pedidoResumo = (contaId?: string) => ({
+  ...COMUM_CONSULTAS, queryKey: [...chaveConsultas(contaId), "resumo"], queryFn: ({ signal }: { signal: AbortSignal }) => obterResumo({}, signal), enabled: contaId !== undefined,
 });
 
-export const chaveCanceladas = (contaId?: string) => [...chaveConsultas(contaId), "canceladas"];
 /** Depois de cancelar ou reativar: tudo o que depende de a consulta estar ativa. */
 export function acertarConsultas(cliente: QueryClient, contaId?: string) {
-  for (const queryKey of [chaveCanceladas(contaId), ["consulta", contaId], ["numero", contaId], ["acessos", contaId], ["links", contaId], ["loja", contaId]]) void cliente.invalidateQueries({ queryKey });
+  for (const queryKey of [chaveConsultas(contaId), ["consulta", contaId], ["numero", contaId], ["acessos", contaId], ["links", contaId], ["loja", contaId]]) void cliente.invalidateQueries({ queryKey });
 }
 
 /** Porque não abre a consulta que o endereço pede. */
@@ -27,7 +28,7 @@ export interface Recusa { motivo: "sem-sessao" | "sem-acesso" | "cancelada" | /*
 const motivoDe = (e: Error): Recusa["motivo"] => (!(e instanceof ErroHttp) ? "avaria" : e.codigo === "CONSULTA_CANCELADA" ? "cancelada" : e.codigo === "CONSULTA_INDISPONIVEL" ? "indisponivel" : e.codigo === "SEM_SESSAO" ? "sem-sessao" : ["NAO_ENCONTRADO", "PEDIDO_INVALIDO"].includes(e.codigo) ? "sem-acesso" : "avaria");
 /** Na calculadora, o mesmo carro é a mesma consulta, com o mesmo número. */
 function mesmoCarro(a: PedidoConsulta | null, b: PedidoConsulta) {
-  const ver = (p: PedidoConsulta | null) => (p?.tipo === "calculadora" ? JSON.stringify([p.entrada.marca, p.entrada.modelo, p.entrada.ano, p.entrada.km, p.entrada.combustivel, p.entrada.caixa]) : null);
+  const ver = (p: PedidoConsulta | null) => (p?.tipo === "calculadora" ? JSON.stringify([p.entrada.marca, p.entrada.modelo, p.entrada.ano, p.entrada.km, p.entrada.combustivel, p.entrada.caixa, limitesDe(p.entrada)]) : null);
   return ver(a) !== null && ver(a) === ver(b);
 }
 
@@ -40,12 +41,10 @@ export function useConsultaGuardada<T extends Consulta["tipo"]>(tipo: T, { pront
   const cliente = useQueryClient();
   const id = useSearchParams().get("consulta");
   const { data: conta, isPending: semConta } = useQuery({ ...PEDIDO_CONTA, enabled: false });
-  const { data, isPending: semLista } = useQuery({ ...pedidoConsultas(conta?.id), enabled: id !== null && !!conta });
-  const propria = id ? data?.find((c) => c.id === id) : undefined;
-  // Pode ser de um colega (partilhada no chat ou, para o lojista, vista na lista da loja) ou estar cancelada. Só a API sabe se esta pessoa a pode abrir, e pergunta-se sempre: o acesso pode ter sido retirado.
-  const { data: deOutro, error: recusada, isPending: semResposta, refetch } = useQuery({ queryKey: ["consulta", conta?.id, id], queryFn: ({ signal }) => obterConsulta(id!, signal), enabled: id !== null && !!conta && !semLista && !propria, retry: false, meta: { discreto: true } });
-  const aPerguntar = !!conta && !semLista && !propria && semResposta;
-  const encontrada = propria ?? (recusada ? undefined : deOutro), escolhida = encontrada?.tipo === tipo ? (encontrada as Aberta<T>) : undefined;
+  // Pode ser da própria pessoa, de um colega (partilhada no chat ou, para o lojista, vista na lista da loja) ou estar cancelada. Só a API sabe se esta pessoa a pode abrir, e pergunta-se sempre: o acesso pode ter sido retirado.
+  const { data, error: recusada, isPending: aPerguntar, refetch } = useQuery({ queryKey: ["consulta", conta?.id, id], queryFn: ({ signal }) => obterConsulta(id!, signal), enabled: id !== null && !!conta, retry: false, meta: { discreto: true } });
+  // Uma falha de rede não fecha a consulta que já está no ecrã; perder o acesso, sim.
+  const caiu = recusada && (!data || motivoDe(recusada) !== "avaria") ? recusada : null, encontrada = caiu ? undefined : data?.consulta, escolhida = encontrada?.tipo === tipo ? (encontrada as Aberta<T>) : undefined;
 
   /** A que se acabou de guardar neste ecrã. */
   const [feita, setFeita] = useState<string | null>(null), [numero, setNumero] = useState<string | null>(null), pedida = useRef<PedidoConsulta | null>(null);
@@ -62,7 +61,7 @@ export function useConsultaGuardada<T extends Consulta["tipo"]>(tipo: T, { pront
   // O Next guarda o estado das páginas de onde se sai: ao voltar, a mesma consulta abre-se de novo.
   useEffect(() => () => { aberta.current = null; }, []);
 
-  const motivo = id === null || semConta || encontrada ? null : conta === null ? "sem-sessao" as const : !semLista && recusada ? motivoDe(recusada) : null;
+  const motivo = id === null || semConta || encontrada ? null : conta === null ? "sem-sessao" as const : caiu ? motivoDe(caiu) : null;
   return {
     /** Null se abriu, se ainda se está a ver ou se o endereço não pede nenhuma. */
     recusa: motivo && id ? { motivo, id, referencia: referenciaDe(recusada), repetir: () => { void refetch(); } } satisfies Recusa : null,
@@ -70,19 +69,18 @@ export function useConsultaGuardada<T extends Consulta["tipo"]>(tipo: T, { pront
     numero: escolhida?.numero ?? numero,
     escolhida,
     /** A consulta do resultado que está no ecrã: a que se abriu ou a que se acabou de fazer. A de um colega não conta: só o dono a partilha. */
-    atual: escolhida ? propria?.id ?? null : feita,
+    atual: escolhida ? (data?.propria ? escolhida.id : null) : feita,
     /** Ainda não se sabe se a consulta do endereço existe. */
-    aProcurar: id !== null && (semConta || (!!conta && (semLista || aPerguntar || (escolhida !== undefined && !pronto)))),
+    aProcurar: id !== null && (semConta || (!!conta && (aPerguntar || (escolhida !== undefined && !pronto)))),
     /** Se falhar, o resultado que a pessoa pediu não é afetado. */
     guardar: (pedido: PedidoConsulta) => {
       const atual = cliente.getQueryData<Conta | null>(PEDIDO_CONTA.queryKey);
       if (!atual) return;
-      const queryKey = chaveConsultas(atual.id);
       if (!mesmoCarro(pedida.current, pedido)) setNumero(null);
       pedida.current = pedido; setFeita(null);
       guardarConsulta(pedido).then(
         (nova) => {
-          cliente.setQueryData<Consulta[]>(queryKey, (antes) => antes && [nova, ...antes.filter((c) => c.id !== nova.id)]);
+          void cliente.invalidateQueries({ queryKey: chaveConsultas(atual.id) });
           // Uma resposta atrasada não troca a consulta que já está no ecrã.
           if (pedida.current === pedido) { setFeita(nova.id); setNumero(nova.numero); }
         },

@@ -5,6 +5,7 @@ import { useEffect, useMemo } from "react";
 import { z } from "zod";
 import { lerEuros } from "@/lib/formatar";
 import { campoLucro, comUnidade, regraLucro, unidadeDe } from "@/lib/objetivo";
+import { semLucro } from "@/lib/percurso";
 import { regras, validar } from "@/lib/regras";
 import { montarResposta } from "@/lib/vistaSimulacao";
 import { simular } from "@/services/simulacao.service";
@@ -21,13 +22,14 @@ export const OPERACOES: Opcao<Operacao>[] = [{ valor: "comprar", rotulo: "Vou co
 const TEXTOS: Record<Cenario, { objetivo: string; preco?: string; precoObrigatorio?: boolean; desconto: boolean }> = {
   "lojista-comprar": { objetivo: "Quanto quer ganhar", preco: "Preço pedido (opcional)", desconto: true },
   "lojista-vender": { objetivo: "Quanto quer ganhar", preco: "Quanto pagou pelo carro", precoObrigatorio: true, desconto: true },
-  "particular-comprar": { objetivo: "Quanto quer poupar", preco: "Preço pedido (opcional)", desconto: false },
+  "particular-comprar": { objetivo: "Quanto quer poupar (opcional)", preco: "Preço pedido (opcional)", desconto: false },
   "particular-vender": { objetivo: "Quanto quer receber", desconto: true },
 };
-export function montarCampos(c: Cenario, v: ValoresSimulador): CampoFormulario[] {
-  const t = TEXTOS[c];
+/** O profissional que compra sem querer lucro só escreve o preço e o que há a reparar. */
+export function montarCampos(perfil: Perfil, operacao: Operacao, v: ValoresSimulador, comLucro = true): CampoFormulario[] {
+  const paraSi = semLucro(operacao, perfil, comLucro), t = TEXTOS[`${paraSi ? "particular" : perfil}-${operacao}`];
   return [
-    c.startsWith("lojista") ? campoLucro(v, c === "lojista-vender" ? "vender" : "comprar") : { id: "objetivo", rotulo: t.objetivo, valor: v.objetivo, mascara: "euros" as const },
+    ...paraSi ? [] : [perfil === "lojista" ? campoLucro(v, operacao) : { id: "objetivo", rotulo: t.objetivo, valor: v.objetivo, mascara: "euros" as const }],
     { id: "reparacao", rotulo: "Reparações e despesas", valor: v.reparacao, mascara: "euros" as const },
     ...(t.preco ? [{ id: "preco", rotulo: t.preco, valor: v.preco, mascara: "euros" as const }] : []),
     ...(t.desconto ? [{ id: "desconto", rotulo: "Desconto de negociação", valor: v.desconto, mascara: "percentagem" as const }] : []),
@@ -35,28 +37,31 @@ export function montarCampos(c: Cenario, v: ValoresSimulador): CampoFormulario[]
 }
 
 /** Monta o pedido, ou diz o que falta preencher. */
-export function montarEntrada(perfil: Perfil, operacao: Operacao, v: ValoresSimulador, iva: boolean, mediana: number | null): { entrada: EntradaSimulacao } | { falta: string } {
+export function montarEntrada(quem: Perfil, operacao: Operacao, escritos: ValoresSimulador, iva: boolean, mediana: number | null, comLucro = true): { entrada: EntradaSimulacao } | { falta: string } {
+  const paraSi = semLucro(operacao, quem, comLucro), perfil = paraSi ? "particular" : quem;
+  // O lucro e o desconto que ficaram escritos não aparecem, por isso também não contam.
+  const v = paraSi ? { ...SEM_VALORES, preco: escritos.preco, reparacao: escritos.reparacao } : escritos;
   const t = TEXTOS[`${perfil}-${operacao}`], em = perfil === "lojista" ? unidadeDe(v, operacao) : "euros";
   const falta = (campo: string) => `Preencha "${campo}" para ver as contas.`;
   if (!mediana) return { falta: "Não há carros semelhantes suficientes. Indique em \"Usar outro preço de mercado\" o valor que quer usar." };
   const { dados: d, erros } = validar(z.object({
-    objetivo: regraLucro(em, falta(t.objetivo)), preco: t.preco && t.precoObrigatorio ? regras.preco(falta(t.preco)) : regras.eurosOpcional,
+    objetivo: perfil === "particular" && operacao === "comprar" ? regras.eurosOpcional : regraLucro(em, falta(t.objetivo)), preco: t.preco && t.precoObrigatorio ? regras.preco(falta(t.preco)) : regras.eurosOpcional,
     reparacao: regras.eurosOpcional, desconto: regras.desconto,
   }), v);
   if (!d) return { falta: Object.values(erros)[0] };
-  return { entrada: { perfil, operacao, mediana, objetivo: d.objetivo, ...comUnidade(em), reparacao: d.reparacao ?? 0, preco: t.preco ? d.preco : null, desconto: d.desconto / 100, iva: perfil === "lojista" && iva } };
+  return { entrada: { perfil, operacao, mediana, objetivo: d.objetivo ?? 0, ...comUnidade(em), reparacao: d.reparacao ?? 0, preco: t.preco ? d.preco : null, desconto: d.desconto / 100, iva: perfil === "lojista" && iva } };
 }
 
 export function useSimulador(medianaMercado: number | null) {
   const s = useSimuladorStore();
-  const { perfil, operacao, iva } = s, cenario = cenarioDe(s), atuais = s.valores[cenario] ?? SEM_VALORES;
+  const { perfil, operacao, iva, comLucro } = s, atuais = s.valores[cenarioDe(s)] ?? SEM_VALORES;
   const { loja } = useFormulario(null, null);
   useAcoes(loja, { alterar: escreverSimulador });
   // Ao sair da página, começa do zero.
   useEffect(() => limparSimulador, []);
   const propria = lerEuros(s.mediana);
   const mediana = propria || medianaMercado;
-  const pedido = useMemo(() => montarEntrada(perfil, operacao, atuais, iva, mediana), [perfil, operacao, atuais, iva, mediana]);
+  const pedido = useMemo(() => montarEntrada(perfil, operacao, atuais, iva, mediana, comLucro), [perfil, operacao, atuais, iva, mediana, comLucro]);
   const entrada = useAtraso("entrada" in pedido ? pedido.entrada : null);
   const { data, error } = useQuery({
     queryKey: ["simulacao", entrada],
@@ -65,18 +70,20 @@ export function useSimulador(medianaMercado: number | null) {
     placeholderData: keepPreviousData,
   });
   // Não mostrar a resposta de outro cenário enquanto a nova não chega.
-  const valida = "entrada" in pedido && entrada?.perfil === perfil && entrada.operacao === operacao && data;
+  const valida = "entrada" in pedido && entrada?.perfil === pedido.entrada.perfil && entrada.operacao === operacao && data;
   const resposta = valida ? montarResposta(data) : null;
 
   return {
     loja, perfil, operacao,
-    mostrarIva: perfil === "lojista",
+    mostrarIva: perfil === "lojista" && !semLucro(operacao, perfil, comLucro),
+    mostrarLucro: perfil === "lojista" && operacao === "comprar",
     campos: [
-      ...montarCampos(cenario, atuais),
+      ...montarCampos(perfil, operacao, atuais, comLucro),
       { id: "mediana", rotulo: "Usar outro preço de mercado (opcional)", valor: s.mediana, mascara: "euros" as const, ajuda: "Só para estas contas." },
     ],
     resposta,
     contas: valida ? { ...pedido.entrada, mediana: propria || null } : null,
+    simulacao: valida ? data : null,
     limite: valida ? { rotulo: data.rotulo, valor: data.valor } : null,
     mensagem: "falta" in pedido ? pedido.falta : error?.message ?? null,
   };

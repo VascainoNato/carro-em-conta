@@ -1,0 +1,19 @@
+# Correr dentro de backend/: a senha vem de backend/.env.
+# O nome fixo isola contentores e volumes dos outros projetos desta máquina.
+name: tabelauto
+services:
+  bd:
+    image: postgres:17
+    environment: { POSTGRES_USER: app, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Copie .env.example para .env}", POSTGRES_DB: carros }
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: ["dados:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d carros"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  # Recebe os emails de desenvolvimento e mostra-os em http://localhost:8025. Não envia nada para fora.
+  correio:
+    image: axllent/mailpit:v1.35.1
+    ports: ["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"]
+volumes: { dados: {} }

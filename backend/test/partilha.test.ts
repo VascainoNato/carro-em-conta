@@ -20,6 +20,16 @@ test('cada um vê e revoga só os seus links', async () => {
   assert.deepEqual((await pedir('POST', '/partilhas/ativas', { codigos: [A] })).json.dados, []);
   assert.equal((await pedir('GET', '/conta/partilhas')).estado, 401);
 });
+test('os links vêm em páginas, sem repetir nem faltar nenhum', async () => {
+  const { pedir, conta } = await comContas(), ana = await conta('ana');
+  for (let i = 10; i < 33; i++) await pedir('POST', '/conta/partilhas', { codigo: String(i).repeat(16), titulo: `Carro ${i}` }, ana.cookie);
+  const paginas = [];
+  for (const n of [1, 2, 3]) paginas.push((await pedir('GET', `/conta/partilhas?pagina=${n}&porPagina=10`, undefined, ana.cookie)).json);
+  assert.deepEqual(paginas.map(p => p.dados.length), [10, 10, 3]);
+  assert.equal(new Set(paginas.flatMap(p => p.dados.map((l: any) => l.id))).size, 23);
+  assert.deepEqual([paginas[0].meta.total, paginas[0].meta.paginas], [23, 3]);
+  assert.equal((await pedir('GET', '/conta/partilhas?porPagina=5000', undefined, ana.cookie)).estado, 400);
+});
 test('os links acabam com a conta e com o prazo, e o código nunca fica guardado', async () => {
   const { db, pedir, conta } = await comContas();
   const ana = await conta('ana'), rui = await conta('rui');

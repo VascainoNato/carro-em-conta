@@ -280,3 +280,70 @@ create table if not exists anexo (
   criado_em timestamptz not null default now()
 );
 create index if not exists anexo_loja on anexo (loja_id);
+
+-- Listas: a página, os filtros, as contagens e a pesquisa fazem-se aqui, e não com todas as consultas no navegador.
+-- Por onde se fez: comprar, vender, comparar ou calculadora.
+alter table consulta add column if not exists tipo_lista text generated always as (case coalesce(pedido->>'tipo', 'avaliacao')
+  when 'comparacao' then 'comparar' when 'calculadora' then 'calculadora' else coalesce(pedido->'entrada'->>'operacao', 'comprar') end) stored;
+-- O que respondeu. Os códigos são os de CodigoPreco e CodigoVeredicto; sem preço para avaliar, fica "sem-avaliacao".
+alter table consulta add column if not exists resposta text generated always as (case resultado->'veredicto'->>'codigo'
+  when 'bom-preco' then 'boas' when 'preco-normal' then 'boas' when 'cabe-no-mercado' then 'boas' when 'compensa' then 'boas'
+  when 'apertado' then 'medias' when 'so-se-baixar' then 'medias'
+  when 'caro' then 'mas' when 'acima-do-limite' then 'mas' when 'dificil' then 'mas' else 'sem-avaliacao' end) stored;
+create index if not exists consulta_ativas on consulta (conta_id, feita_em desc, id) where cancelada_em is null;
+create index if not exists consulta_canceladas on consulta (conta_id, cancelada_em desc, id) where cancelada_em is not null;
+drop index if exists consulta_conta;
+
+-- Só palavras sem acentos, com um espaço de cada lado: " renault clio 2018 | compra 80000 ". Antes da barra fica o que dá nome à consulta.
+alter table consulta add column if not exists procura text;
+-- Para os filtros avançados. Escritos pelo trigger, como "procura": assim cada filtro lê uma coluna, e não o JSON inteiro.
+alter table consulta add column if not exists nomes text;       -- o nome que a pessoa lhe deu e o número
+alter table consulta add column if not exists carros text;      -- marca e modelo de todos os carros
+alter table consulta add column if not exists anos int[];       -- numa comparação pode haver vários
+alter table consulta add column if not exists km numeric;       -- a null nas comparações
+alter table consulta add column if not exists preco numeric;    -- o que a pessoa indicou: o que lhe pedem, o que pagou ou o que tinha em mente
+alter table consulta add column if not exists km_ate numeric;      -- igual a km, ou o fim do intervalo
+alter table consulta add column if not exists preco_ate numeric;   -- igual a preco, ou o fim do intervalo
+alter table consulta add column if not exists valor numeric;    -- o que a lista mostra: o das contas, o do mercado ou, na comparação, o mais baixo
+create or replace function so_palavras(t text) returns text language sql stable as $$ select trim(regexp_replace(lower(unaccent(coalesce(t, ''))), '[^a-z0-9]+', ' ', 'g')) $$;
+create or replace function escrever_procura() returns trigger language plpgsql as $$
+declare carros jsonb := coalesce(new.pedido->'modelos', jsonb_build_array(new.pedido->'entrada')); e jsonb := new.pedido->'entrada';
+begin
+  new.nomes := ' ' || so_palavras(concat_ws(' ', new.nome, new.numero, replace(new.numero, '-', ''), replace(substr(new.numero, 4), '-', ''))) || ' ';
+  new.carros := ' ' || so_palavras((select string_agg(concat_ws(' ', c->>'marca', c->>'modelo'), ' ') from jsonb_array_elements(carros) c)) || ' ';
+  -- Um lado em aberto vai até ao limite que se aceita.
+  new.anos := coalesce((select array_agg(a) from jsonb_array_elements(carros) c, generate_series(coalesce(c->>'ano', c->>'anoMin', '1950')::int, coalesce(c->>'ano', c->>'anoMax', '2039')::int) a
+    where coalesce(c->>'ano', c->>'anoMin', c->>'anoMax') is not null), '{}');
+  new.km := coalesce(e->>'km', e->>'kmMin', case when e->>'kmMax' is not null then '0' end)::numeric;
+  new.km_ate := coalesce(e->>'km', e->>'kmMax', case when e->>'kmMin' is not null then '2000000' end)::numeric;
+  if jsonb_typeof(new.pedido->'contas') = 'object' then
+    new.preco := (new.pedido->'contas'->>'preco')::numeric; new.preco_ate := new.preco;
+  else
+    new.preco := coalesce(e->>'preco', e->>'precoMin', case when e->>'precoMax' is not null then '0' end)::numeric;
+    new.preco_ate := coalesce(e->>'preco', e->>'precoMax', case when e->>'precoMin' is not null then '5000000' end)::numeric;
+  end if;
+  new.valor := case when new.pedido->>'tipo' = 'comparacao' then (select min((r->>'mediana')::numeric) from jsonb_array_elements(coalesce(new.resultado->'resultados', '[]')) r)
+    else coalesce(case when jsonb_typeof(new.pedido->'contas') = 'object' then (new.resultado->>'valor')::numeric end, (new.resultado->>'mercado')::numeric) end;
+  new.procura := ' ' || so_palavras(concat_ws(' ', new.nome, (select string_agg(concat_ws(' ', c->>'marca', c->>'modelo', case when jsonb_typeof(c->'modelo') = 'null' then 'todos os modelos' end, c->>'ano', c->>'anoMin', c->>'anoMax'), ' ') from jsonb_array_elements(carros) c))) || ' | '
+    || so_palavras(concat_ws(' ', new.numero, replace(new.numero, '-', ''), replace(substr(new.numero, 4), '-', ''),
+      case when new.pedido->>'tipo' = 'comparacao' then 'comparar comparacao' when new.pedido->>'tipo' = 'calculadora' then 'calculadora contas' when new.pedido->'entrada'->>'operacao' = 'vender' then 'vender venda' else 'comprar compra' end,
+      (select string_agg(concat_ws(' ', c->>'km', c->>'kmMin', c->>'kmMax', c->>'combustivel', c->>'caixa', c->>'preco', c->>'precoMin', c->>'precoMax'), ' ') from jsonb_array_elements(carros) c),
+      new.pedido->'contas'->>'preco', new.resultado->>'valor', new.resultado->>'mercado', new.resultado->'veredicto'->>'mensagem',
+      (select string_agg(r->>'mediana', ' ') from jsonb_array_elements(coalesce(new.resultado->'resultados', '[]')) r))) || ' ';
+  return new;
+end $$;
+drop trigger if exists consulta_procura on consulta;
+create trigger consulta_procura before insert or update of pedido, resultado, nome, numero on consulta for each row execute function escrever_procura();
+update consulta set nome = nome where procura is null or carros is null or (km is not null and km_ate is null) or (preco is not null and preco_ate is null);
+
+-- O mesmo carro em vários sites conta uma vez: a do anúncio mais antigo. Marca-se no fim de cada recolha (marcarRepetidos), para os pedidos não terem de os comparar.
+alter table anuncio add column if not exists principal boolean not null default true;         -- entre todos os anúncios desse carro
+alter table anuncio add column if not exists principal_estado boolean not null default true;  -- entre os que estão no mesmo estado
+create index if not exists anuncio_ativos on anuncio (lower(marca), modelo, ano) include (km, preco_atual, preco_inicial, variante, versao, combustivel, caixa) where estado = 'ativo' and principal_estado;
+
+-- PDF enviados por email, para o limite por hora valer em todos os servidores. Apagados ao fim de um dia.
+create table if not exists envio (
+  conta_id uuid not null references conta on delete cascade,
+  feito_em timestamptz not null default now()
+);
+create index if not exists envio_conta on envio (conta_id, feito_em desc);

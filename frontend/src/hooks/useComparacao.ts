@@ -3,6 +3,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { PEDIDO_CATALOGO } from "@/hooks/useCatalogo";
+import { lerExatoOuIntervalo } from "@/lib/intervalo";
 import { regras, validar, type Erros } from "@/lib/regras";
 import { idModelo, montarComparacao } from "@/lib/vistaComparacao";
 import { obterVisto } from "@/services/consulta.service";
@@ -11,7 +12,8 @@ import { useAcoes, useFormulario } from "@/stores/formulario.store";
 import type { GrupoCampos, MarcaCatalogo } from "@/types/avaliacao.types";
 import type { Filtro } from "@/types/mercado.types";
 import type { PedidoPartilha } from "@/types/partilha.types";
-import { aplicarEscolha, CARRO, COMBUSTIVEIS, montarEscolhas, preencherCom, soOPrimeiro, VAZIO, type Valores } from "./useAvaliacao";
+import { aplicarEscolha, campoAno, campoKm, CARRO, COMBUSTIVEIS, escritos, modeloDe, montarEscolhas, nomeEscolhido, preencherCom, semErrosDe, soOPrimeiro, VAZIO, type Valores } from "./useAvaliacao";
+import { useConfirmacao } from "./useConfirmacao";
 import { useConsultaGuardada } from "./useConsultaGuardada";
 import { usePasso } from "./usePasso";
 import { usePesquisa } from "./usePesquisa";
@@ -21,18 +23,25 @@ const MINIMO = 2;
 const INICIO: Valores[] = [VAZIO, VAZIO];
 const SEM_ERROS: Erros<Valores>[] = [];
 const PASSOS = ["modelos", "resultado"] as const;
-const MODELO = CARRO.pick({ marca: true, grupo: true, modelo: true, combustivel: true }).extend({ ano: regras.anoOpcional });
+const MODELO = CARRO.pick({ marca: true, grupo: true, modelo: true, combustivel: true });
 
-const nomeCurto = (v: Valores) => [v.grupo.startsWith(v.marca) ? v.grupo : `${v.marca} ${v.grupo}`.trim(), v.ano].filter(Boolean).join(", ");
+const nomeCurto = (v: Valores) => { const { ano, km } = escritos(v); return [nomeEscolhido(v), ano, km].filter(Boolean).join(", "); };
+/** O ano e os km são opcionais: vazios, contam todos. */
+function lerModelo(v: Valores): { filtro?: Filtro; erros: Erros<Valores> } {
+  const m = validar(MODELO, v), ano = lerExatoOuIntervalo(v, "ano", regras.anoOpcional, null), km = lerExatoOuIntervalo(v, "km", regras.kmOpcional, null);
+  const erros: Erros<Valores> = { ...soOPrimeiro(m.erros), ...ano.erros, ...km.erros };
+  if (!m.dados || !ano.dados || !km.dados) return { erros };
+  const { km: exato, ...limitesKm } = km.dados;
+  return { erros, filtro: { marca: m.dados.marca, modelo: modeloDe(m.dados.modelo), ...ano.dados, ...limitesKm, ...(exato !== null && { km: exato }), combustivel: m.dados.combustivel } };
+}
 
 /** Valida os modelos escolhidos. Só devolve os filtros quando estão todos certos e são diferentes. */
 export function lerModelos(lista: Valores[]): { filtros?: Filtro[]; erros: Erros<Valores>[] } {
-  const lidos = lista.map((v) => validar(MODELO, v));
-  const filtros = lidos.map(({ dados: d }) => d && { marca: d.marca, modelo: d.modelo, ano: d.ano, combustivel: d.combustivel });
+  const lidos = lista.map(lerModelo), filtros = lidos.map((l) => l.filtro);
   const ids = filtros.map((f) => f && idModelo(f));
   const erros = lidos.map(({ erros: e }, i): Erros<Valores> => {
     const igual = ids[i] ? ids.indexOf(ids[i]) : i;
-    return igual < i ? { ano: `Este é igual ao ${igual + 1}.º modelo. Altere o modelo ou o ano.` } : soOPrimeiro(e);
+    return igual < i ? { ano: `Este é igual ao ${igual + 1}.º modelo. Altere o modelo ou o ano.` } : e;
   });
   return erros.some((e) => Object.keys(e).length) ? { erros } : { erros, filtros: filtros.filter((f) => f !== undefined) };
 }
@@ -71,30 +80,32 @@ export function useComparacao() {
     setPreenchido(`Preenchemos o ${i + 1}.º modelo: ${nomeCurto(v)}.`);
   });
 
+  const { confirmar, confirmacao } = useConfirmacao();
   useAcoes(loja, {
     alterar: (id: string, valor: string) => {
       const [i, campo] = [Number(id.split(".")[0]), id.split(".")[1]];
       mudar(lista.map((v, j) => (j === i ? aplicarEscolha(v, campo, valor, catalogo) : v)));
-      setErros(erros.map((e, j) => (j === i ? { ...e, [campo]: undefined } : e)));
+      setErros(erros.map((e, j) => (j === i ? { ...e, ...semErrosDe(campo) } : e)));
     },
     avancar: () => {
       const r = lerModelos(lista);
       if (!r.filtros) return falhar(r.erros);
       setErros(r.erros);
-      envio.mutate({ modelos: r.filtros }, { onSuccess: (_d, { modelos }) => { guardar({ tipo: "comparacao", modelos }); ir("resultado"); } });
+      const { filtros } = r;
+      confirmar(filtros, () => envio.mutate({ modelos: filtros }, { onSuccess: (_d, { modelos }) => { guardar({ tipo: "comparacao", modelos }); ir("resultado"); } }));
     },
   });
 
   return {
     passo: pedido === "resultado" && (envio.data || aAbrir) ? "resultado" as const : "modelos" as const,
-    loja, ir, aAbrir, consulta: escolhida, atual, numero, recusa, visto: envio.data?.visto ?? false,
+    loja, ir, confirmacao, aAbrir, consulta: escolhida, atual, numero, recusa, visto: envio.data?.visto ?? false,
     grupos: lista.map((v, i): GrupoCampos => ({
       titulo: `${i + 1}.º modelo`,
       campos: [
-        ...montarEscolhas(v, catalogo, erros[i] ?? {}),
-        { id: "ano", rotulo: "Ano (opcional)", mascara: "ano" as const, valor: v.ano, erro: erros[i]?.ano },
+        ...montarEscolhas(v, catalogo, erros[i] ?? {}, true),
+        campoAno(v, erros[i] ?? {}, "Ano (opcional)"), campoKm(v, erros[i] ?? {}, "Quilómetros (opcional)"),
         { id: "combustivel", rotulo: "Combustível (opcional)", valor: v.combustivel, opcoes: COMBUSTIVEIS },
-      ].map((c) => ({ ...c, id: `${i}.${c.id}` })),
+      ].map((c) => ("limites" in c ? { ...c, id: `${i}.${c.id}`, exato: c.exato && { ...c.exato, id: `${i}.${c.exato.id}` }, limites: c.limites.map((l) => ({ ...l, id: `${i}.${l.id}` })) } : { ...c, id: `${i}.${c.id}` })),
       retirar: lista.length > MINIMO ? () => { mudar(lista.filter((_, j) => j !== i)); setErros(erros.filter((_, j) => j !== i)); } : undefined,
     })),
     resumo: lista.map((v, i) => ({ rotulo: `${i + 1}.º modelo`, valor: nomeCurto(v) || null })),

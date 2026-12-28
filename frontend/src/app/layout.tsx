@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { Suspense } from "react";
-import { Abertura } from "@/components/Abertura";
+import { Abertura } from "@/components/cenas/Abertura";
 import { fontes } from "./fontes";
 import "./globals.css";
 import { Moldura } from "./moldura";

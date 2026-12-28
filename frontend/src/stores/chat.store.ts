@@ -7,13 +7,16 @@ interface EstadoChat {
   rascunhos: Record<string, string>; anexos: Record<string, FicheiroEscolhido | null>;
   /** Quem está a escrever, por conversa. */
   aEscrever: Record<string, string>;
+  /** Quantas conversas se pedem à API. As que têm mensagens por ler vêm sempre. */ quantas: number;
 }
-const VAZIO: EstadoChat = { dono: null, ligada: false, envios: [], rascunhos: {}, anexos: {}, aEscrever: {} };
+export const CONVERSAS = 30, CONVERSAS_MAXIMO = 1000;
+const VAZIO: EstadoChat = { dono: null, ligada: false, envios: [], rascunhos: {}, anexos: {}, aEscrever: {}, quantas: CONVERSAS };
 export const useChatStore = create<EstadoChat>()(() => VAZIO);
 
 /** Quem entra a seguir no mesmo navegador não vê nada de quem saiu. */
 export const abrirChat = (dono: string) => useChatStore.setState((s) => (s.dono === dono ? s : { ...VAZIO, dono }));
 export const limparChat = () => useChatStore.setState(VAZIO);
+export const verConversas = (quantas: number) => useChatStore.setState((s) => ({ quantas: Math.min(CONVERSAS_MAXIMO, Math.max(s.quantas, quantas)) }));
 export const mudarLigada = (ligada: boolean) => useChatStore.setState({ ligada });
 export const guardarRascunho = (conversa: string, texto: string) => useChatStore.setState((s) => ({ rascunhos: { ...s.rascunhos, [conversa]: texto } }));
 export const guardarAnexo = (conversa: string, anexo: FicheiroEscolhido | null) => useChatStore.setState((s) => ({ anexos: { ...s.anexos, [conversa]: anexo } }));
