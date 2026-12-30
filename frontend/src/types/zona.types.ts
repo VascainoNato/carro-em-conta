@@ -1,7 +1,7 @@
 import type { Veiculo } from "./mercado.types";
 
 export type Janela = "30" | "90";
-/** "distrito" é o do stand. Os outros são os nomes que a API dá em "zonas". */
+/** "distrito" é o do stand ou, num particular, o da morada. Os outros são os nomes que a API dá em "zonas". */
 export type Zona = string;
 export interface GrupoZonas { grupo: "sua" | "conjuntos" | "ilhas" | "distritos"; zonas: string[] }
 /** Ver backend/MERCADO.md. O preço é o último de cada anúncio. */
@@ -12,7 +12,13 @@ export type ListaZona = "mais" | "menos" | "depressa" | "pouca-oferta" | "parado
 export interface MercadoZona { zona: string; /** Por onde se pode escolher, por grupos. */ zonas: GrupoZonas[]; dias: number; atualizado: string | null; listas: { lista: ListaZona; disponivelEm: string | null; linhas: LinhaZona[] }[] }
 export interface PedidoAviso { zona: Zona; marca: string; modelo: string | null; anoMin: number | null; anoMax: number | null; kmMax: number | null; precoMax: number | null; combustivel: string | null; caixa: string | null }
 export interface AvisoMercado extends Omit<PedidoAviso, "zona"> { id: string; zona: string; criadoEm: string; novos: number }
-export interface AvisoAberto extends AvisoMercado { anuncios: Veiculo[] }
+/** "mediana" a null: nesse dia havia poucos anúncios. */
+export interface DiaSeguido { dia: string; mediana: number | null; anuncios: number }
+export interface AvisoAberto extends AvisoMercado { anuncios: Veiculo[]; evolucao: DiaSeguido[] }
+/** Quantos anúncios de um modelo há numa zona. */
+export interface OfertaZona { zona: string; anuncios: number; mediana: number | null }
+/** O que se vê na evolução de um aviso. */
+export type GraficoAviso = "preco" | "anuncios";
 
 export interface VistaLinhaZona { id: string; nome: string; carro: { marca: string; modelo: string }; destaque: string; /** De 0 a 100, em relação à maior da lista. */ largura: number; dados: { rotulo: string; valor: string }[] }
 /** O que se procura, uma condição por etiqueta. */

@@ -1,7 +1,7 @@
 import { MINIMO_SAIDAS, MINIMO_ANUNCIOS } from '../config/regras.ts';
 import { CONTINENTE, ILHAS, JANELAS, MINIMO_NA_ZONA, PORTUGAL } from '../config/zona.ts';
 import type { Db } from '../types/db.types.ts';
-import type { AvisoMercado, CriteriosAviso, FiltroZona, Historico, Janela, LinhaZona } from '../types/zona.types.ts';
+import type { AvisoMercado, CriteriosAviso, DiaSeguido, FiltroZona, Historico, Janela, LinhaZona, OfertaZona } from '../types/zona.types.ts';
 import { filtrar } from './mercado.model.ts';
 
 const COLUNAS = 'marca, modelo, anuncios, mediana, antes, saidas, dias_sair, parado';
@@ -45,6 +45,11 @@ export async function linhasFiltradas(db: Db, zona: string, dias: Janela, { prec
 export async function linhasDaZona(db: Db, zona: string, dias: Janela): Promise<LinhaZona[]> {
   return (await db.query(`select ${LINHA} from mercado_zona where zona = $1 and dias = $2`, [zona, dias])).rows;
 }
+/** Quantos anúncios de um modelo há em cada zona, pela ordem pedida. Uma zona sem nenhum vem a zero. */
+export async function ofertaDoModelo(db: Db, zonas: string[], { marca, modelo }: { marca: string; modelo: string }): Promise<OfertaZona[]> {
+  return (await db.query(`select z.zona, coalesce(m.anuncios, 0) anuncios, m.mediana from unnest($1::text[]) with ordinality z(zona, i)
+    left join mercado_zona m on m.zona = z.zona and m.dias = $2 and lower(m.marca) = lower($3) and m.modelo = lower($4) order by z.i`, [zonas, JANELAS[0], marca, modelo])).rows;
+}
 export async function lerHistorico(db: Db): Promise<Historico> {
   return (await db.query(`select min(data)::text inicio, max(data)::text fim from execucao where estado = 'completa'`)).rows[0];
 }
@@ -73,15 +78,29 @@ export async function gravarAviso(db: Db, conta: string, c: CriteriosAviso, maxi
 }
 export async function removerAviso(db: Db, conta: string, id: string): Promise<boolean> { return (await db.query('delete from mercado_aviso where conta_id = $1 and id = $2 returning id', [conta, id])).rows.length > 0; }
 
-export interface AvisoPorVer extends LinhaAviso { conta: string; loja: string; ultimo: number }
+export interface AvisoPorVer extends LinhaAviso { conta: string; /** Null num particular. */ loja: string | null; ultimo: number }
 /** Os de quem ainda pode ver o mercado e ainda não foi avisado hoje. */
 export async function avisosPorVer(db: Db, funcoes: string[], dia: string): Promise<AvisoPorVer[]> {
   return (await db.query(`select a.*, c.loja_id loja, m.conta_id conta, m.ultimo_anuncio::float8 ultimo from (${LER}) a join mercado_aviso m on m.id = a.id join conta c on c.id = m.conta_id
-    where c.loja_id is not null and c.suspensa_em is null and c.tipo = any($1::text[]) and m.avisado_em is distinct from $2::date order by m.criado_em, m.id`, [funcoes, dia])).rows.map(l => ({ ...l, ...tratar(l) }));
+    where c.suspensa_em is null and c.tipo = any($1::text[]) and m.avisado_em is distinct from $2::date order by m.criado_em, m.id`, [funcoes, dia])).rows.map(l => ({ ...l, ...tratar(l) }));
 }
 /** Falso se outro processo já o fez hoje. */
 export async function marcarAvisado(db: Db, id: string, ultimo: number, dia: string): Promise<boolean> {
   return (await db.query('update mercado_aviso set ultimo_anuncio = $2, avisado_em = $3::date where id = $1 and avisado_em is distinct from $3::date returning id', [id, ultimo, dia])).rows.length > 0;
+}
+
+/** Todos os que alguém segue, e o último dia já guardado de cada um. */
+export async function avisosPorMedir(db: Db, funcoes: string[]): Promise<(LinhaAviso & { medidoEm: string | null })[]> {
+  return (await db.query(`select a.*, (select max(dia)::text from mercado_valor v where v.aviso_id = a.id) "medidoEm" from (${LER}) a join mercado_aviso m on m.id = a.id join conta c on c.id = m.conta_id
+    where c.suspensa_em is null and c.tipo = any($1::text[]) order by a.id`, [funcoes])).rows.map(l => ({ ...tratar(l), medidoEm: l.medidoEm }));
+}
+/** Medir outra vez o mesmo dia fica com o último valor. Se o aviso já foi eliminado, não grava nada. */
+export async function gravarEvolucao(db: Db, aviso: string, dias: DiaSeguido[]) {
+  await db.query(`insert into mercado_valor (aviso_id, dia, mediana, anuncios) select m.id, x.* from mercado_aviso m, unnest($2::date[], $3::int[], $4::int[]) x where m.id = $1
+    on conflict (aviso_id, dia) do update set mediana = excluded.mediana, anuncios = excluded.anuncios`, [aviso, dias.map(d => d.dia), dias.map(d => d.mediana), dias.map(d => d.anuncios)]);
+}
+export async function lerEvolucao(db: Db, aviso: string, desde: string): Promise<DiaSeguido[]> {
+  return (await db.query('select dia::text, mediana, anuncios from mercado_valor where aviso_id = $1 and dia >= $2::date order by mercado_valor.dia', [aviso, desde])).rows;
 }
 
 export async function lerResumo(db: Db, conta: string): Promise<boolean> { return (await db.query('select resumo_semanal r from conta where id = $1', [conta])).rows[0].r; }

@@ -1,18 +1,18 @@
 import type { Db } from '../types/db.types.ts';
 import type { DadosLoja, Dono, PedidoViatura, Preco, ValorDia, Viatura } from '../types/garagem.types.ts';
 
-/** Uma viatura como está guardada, ainda sem as contas da loja. "marco" e "avisado" só servem para os avisos. */
-export type LinhaViatura = Omit<Viatura, 'contas'> & { marco: number; avisado: number | null; proximoAviso: string | null };
+/** Uma viatura como está guardada, ainda sem as contas da loja. "marco", "avisado" e "tendenciaDesde" só servem para os avisos. */
+export type LinhaViatura = Omit<Viatura, 'contas'> & { marco: number; avisado: number | null; proximoAviso: string | null; tendenciaDesde: string | null };
 
 const DIA = (c: string) => `to_char(${c}, 'YYYY-MM-DD')`;
 const VALOR = (ordem: 'asc' | 'desc') => `lateral (select mercado, ${DIA('dia')} dia from viatura_valor where viatura_id = v.id and mercado is not null order by viatura_valor.dia ${ordem} limit 1)`;
-const LER = `select v.*, ${DIA('v.entrada_em')} entrada, ${DIA('v.proximo_aviso')} proximo, p.mercado p_mercado, p.dia p_dia, a.mercado a_mercado, a.dia a_dia, (select ${DIA('max(dia)')} from viatura_valor where viatura_id = v.id) medido
+const LER = `select v.*, ${DIA('v.entrada_em')} entrada, ${DIA('v.proximo_aviso')} proximo, ${DIA('v.tendencia_desde')} t_desde, p.mercado p_mercado, p.dia p_dia, a.mercado a_mercado, a.dia a_dia, (select ${DIA('max(dia)')} from viatura_valor where viatura_id = v.id) medido
   from viatura v left join ${VALOR('asc')} p on true left join ${VALOR('desc')} a on true`;
 const num = (v: any): number | null => (v === null ? null : Number(v));
 const preco = (mercado: any, dia: any): Preco | null => (mercado === null ? null : { dia, mercado: Number(mercado) });
 const tratar = (l: any): LinhaViatura => ({
   id: l.id, criadaEm: new Date(l.criada_em).toISOString(), consulta: l.consulta_id, nome: l.nome, marca: l.marca, modelo: l.modelo, ano: l.ano, ...(l.ano_min && { anoMin: l.ano_min }), ...(l.ano_max && { anoMax: l.ano_max }), km: l.km, combustivel: l.combustivel, caixa: l.caixa, aviso: l.aviso,
-  primeiro: preco(l.p_mercado, l.p_dia), atual: preco(l.a_mercado, l.a_dia), medidoEm: l.medido, marco: l.marco, avisado: num(l.avisado), proximoAviso: l.proximo,
+  primeiro: preco(l.p_mercado, l.p_dia), atual: preco(l.a_mercado, l.a_dia), medidoEm: l.medido, marco: l.marco, avisado: num(l.avisado), proximoAviso: l.proximo, tendencia: l.tendencia, tendenciaDesde: l.t_desde,
   loja: l.loja_id && { entradaEm: l.entrada, precoCompra: num(l.preco_compra), despesas: num(l.despesas), objetivo: num(l.objetivo), objetivoEm: l.objetivo_em, iva: l.iva, custoDia: num(l.custo_dia), anunciado: num(l.anunciado) },
 });
 
@@ -83,7 +83,7 @@ export async function listarValores(db: Db, viatura: string, quantos: number): P
 
 /** Quem tem carros a medir ou avisos para dar neste dia. */
 export async function donosPorTratar(db: Db, dia: string, { entreValores, marcos }: { entreValores: number; marcos: readonly number[] }): Promise<Dono[]> {
-  return (await db.query(`select distinct v.conta_id conta, v.loja_id loja from viatura v where v.proximo_aviso <= $1::date
+  return (await db.query(`select distinct v.conta_id conta, v.loja_id loja from viatura v where v.tendencia or v.proximo_aviso <= $1::date or exists (select 1 from viatura_lembrete l where l.viatura_id = v.id)
     or not exists (select 1 from viatura_valor x where x.viatura_id = v.id and x.dia > $1::date - $2::int)
     or exists (select 1 from unnest($3::int[]) m where m > v.marco and v.entrada_em + m <= $1::date)`, [dia, entreValores, marcos])).rows;
 }
@@ -92,5 +92,10 @@ export async function trancarViaturas(t: Db, dono: Dono) { await t.query(`select
 export async function marcarAvisadas(db: Db, ids: string[], dia: string) {
   await db.query(`update viatura v set proximo_aviso = ${DEPOIS('v.aviso', '$2')}, avisado = (select mercado from viatura_valor x where x.viatura_id = v.id and x.mercado is not null order by x.dia desc limit 1) where v.id = any($1::uuid[])`, [ids, dia]);
 }
+export async function ligarTendencia(db: Db, dono: Dono, id: string, ligada: boolean): Promise<boolean> {
+  return (await db.query(`update viatura v set tendencia = $4 where ${DELE} and v.id = $3 returning v.id`, [...chaves(dono), id, ligada])).rows.length > 0;
+}
+/** Daqui para a frente, compara-se com este dia. */
+export async function recomecarTendencia(db: Db, ids: string[], dia: string) { await db.query('update viatura set tendencia_desde = $2::date where id = any($1::uuid[])', [ids, dia]); }
 export async function gravarMarco(db: Db, id: string, marco: number) { await db.query('update viatura set marco = $2 where id = $1', [id, marco]); }
 

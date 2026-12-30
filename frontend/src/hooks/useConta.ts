@@ -8,6 +8,7 @@ import { cortar } from "@/lib/registo";
 import { obterConta } from "@/services/conta.service";
 import type { Conta } from "@/types/conta.types";
 import { partir } from "@/stores/partida.store";
+import { tirarPendente } from "@/stores/pendente.store";
 
 const CHAVE = ["conta"];
 export const PEDIDO_CONTA = { queryKey: CHAVE, queryFn: ({ signal }: { signal: AbortSignal }) => obterConta(signal), retry: false, staleTime: 5 * 60_000, meta: { discreto: true } };
@@ -16,6 +17,7 @@ export const PAINEL = "/painel";
 export const useInicio = () => (useConta().conta ? PAINEL : "/");
 /** O nome do stand ou o primeiro nome, à medida de uma matrícula. */
 const placaDe = (c: Conta) => cortar(c.loja?.nome ?? c.stand?.nome ?? c.nome.split(" ")[0]);
+const POR_ABRIR = "Não foi possível abrir a consulta que deixou guardada. Continua guardada: abre da próxima vez que iniciar sessão neste browser.";
 const semAvisos = () => () => {};
 
 const TIPOS: Record<Conta["tipo"], string> = { particular: "Particular", lojista: "Profissional", gerente: "Gerente", vendedor: "Vendedor" };
@@ -40,8 +42,11 @@ export function useConta() {
     void cliente.cancelQueries({ queryKey: CHAVE });
     cliente.setQueryData(CHAVE, conta);
   };
-  /** Com a sessão aberta, o carro parte e o ecrã abre no painel. */
-  const abrirPainel = (nova: Conta, aviso: string | null = null) => partir(placaDe(nova), aviso, () => { guardar(nova); router.push(PAINEL); });
+  /** Com a sessão aberta, o carro parte e o ecrã abre no painel ou no resultado que ficou à espera. */
+  const abrirPainel = (nova: Conta, aviso: string | null = null) => {
+    const { href, falhou } = tirarPendente();
+    partir(placaDe(nova), falhou ? POR_ABRIR : aviso, () => { guardar(nova); router.push(href ?? PAINEL); });
+  };
   // O HTML vem do servidor sem conta. Se a API responder antes de a página estar pronta, espera: o primeiro desenho tem de ser igual.
   const pronta = useSyncExternalStore(semAvisos, () => true, () => false);
   const conta = (pronta && data) || null;

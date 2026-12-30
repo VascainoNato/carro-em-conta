@@ -43,7 +43,7 @@ function LinhaConsulta({ consulta: c, n, sai, acoes }: { consulta: Consulta; n: 
 export function LinhasConsulta({ linhas, qual, aMudar, aSair, acoes }: { linhas: Consulta[]; /** Muda com os filtros e a página: as linhas novas entram uma a uma. */ qual?: string; aMudar?: boolean; aSair?: string | null; /** Sem isto, não há menu. */ acoes?: (i: number) => Acao[] }) {
   return (
     <div aria-busy={aMudar} className={`overflow-hidden rounded-xl border bg-card transition-opacity ${aMudar ? "opacity-60" : ""}`}>
-      <div aria-hidden className={`hidden border-b bg-muted/60 py-2.5 text-sm font-medium text-muted-foreground md:grid ${COLUNAS}`}><span className="col-span-2">Carro</span><span>Resposta</span><span className="text-right">Preço</span><span /></div>
+      <div aria-hidden className={`hidden border-b bg-muted/60 py-2.5 text-sm font-medium text-muted-foreground md:grid ${COLUNAS}`}><span className="col-span-2">Veículo</span><span>Resposta</span><span className="text-right">Preço</span><span /></div>
       <ul key={qual} className="painel-lista divide-y">{linhas.map((c, i) => <LinhaConsulta key={c.id} consulta={c} n={i} sai={aSair === c.id} acoes={acoes?.(i)} />)}</ul>
     </div>
   );

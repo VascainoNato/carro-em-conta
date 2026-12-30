@@ -1,7 +1,11 @@
 import { CODIGO_MINUTOS, CONVITE_DIAS } from '../config/conta.ts';
+import { somarDias } from '../config/datas.ts';
+import { DIAS_PARA_NAO_RENOVAR } from '../config/lembretes.ts';
+import type { Interesse } from '../types/consulta.types.ts';
 import type { FuncaoEquipa } from '../types/conta.types.ts';
 import type { Email } from '../types/email.types.ts';
-import type { Frequencia, ValorAvisado, Viatura } from '../types/garagem.types.ts';
+import type { Frequencia, Mudanca, ValorAvisado, Viatura } from '../types/garagem.types.ts';
+import type { TipoLembrete } from '../types/lembrete.types.ts';
 import type { Notificacao } from '../types/notificacao.types.ts';
 import type { Relatorio } from '../types/relatorio.types.ts';
 import type { Comparacao, PedidoRecuperacao } from '../types/recuperacao.types.ts';
@@ -99,7 +103,7 @@ ${m.notas.map((n, i) => p(n, `${i ? 'padding-top:6px;' : ''}font-size:16px;line-
 </td></tr>
 <tr><td align="center" style="padding:20px 24px 4px">
 ${p(m.motivo, `font-size:14px;line-height:1.5;color:${COR.suave};text-align:center`)}
-${p('TabelAuto: quanto custa um carro usado em Portugal.', `padding-top:8px;font-size:14px;line-height:1.5;font-weight:700;color:${COR.marinho};text-align:center`)}
+${p('TabelAuto: quanto custa um veículo usado em Portugal.', `padding-top:8px;font-size:14px;line-height:1.5;font-weight:700;color:${COR.marinho};text-align:center`)}
 </td></tr>
 </table>
 <!--[if mso]></td></tr></table><![endif]-->
@@ -160,7 +164,7 @@ export const emailRelatorio = ({ titulo, carro, numero }: Pick<Relatorio, 'titul
   previa: 'O resultado da sua consulta segue em PDF.',
   titulo: 'O resultado da sua consulta',
   intro: `${titulo}: ${carro}. Consulta n.º ${numero}. Segue em anexo, em PDF.`,
-  notas: ['Os preços são os do momento da consulta. É uma comparação com carros à venda, não uma recomendação.', 'A consulta também fica guardada no painel da sua conta.'],
+  notas: ['Os preços são os do momento da consulta. É uma comparação com veículos à venda, não uma recomendação.', 'A consulta também fica guardada no painel da sua conta.'],
   motivo: 'Recebeu este email porque fez uma consulta com a sua conta do TabelAuto.',
 });
 
@@ -181,7 +185,7 @@ export const emailProposta = (p: PropostaPublica, url: string): Email => {
   return montarEmail({
     assunto: `Proposta da loja ${p.loja}: ${carro}`,
     previa: `Enviada por ${p.vendedor}. É válida até ${ate}.`,
-    titulo: `Proposta para ${p.operacao === 'comprar' ? 'comprar o seu carro' : 'a compra de um carro'}`,
+    titulo: `Proposta para ${p.operacao === 'comprar' ? 'comprar o seu veículo' : 'a compra de um veículo'}`,
     intro: `Olá, ${p.cliente}. ${p.vendedor}, da loja ${p.loja}, enviou-lhe uma proposta: ${carro}.`,
     botao: { texto: 'Ver a proposta', url },
     ...(p.mensagem && { citacao: { titulo: `Mensagem de ${p.vendedor}`, texto: p.mensagem } }),
@@ -193,7 +197,7 @@ export const emailProposta = (p: PropostaPublica, url: string): Email => {
 const DECISOES = {
   aprovada: { titulo: 'Consulta aprovada', fez: 'aprovou' }, alteracoes: { titulo: 'Alterações pedidas', fez: 'pediu alterações a' }, recusada: { titulo: 'Consulta recusada', fez: 'recusou' },
 };
-const PONTOS: Record<Ponto, string> = { preco: 'preço a apresentar', lucro: 'lucro pretendido', reparacao: 'reparações e despesas', iva: 'IVA sobre a margem', carro: 'dados do carro', outro: 'outro assunto' };
+const PONTOS: Record<Ponto, string> = { preco: 'preço a apresentar', lucro: 'lucro pretendido', reparacao: 'reparações e despesas', iva: 'IVA sobre a margem', carro: 'dados do veículo', outro: 'outro assunto' };
 /** Os valores ficam só no site: o email pode ser reencaminhado. */
 function emailAvaliacao(n: Extract<Notificacao, { tipo: 'avaliacao-pedida' | 'avaliacao-decidida' }>, siteUrl: string): Email {
   const { carro, numero, caminho, mensagem } = n.dados, pontos = n.tipo === 'avaliacao-decidida' ? n.dados.pontos ?? [] : [], quem = n.pessoa ?? 'Uma pessoa da loja', pedida = n.tipo === 'avaliacao-pedida', titulo = pedida ? 'Avaliação pedida' : DECISOES[n.dados.decisao].titulo;
@@ -220,36 +224,111 @@ export const emailStock = (e: { id: string; loja: string; pessoa: string; email:
 });
 
 const euros = (v: number) => `${String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, '.')} €`, plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
-const quanto = (c: ValorAvisado) => (c.mercado === null ? 'sem carros suficientes para dar um preço' : `${euros(c.mercado)}${c.antes === null || c.antes === c.mercado ? '' : `, ${c.mercado > c.antes ? 'mais' : 'menos'} ${euros(Math.abs(c.mercado - c.antes))} do que no aviso anterior`}`);
-const MAIS = (total: number, carros: unknown[]) => (total > carros.length ? [`E mais ${plural(total - carros.length, 'carro', 'carros')}, na garagem.`] : []);
+const quanto = (c: ValorAvisado) => (c.mercado === null ? 'sem veículos suficientes para dar um preço' : `${euros(c.mercado)}${c.antes === null || c.antes === c.mercado ? '' : `, ${c.mercado > c.antes ? 'mais' : 'menos'} ${euros(Math.abs(c.mercado - c.antes))} do que no aviso anterior`}`);
+const MAIS = (total: number, carros: unknown[]) => (total > carros.length ? [`E mais ${plural(total - carros.length, 'veículo', 'veículos')}, na garagem.`] : []);
 function emailGaragem(n: Extract<Notificacao, { tipo: 'garagem-valor' | 'garagem-parado' }>, siteUrl: string): Email {
-  const { total } = n.dados, valor = n.tipo === 'garagem-valor', titulo = valor ? 'O valor da sua garagem' : 'Carros parados na loja', carros = plural(total, 'carro', 'carros');
+  const { total } = n.dados, valor = n.tipo === 'garagem-valor', titulo = valor ? 'O valor da sua garagem' : 'Veículos parados na loja', carros = plural(total, 'veículo', 'veículos');
   return montarEmail({
     assunto: valor ? `O valor de hoje: ${carros}` : `${carros} há 30 dias ou mais no stand`,
     previa: n.dados.carros[0]!.carro, titulo,
-    intro: valor ? `O preço de mercado de ${total === 1 ? 'um carro' : carros} da garagem${n.loja ? ` da loja ${n.loja}` : ''}, hoje.` : `${total === 1 ? 'Um carro da garagem chegou' : `${total} carros da garagem chegaram`} aos 30, 60 ou 90 dias na loja ${n.loja ?? ''}.`,
+    intro: valor ? `O preço de mercado de ${total === 1 ? 'um veículo' : carros} da garagem${n.loja ? ` da loja ${n.loja}` : ''}, hoje.` : `${total === 1 ? 'Um veículo da garagem chegou' : `${total} veículos da garagem chegaram`} aos 30, 60 ou 90 dias na loja ${n.loja ?? ''}.`,
     botao: { texto: 'Abrir a garagem', url: new URL(total === 1 ? `/painel/garagem?carro=${n.dados.carros[0]!.id}` : '/painel/garagem', siteUrl).href },
     notas: [
-      ...(n.tipo === 'garagem-valor' ? n.dados.carros.map(c => `${c.carro}: ${quanto(c)}.`) : n.dados.carros.map(c => `${c.carro}, há ${c.dias} dias. Preço de mercado hoje: ${c.mercado === null ? 'sem carros suficientes' : euros(c.mercado)}.${c.precoComLucro === null ? '' : ` Para manter o lucro pretendido, o preço a anunciar é ${euros(c.precoComLucro)}.`}`)),
-      ...MAIS(total, n.dados.carros), 'São preços pedidos em anúncios de carros semelhantes, e não uma avaliação nem uma recomendação.',
+      ...(n.tipo === 'garagem-valor' ? n.dados.carros.map(c => `${c.carro}: ${quanto(c)}.`) : n.dados.carros.map(c => `${c.carro}, há ${c.dias} dias. Preço de mercado hoje: ${c.mercado === null ? 'sem veículos suficientes' : euros(c.mercado)}.${c.precoComLucro === null ? '' : ` Para manter o lucro pretendido, o preço a anunciar é ${euros(c.precoComLucro)}.`}`)),
+      ...MAIS(total, n.dados.carros), 'São preços pedidos em anúncios de veículos semelhantes, e não uma avaliação nem uma recomendação.',
     ],
-    motivo: valor ? 'Recebeu este email porque pediu um aviso para este carro. Pode mudá-lo ou desligá-lo na garagem.' : 'Recebeu este email porque gere a garagem desta loja no TabelAuto.',
+    motivo: valor ? 'Recebeu este email porque pediu um aviso para este veículo. Pode mudá-lo ou desligá-lo na garagem.' : 'Recebeu este email porque gere a garagem desta loja no TabelAuto.',
+  });
+}
+/** "subiu 6%, de 7.000 € para 7.420 €". */
+const oQueMudou = ({ antes, agora }: Mudanca, escrever: (n: number) => string) => `${agora > antes ? 'subiu' : 'desceu'} ${Math.round(Math.abs(agora - antes) * 100 / antes)}%, de ${escrever(antes)} para ${escrever(agora)}`;
+/** Só diz os números. Nunca diz se é boa altura para comprar ou vender. */
+function emailTendencia({ dados: { total, carros } }: Extract<Notificacao, { tipo: 'garagem-tendencia' }>, siteUrl: string): Email {
+  const um = total === 1 ? carros[0]! : null, quais = um ? um.carro : `${total} veículos da sua garagem`;
+  return montarEmail({
+    topo: 'garagem', assunto: `O mercado mudou: ${quais}`, previa: 'O que mudou no preço de mercado e nos anúncios, em 30 dias ou menos.', titulo: 'O mercado mudou',
+    intro: `O preço de mercado ou o número de anúncios mudou nos últimos 30 dias: ${quais}.`,
+    botao: { texto: um ? 'Abrir o veículo' : 'Abrir a garagem', url: new URL(um ? `/painel/garagem?carro=${um.id}` : '/painel/garagem', siteUrl).href },
+    notas: [
+      ...carros.map(c => `${c.carro}: ${[c.mercado && `o preço de mercado ${oQueMudou(c.mercado, euros)}`, c.anuncios && `o número de anúncios do mesmo modelo e ano ${oQueMudou(c.anuncios, String)}`].filter(Boolean).join('; ')}.`),
+      ...MAIS(total, carros), 'São preços pedidos em anúncios. É uma comparação, não uma avaliação nem uma recomendação.',
+    ],
+    motivo: 'Recebeu este email porque ligou “Avisar de subidas e descidas” neste veículo. Pode desligar o aviso na garagem.',
+  });
+}
+const porExtenso = (dia: string) => dia.split('-').reverse().join('/');
+/** Só diz o que a regra diz. As fontes estão em config/lembretes.ts. */
+const PRAZOS_CARRO: Record<TipoLembrete, { curto: string; texto: (dia: string) => string }> = {
+  iuc: { curto: 'IUC', texto: d => `prestação do IUC até ${porExtenso(d)}. Se já pagou o ano todo, ou se não tem prestação neste mês, não precisa de fazer nada` },
+  inspecao: { curto: 'inspeção', texto: d => `inspeção até ${porExtenso(d)}. Pode ser feita nos três meses anteriores` },
+  seguro: { curto: 'seguro', texto: d => `o seguro renova em ${porExtenso(d)}. Para não o renovar, a lei pede um aviso por escrito à seguradora pelo menos ${DIAS_PARA_NAO_RENOVAR} dias antes, até ${porExtenso(somarDias(d, -DIAS_PARA_NAO_RENOVAR))}` },
+};
+function emailLembrete({ loja, dados: { total, carros } }: Extract<Notificacao, { tipo: 'garagem-lembrete' }>, siteUrl: string): Email {
+  const um = total === 1 ? carros[0]! : null, quais = um ? `${PRAZOS_CARRO[um.tipo].curto}, ${um.carro}` : `${total} prazos dos seus veículos`;
+  return montarEmail({
+    topo: 'garagem', assunto: `Lembrete: ${quais}`, previa: 'Os prazos que estão perto.', titulo: um ? 'Um prazo está perto' : 'Há prazos perto',
+    intro: `Pediu para lhe lembrarmos os prazos ${loja ? `da garagem da loja ${loja}` : 'da sua garagem'}.`,
+    botao: { texto: um ? 'Abrir o veículo' : 'Abrir a garagem', url: new URL(um ? `/painel/garagem?carro=${um.id}` : '/painel/garagem', siteUrl).href },
+    notas: [
+      ...carros.map(c => `${c.carro}: ${PRAZOS_CARRO[c.tipo].texto(c.dia)}.`), ...(total > carros.length ? [`E mais ${plural(total - carros.length, 'prazo', 'prazos')}, na garagem.`] : []),
+      'As datas são calculadas com o que indicou. As que contam são as do Portal das Finanças, da ficha de inspeção e da apólice.',
+    ],
+    motivo: loja ? 'Recebeu este email porque gere a garagem desta loja no TabelAuto.' : 'Recebeu este email porque ligou lembretes neste veículo. Pode desligá-los na garagem.',
   });
 }
 const emailEstadoStock = (n: Extract<Notificacao, { tipo: 'stock-estado' }>, siteUrl: string): Email => montarEmail({
-  assunto: `Stock tratado: ${n.dados.ficheiro}`, previa: 'Os carros já estão na garagem da loja.', titulo: 'Ficheiro tratado',
-  intro: `Acabámos de tratar o ficheiro ${n.dados.ficheiro}. Os carros estão na garagem da loja ${n.loja ?? ''}.`,
-  botao: { texto: 'Abrir a garagem', url: new URL('/painel/garagem', siteUrl).href }, notas: ['Confirme os dados de cada carro. Se algo não estiver certo, pode corrigi-lo na garagem.'],
+  assunto: `Stock tratado: ${n.dados.ficheiro}`, previa: 'Os veículos já estão na garagem da loja.', titulo: 'Ficheiro tratado',
+  intro: `Acabámos de tratar o ficheiro ${n.dados.ficheiro}. Os veículos estão na garagem da loja ${n.loja ?? ''}.`,
+  botao: { texto: 'Abrir a garagem', url: new URL('/painel/garagem', siteUrl).href }, notas: ['Confirme os dados de cada veículo. Se algo não estiver certo, pode corrigi-lo na garagem.'],
   motivo: 'Recebeu este email porque gere a garagem desta loja no TabelAuto.',
 });
 
-/** Para o responsável da loja, com o que o particular autorizou e mais nada. */
-const emailPedido = ({ dados: d, pessoa, loja }: Extract<Notificacao, { tipo: 'pedido-cliente' }>, siteUrl: string): Email => montarEmail({
-  assunto: `Pedido de cliente: ${d.carro}`, previa: `${pessoa ?? 'Uma pessoa'}, de ${d.concelho}, quer ${d.operacao} este carro.`, titulo: 'Pedido de um cliente da zona',
-  intro: `${pessoa ?? 'Uma pessoa'}, de ${d.concelho}, quer ${d.operacao} um carro e partilhou o contacto com a loja ${loja ?? ''}: ${d.carro}.`,
-  botao: { texto: 'Abrir a garagem da loja', url: new URL('/painel/garagem', siteUrl).href },
-  notas: [`Para responder, responda a este email: a mensagem vai para ${d.contacto}.`, ...(d.semelhante ? [`Na garagem da loja há um carro semelhante: ${d.semelhante}.`] : []), 'Use este contacto só para responder a este pedido.'],
-  motivo: 'Recebeu este email porque é responsável por uma loja no TabelAuto e esta pessoa escolheu partilhar o pedido com stands da zona.',
+const QUANDO: Record<NonNullable<Interesse['prazo']>, string> = { imediato: 'De imediato', '1-mes': 'Até 1 mês', '3-meses': 'Até 3 meses', 'sem-data': 'Sem data' };
+const quemPede = (d: { nome?: string; concelho: string }) => `${d.nome ?? 'Um particular'}, de ${d.concelho}`;
+/** Para quem trata dos pedidos na loja. Só diz o primeiro nome: o contacto só aparece no site, depois de aceitar. */
+const emailSolicitacao = ({ dados: d, loja }: Extract<Notificacao, { tipo: 'solicitacao-nova' }>, siteUrl: string): Email => montarEmail({
+  topo: 'mercado', assunto: `Pedido de cliente: ${d.operacao} ${d.carro}`, previa: `${quemPede(d)}, quer receber propostas.`, titulo: 'Nova solicitação na sua zona',
+  intro: `${quemPede(d)}, iniciou uma solicitação de ${d.operacao === 'comprar' ? 'compra' : 'venda'} na zona da loja ${loja ?? ''}: ${d.carro}.`,
+  ficha: { placa: d.marca, linhas: linhasDe([['Veículo', d.carro], ['O particular quer', maiuscula(d.operacao)], ['Concelho', d.concelho], ['Quando', d.prazo && QUANDO[d.prazo]]]) },
+  botao: { texto: 'Ver o pedido', url: new URL(`/painel/mercado?ver=solicitacoes&pedido=${d.solicitacao}`, siteUrl).href },
+  notas: ['O nome completo e o contacto da pessoa só são mostrados a quem aceitar o pedido, no site.', 'Para deixar de receber estes emails, desligue-os em Editar conta, nas Preferências. Os pedidos continuam a aparecer no site.'],
+  motivo: `Recebeu este email porque trata dos pedidos de clientes da loja ${loja ?? ''} no TabelAuto.`,
+});
+const contrario = (o: 'comprar' | 'vender') => (o === 'comprar' ? 'vender' : 'comprar');
+/** Para quem ficou com o pedido. O contacto do cliente só está no site: o email pode ser reencaminhado. */
+const emailAtribuido = ({ dados: d, loja, pessoa }: Extract<Notificacao, { tipo: 'pedido-atribuido' }>, siteUrl: string): Email => montarEmail({
+  topo: 'mercado', assunto: `Pedido de cliente para tratar: ${d.carro}`, previa: `Um particular de ${d.concelho} espera uma proposta da loja ${loja ?? ''}.`, titulo: 'Tem um pedido para tratar',
+  intro: `${pessoa ?? 'Quem gere a loja'} deu-lhe um pedido de cliente: ${d.operacao} ${d.carro}.`,
+  ficha: { placa: d.marca, linhas: linhasDe([['Veículo', d.carro], ['O particular quer', maiuscula(d.operacao)], ['A loja vai', maiuscula(contrario(d.operacao))], ['Concelho', d.concelho], ['Quando', d.prazo && QUANDO[d.prazo]]]) },
+  botao: { texto: 'Abrir o pedido', url: new URL(`/painel/quadro?pedido=${d.solicitacao}`, siteUrl).href },
+  notas: ['O nome e o email do cliente estão no pedido, no site.', 'O cliente é avisado quando a proposta seguir.'],
+  motivo: `Recebeu este email porque trabalha na loja ${loja ?? ''} no TabelAuto.`,
+});
+/** Para o particular. Só nas fases em que há algo de novo para ele: o stand aceitou, ou enviou uma proposta. O preço só está na proposta. */
+const emailFase = ({ dados: d, loja }: Extract<Notificacao, { tipo: 'solicitacao-fase' }>, siteUrl: string): Email => {
+  const proposta = d.fase === 'proposta', stand = /^stand\b/i.test(loja ?? '') ? loja! : `stand ${loja ?? ''}`.trim(); // Muitos já têm "Stand" no nome.
+  return montarEmail({
+    topo: 'mercado', assunto: proposta ? `Proposta do ${stand}: ${d.carro}` : `O ${stand} recebeu o seu pedido`, previa: `${maiuscula(d.operacao)} ${d.carro}.`, titulo: proposta ? 'Tem uma proposta' : 'Pedido recebido',
+    intro: proposta ? `O ${stand} enviou-lhe uma proposta: ${d.operacao} ${d.carro}.` : `O ${stand} recebeu a sua solicitação e vai tratar dela: ${d.operacao} ${d.carro}.`,
+    botao: proposta && d.codigo ? { texto: 'Ver a proposta', url: new URL(`/proposta/${d.codigo}`, siteUrl).href } : { texto: 'Abrir os meus pedidos', url: new URL(`/painel/consultas?aba=pedidos&pedido=${d.solicitacao}`, siteUrl).href },
+    notas: proposta ? ['Ver a proposta não o obriga a nada. Para responder ao stand, abra “Consultas” e “Os meus pedidos”, no site.', 'O TabelAuto não participa no negócio e não recomenda nenhum stand.'] : ['Este stand passou a ver o seu nome e o seu email, como autorizou ao enviar o pedido.', 'Pode acompanhar cada stand em “Os meus pedidos”.'],
+    motivo: 'Recebeu este email porque pediu propostas a stands com a sua conta do TabelAuto.',
+  });
+};
+/** Para quem trata do pedido na loja. O nome do cliente só está no site. */
+const emailResposta = ({ dados: d, loja }: Extract<Notificacao, { tipo: 'pedido-resposta' }>, siteUrl: string): Email => montarEmail({
+  topo: 'mercado', assunto: `O cliente quer falar consigo: ${d.carro}`, previa: 'Já pode responder-lhe no chat.', titulo: 'O cliente quer falar consigo',
+  intro: `O cliente a quem enviou uma proposta quer falar com a loja ${loja ?? ''}: ${d.operacao} ${d.carro}.`,
+  botao: { texto: 'Abrir a conversa', url: new URL(`/painel/chat?conversa=${d.conversa}`, siteUrl).href },
+  notas: ['Querer falar não é aceitar o preço da proposta.', 'O cliente vê o nome de quem está na conversa. Nunca vê as contas da loja.'],
+  motivo: `Recebeu este email porque trata dos pedidos de clientes da loja ${loja ?? ''} no TabelAuto.`,
+});
+const emailPergunta = ({ dados: d }: Extract<Notificacao, { tipo: 'solicitacao-pergunta' }>, siteUrl: string): Email => montarEmail({
+  topo: 'mercado', assunto: `Ainda quer ${d.operacao}? ${d.carro}`, previa: 'A sua solicitação aos stands continua ativa.', titulo: 'Ainda tem interesse?',
+  intro: `Há ${d.dias} dias que a sua solicitação está ativa: ${d.operacao} ${d.carro}.`,
+  botao: { texto: 'Abrir a solicitação', url: new URL(`/painel/mercado?ver=solicitacoes&pedido=${d.solicitacao}`, siteUrl).href },
+  notas: ['Se ainda tem interesse, não precisa de fazer nada: a solicitação continua ativa. Também pode pausá-la ou encerrá-la.', 'Nunca encerramos uma solicitação por si.'],
+  motivo: 'Recebeu este email porque pediu propostas a stands com a sua conta do TabelAuto.',
 });
 
 const parteDoResumo = (titulo: string, total: number, linhas: string[]) => (total ? [`${titulo}: ${linhas.join('; ')}${total > linhas.length ? `; e mais ${total - linhas.length}` : ''}.`] : []);
@@ -261,7 +340,7 @@ const emailResumo = ({ dados: d, loja }: Extract<Notificacao, { tipo: 'resumo-se
     ...parteDoResumo('Há 30 dias ou mais no stand', d.parados.total, d.parados.carros.map(c => `${c.carro}, ${c.dias} dias`)),
     ...parteDoResumo('Anunciados acima do preço de mercado', d.acima.total, d.acima.carros.map(c => `${c.carro}, a ${euros(c.anunciado)} (mercado: ${euros(c.mercado)})`)),
     ...parteDoResumo('Saem do mercado mais depressa na zona', d.depressa.length, d.depressa.map(c => `${c.carro}, ${plural(c.dias, 'dia', 'dias')}`)),
-    'São contas feitas com anúncios. Sair do mercado não quer dizer que o carro foi vendido.',
+    'São contas feitas com anúncios. Sair do mercado não quer dizer que o veículo foi vendido.',
   ],
   motivo: 'Recebeu este email porque gere esta loja no TabelAuto. Pode desligá-lo em “Editar conta”, nas preferências.',
 });
@@ -277,8 +356,8 @@ export function emailAvisoCriado(a: CriteriosAviso, siteUrl: string): Email {
   const carro = carroDe({ entrada: { marca: a.marca, modelo: a.modelo, ano: null } });
   return montarEmail({
     topo: 'mercado', assunto: `Aviso criado: ${carro}`, previa: `Procuramos anúncios novos em ${a.zona}, todos os dias.`, titulo: 'Aviso criado',
-    intro: `Todos os dias procuramos anúncios novos deste carro: ${carro}.`,
-    ficha: { placa: a.marca, linhas: linhasDe([['Carro', a.modelo ? carro : `${carro}, todos os modelos`], ['Zona', a.zona], ['Ano', maiuscula(textoAno({ ano: null, anoMin: a.anoMin ?? undefined, anoMax: a.anoMax ?? undefined }))], ['Quilómetros', a.kmMax !== null && `Até ${quilometros(a.kmMax)}`], ['Preço', a.precoMax !== null && `Até ${euros(a.precoMax)}`], ['Combustível', a.combustivel && nomeDe(a.combustivel)], ['Caixa', a.caixa && nomeDe(a.caixa)]]) },
+    intro: `Todos os dias procuramos anúncios novos deste veículo: ${carro}.`,
+    ficha: { placa: a.marca, linhas: linhasDe([['Veículo', a.modelo ? carro : `${carro}, todos os modelos`], ['Zona', a.zona], ['Ano', maiuscula(textoAno({ ano: null, anoMin: a.anoMin ?? undefined, anoMax: a.anoMax ?? undefined }))], ['Quilómetros', a.kmMax !== null && `Até ${quilometros(a.kmMax)}`], ['Preço', a.precoMax !== null && `Até ${euros(a.precoMax)}`], ['Combustível', a.combustivel && nomeDe(a.combustivel)], ['Caixa', a.caixa && nomeDe(a.caixa)]]) },
     botao: { texto: 'Ver os seus avisos', url: new URL('/painel/mercado', siteUrl).href },
     notas: ['Quando aparecerem anúncios novos, recebe uma notificação no site, no máximo uma por dia. Os anúncios que já existiam não contam.', 'Para deixar de os receber, elimine o aviso em “Os seus avisos”, no Mercado.'],
     motivo: 'Recebeu este email porque criou um aviso com a sua conta do TabelAuto.',
@@ -290,12 +369,12 @@ const CADA: Record<Frequencia, string> = { semanal: 'todas as semanas', mensal: 
 export function emailNaGaragem(v: Pick<Viatura, 'id' | 'nome' | 'marca' | 'modelo' | 'ano' | 'anoMin' | 'anoMax' | 'km' | 'combustivel' | 'caixa' | 'aviso' | 'loja' | 'atual'>, loja: string | null, siteUrl: string): Email {
   const carro = nomeNaGaragem(v), nome = v.nome ?? carro;
   return montarEmail({
-    topo: 'garagem', assunto: `Na garagem: ${nome}`, previa: v.atual ? `Preço de mercado hoje: ${euros(v.atual.mercado)}.` : 'O carro ficou guardado.', titulo: 'O carro está na garagem',
+    topo: 'garagem', assunto: `Na garagem: ${nome}`, previa: v.atual ? `Preço de mercado hoje: ${euros(v.atual.mercado)}.` : 'O veículo ficou guardado.', titulo: 'O veículo está na garagem',
     intro: `${nome} já está ${loja ? `na garagem da loja ${loja}` : 'na sua garagem'}.`,
-    ficha: { placa: v.marca, linhas: linhasDe([['Carro', carroDe({ entrada: { ...v, ano: null } })], ['Ano', maiuscula(textoAno(v)).replace(/^De (\d{4})$/, '$1')], ['Quilómetros', v.km !== null && quilometros(v.km)], ['Combustível', v.combustivel && nomeDe(v.combustivel)], ['Caixa', v.caixa && nomeDe(v.caixa)], ['No stand desde', v.loja?.entradaEm.split('-').reverse().join('/')], ['Preço de mercado hoje', v.atual ? euros(v.atual.mercado) : 'Ainda sem carros suficientes']]) },
-    botao: { texto: 'Abrir o carro', url: new URL(`/painel/garagem?carro=${v.id}`, siteUrl).href },
-    notas: [v.aviso ? `Vai receber o preço de mercado deste carro ${CADA[v.aviso]}. Pode mudar ou desligar o aviso na garagem.` : 'Este carro não tem aviso do preço. Pode ligá-lo na garagem.', 'O preço vem de anúncios de carros semelhantes. Não é uma avaliação nem uma recomendação.'],
-    motivo: `Recebeu este email porque pôs um carro na garagem com a sua conta do TabelAuto.`,
+    ficha: { placa: v.marca, linhas: linhasDe([['Veículo', carroDe({ entrada: { ...v, ano: null } })], ['Ano', maiuscula(textoAno(v)).replace(/^De (\d{4})$/, '$1')], ['Quilómetros', v.km !== null && quilometros(v.km)], ['Combustível', v.combustivel && nomeDe(v.combustivel)], ['Caixa', v.caixa && nomeDe(v.caixa)], ['No stand desde', v.loja?.entradaEm.split('-').reverse().join('/')], ['Preço de mercado hoje', v.atual ? euros(v.atual.mercado) : 'Ainda sem veículos suficientes']]) },
+    botao: { texto: 'Abrir o veículo', url: new URL(`/painel/garagem?carro=${v.id}`, siteUrl).href },
+    notas: [v.aviso ? `Vai receber o preço de mercado deste veículo ${CADA[v.aviso]}. Pode mudar ou desligar o aviso na garagem.` : 'Este veículo não tem aviso do preço. Pode ligá-lo na garagem.', 'O preço vem de anúncios de veículos semelhantes. Não é uma avaliação nem uma recomendação.'],
+    motivo: `Recebeu este email porque pôs um veículo na garagem com a sua conta do TabelAuto.`,
   });
 }
 
@@ -304,9 +383,15 @@ export function emailAviso(n: Notificacao, siteUrl: string): Email | null {
   const { pessoa, loja } = n;
   if (n.tipo === 'avaliacao-pedida' || n.tipo === 'avaliacao-decidida') return emailAvaliacao(n, siteUrl);
   if (n.tipo === 'garagem-valor' || n.tipo === 'garagem-parado') return emailGaragem(n, siteUrl);
+  if (n.tipo === 'garagem-tendencia') return emailTendencia(n, siteUrl);
+  if (n.tipo === 'garagem-lembrete') return emailLembrete(n, siteUrl);
   if (n.tipo === 'stock-estado') return emailEstadoStock(n, siteUrl);
   if (n.tipo === 'resumo-semanal') return emailResumo(n, siteUrl);
-  if (n.tipo === 'pedido-cliente') return emailPedido(n, siteUrl);
+  if (n.tipo === 'solicitacao-nova') return emailSolicitacao(n, siteUrl);
+  if (n.tipo === 'pedido-atribuido') return emailAtribuido(n, siteUrl);
+  if (n.tipo === 'solicitacao-fase') return emailFase(n, siteUrl);
+  if (n.tipo === 'pedido-resposta') return n.dados.resposta === 'falar' ? emailResposta(n, siteUrl) : null;
+  if (n.tipo === 'solicitacao-pergunta') return emailPergunta(n, siteUrl);
   if (n.tipo !== 'funcao') return null;
   const { dados } = n;
   const gerente = dados.funcao === 'gerente', funcao = gerente ? 'gerente' : 'vendedor';

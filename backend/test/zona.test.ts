@@ -64,9 +64,8 @@ test('escolhe-se qualquer zona, e os filtros dão as mesmas contas só com os an
   const criar = async (zona: string) => (await m.pedir('POST', '/zona/avisos', { marca: 'Renault', zona }, dono.cookie)).json.dados[0]; await m.recolher([...todos, an('z1', { distrito: 'Madeira' }), an('z2', { distrito: null })], hoje());
   assert.deepEqual([(await criar('Madeira')).novos, (await criar('Portugal inteiro')).novos, (await criar('Açores')).novos], [1, 2, 0]);
 });
-test('só quem gere a loja vê o mercado e cada um tem os seus avisos', async () => {
-  const m = await montar(), dono = await m.lojista('dono'), rita = await m.vendedor('rita', dono), gil = await m.gerente('gil', dono), ana = await m.conta('ana');
-  assert.equal((await m.pedir('GET', '/zona')).estado, 401); for (const c of [rita, ana]) for (const [metodo, caminho] of [['GET', '/zona'], ['GET', '/zona/avisos'], ['POST', '/zona/avisos']] as const) assert.equal((await m.pedir(metodo, caminho, metodo === 'POST' ? {} : undefined, c.cookie)).estado, 403);
+test('o vendedor não vê o mercado, e cada um tem os seus avisos', async () => {
+  const m = await montar(), dono = await m.lojista('dono'), rita = await m.vendedor('rita', dono), gil = await m.gerente('gil', dono); assert.equal((await m.pedir('GET', '/zona')).estado, 401); for (const c of [rita]) for (const [metodo, caminho] of [['GET', '/zona'], ['GET', '/zona/avisos'], ['POST', '/zona/avisos']] as const) assert.equal((await m.pedir(metodo, caminho, metodo === 'POST' ? {} : undefined, c.cookie)).estado, 403);
   await m.db.query("update conta set concelho_codigo = '1106' where id = $1", [gil.id]); assert.equal((await m.zona(gil)).zona, 'Porto', 'vale o distrito do stand');
   assert.equal((await m.pedir('GET', '/zona?dias=45', undefined, dono.cookie)).estado, 400);
   const criar = (corpo: object, c = dono) => m.pedir('POST', '/zona/avisos', corpo, c.cookie); assert.equal((await criar({ marca: 'Renault', anoMin: 2020, anoMax: 2018 })).json.erro.campos[0].campo, 'anoMax');
@@ -74,6 +73,22 @@ test('só quem gere a loja vê o mercado e cada um tem os seus avisos', async ()
   assert.deepEqual((await m.pedir('GET', '/zona/avisos', undefined, gil.cookie)).json.dados, []); for (const metodo of ['GET', 'DELETE']) assert.equal((await m.pedir(metodo, `/zona/avisos/${a.id}`, undefined, gil.cookie)).estado, 404);
   for (let i = 0; i < 19; i++) await criar({ marca: 'Renault' }); assert.equal((await criar({ marca: 'Renault' })).json.erro.codigo, 'LIMITE_ATINGIDO');
   assert.equal((await m.pedir('DELETE', `/zona/avisos/${a.id}`, undefined, dono.cookie)).json.dados.length, 19);
+});
+test('um particular vê a zona da morada, segue modelos e é avisado, mas nunca recebe o resumo da loja', async () => {
+  const m = await montar(), ana = await m.conta('ana'), rui = await m.conta('rui'); await m.db.query("update conta set concelho_codigo = '1106' where id = $1", [ana.id]);
+  const base = [...varios(5, 'a'), ...varios(4, 'l', { distrito: 'Lisboa' })]; await m.recolher(base, ha(3));
+  const z = await m.zona(ana); assert.deepEqual([z.zona, z.zonas[0], (await m.zona(rui)).zona, (await m.zona(ana, '?zona=Porto')).zona], ['Lisboa', { grupo: 'sua', zonas: ['Lisboa'] }, 'Porto', 'Porto']);
+  const [a] = (await m.pedir('POST', '/zona/avisos', { marca: 'Renault', modelo: 'clio' }, ana.cookie)).json.dados; assert.equal(a.zona, 'Lisboa'); assert.equal((await m.pedir('GET', `/zona/avisos/${a.id}`, undefined, rui.cookie)).estado, 404);
+  await m.recolher([...base, an('n1', { distrito: 'Lisboa' })], hoje()); await tratarAvisos(m.ctx); const [n] = await m.sino(ana, 'mercado-aviso'); assert.deepEqual([n.dados.zona, n.dados.total, n.loja], ['Lisboa', 1, null]); assert.equal(m.pedidos.length, 0);
+  assert.equal((await m.pedir('PATCH', '/conta/preferencias', { resumo: true }, ana.cookie)).estado, 403); await tratarResumos(m.ctx); assert.equal((await m.sino(ana, 'resumo-semanal')).length, 0);
+});
+test('cada aviso guarda o preço e o número de anúncios de cada dia, sem contar com o preço máximo', async () => {
+  const m = await montar(), ana = await m.conta('ana'), base = varios(6, 'a'), depoisDe = [...base, an('b1', { preco: 30_000 }), an('l1', { distrito: 'Lisboa' })]; await m.recolher(base, ha(5)); await m.recolher(depoisDe, ha(3));
+  const criar = async (o: object = {}) => (await m.pedir('POST', '/zona/avisos', { marca: 'Renault', modelo: 'clio', ...o }, ana.cookie)).json.dados[0].id as string, ver = async (id: string) => (await m.pedir('GET', `/zona/avisos/${id}`, undefined, ana.cookie)).json.dados.evolucao;
+  const id = await criar({ precoMax: 10_000 }), todo = [{ dia: ha(5), mediana: 9000, anuncios: 6 }, { dia: ha(3), mediana: 9000, anuncios: 7 }]; assert.deepEqual(await ver(id), todo, 'ao criar, já traz os dias que se recolheram');
+  assert.deepEqual((await ver(await criar({ anoMin: 2020 }))).map((d: any) => [d.mediana, d.anuncios]), [[null, 0], [null, 0]], 'um dia sem anúncios também se diz'); assert.deepEqual((await ver(await criar({ zona: 'Lisboa' }))).map((d: any) => [d.mediana, d.anuncios]), [[null, 0], [null, 1]]);
+  await m.recolher(depoisDe.map(a => ({ ...a, preco: 8000 })), hoje()); await tratarAvisos(m.ctx); await tratarAvisos(m.ctx); const depois = await ver(id); assert.deepEqual(depois.slice(0, 2), todo); assert.deepEqual([depois.length, depois[2].dia, depois[2].mediana], [3, hoje(), 8000]);
+  await m.pedir('DELETE', `/zona/avisos/${id}`, undefined, ana.cookie); assert.equal((await m.db.query('select count(*)::int n from mercado_valor where aviso_id = $1', [id])).rows[0].n, 0);
 });
 test('um aviso só fala de anúncios novos que correspondem, uma vez por dia', async () => {
   const m = await montar(), gil = await m.gerente('gil', await m.lojista('dono')), base = varios(5, 'a'); await m.recolher(base, ha(3)); await m.recolher([...base, an('b1')], ha(1));
@@ -89,7 +104,7 @@ test('um aviso só fala de anúncios novos que correspondem, uma vez por dia', a
 test('o resumo da semana segue uma vez, a quem o quer, e só com alguma coisa para dizer', async () => {
   const m = await montar(), dono = await m.lojista('dono'), gil = await m.gerente('gil', dono), rita = await m.vendedor('rita', dono), ana = await m.conta('ana'), vazia = await m.lojista('vazia'); await m.recolher(varios(9, 'a'), hoje());
   const preferir = (resumo: unknown, c: { cookie: string }) => m.pedir('PATCH', '/conta/preferencias', { resumo }, c.cookie);
-  assert.deepEqual((await m.pedir('GET', '/conta/preferencias', undefined, dono.cookie)).json.dados, { stands: null, resumo: true }); for (const c of [rita, ana]) assert.equal((await preferir(false, c)).estado, 403); assert.equal((await preferir('sim', gil)).estado, 400); assert.equal((await preferir(false, gil)).json.dados.resumo, false);
+  assert.deepEqual((await m.pedir('GET', '/conta/preferencias', undefined, dono.cookie)).json.dados, { stands: null, resumo: true, pedidos: true }); for (const c of [rita, ana]) assert.equal((await preferir(false, c)).estado, 403); assert.equal((await preferir('sim', gil)).estado, 400); assert.equal((await preferir(false, gil)).json.dados.resumo, false);
   for (const [dias, anunciado] of [[40, 9900], [3, 8000], [70, null]] as const) await m.pedir('POST', '/garagem', { marca: 'renault', modelo: 'clio', ano: 2018, km: 82_000, loja: { entradaEm: ha(dias), anunciado } }, dono.cookie);
   await tratarResumos(m.ctx); await tratarResumos(m.ctx); const r = await m.sino(dono, 'resumo-semanal'); assert.equal(r.length, 1); for (const c of [gil, rita, vazia]) assert.equal((await m.sino(c, 'resumo-semanal')).length, 0);
   const d = r[0].dados; assert.deepEqual([d.zona, d.parados.total, d.parados.carros.map((c: any) => c.dias), d.acima.total, d.acima.carros[0].anunciado, d.depressa], ['Porto', 2, [70, 40], 1, 9900, []]);

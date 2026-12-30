@@ -22,7 +22,7 @@ export function CarrosSemelhantes({ carros }: Pick<VistaAvaliacao, "carros">) {
           </li>
         ))}
       </ul>
-      <Paginacao {...paginacao} nome="carros semelhantes" inicio="semelhantes" />
+      <Paginacao {...paginacao} nome="veículos semelhantes" inicio="semelhantes" />
     </div>
   );
 }

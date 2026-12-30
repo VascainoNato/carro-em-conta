@@ -1,6 +1,7 @@
 import type { Consulta } from './consulta.types.ts';
 import type { TipoConta } from './conta.types.ts';
 import type { TipoAviso } from './notificacao.types.ts';
+import type { CarroPedido, FaseAtendimento } from './solicitacao.types.ts';
 
 export type TipoAnexo = 'imagem' | 'audio' | 'video' | 'documento';
 export interface AnexoChat { id: string; tipo: TipoAnexo; nome: string; mime: string; bytes: number }
@@ -15,9 +16,17 @@ export interface Mensagem {
   anexo: AnexoChat | null;
   /** "id" a null: a conta de quem a fez já foi apagada, mas o resumo e o PDF ficam. "resumo" a null: está cancelada, e não se vê nada dela. */
   consulta: { id: string | null; resumo: Consulta | null } | null;
+  /** Uma proposta do stand, numa conversa com um cliente. "codigo" a null: já não abre. */
+  proposta: { codigo: string | null; /** Só num intervalo. */ precoDe: number | null; preco: number; validaAte: string } | null;
+}
+/** Com quem e sobre o quê é uma conversa entre um particular e um stand. Os nomes vêm aqui porque nenhum dos lados vê a lista de pessoas do outro. */
+export interface ConversaCliente {
+  solicitacao: string; stand: string; cliente: string; operacao: 'comprar' | 'vender'; carro: CarroPedido; fase: FaseAtendimento;
+  /** Se ainda se pode escrever. */ aberta: boolean;
+  /** Quem está ou já esteve nela. */ pessoas: { id: string; nome: string; cliente: boolean }[];
 }
 export interface Conversa {
-  id: string; tipo: 'geral' | 'grupo' | 'direta'; nome: string | null;
+  id: string; tipo: 'geral' | 'grupo' | 'direta' | 'cliente'; nome: string | null; cliente: ConversaCliente | null;
   /** Quem está nela, e até que mensagem leu. */
   participantes: { id: string; lida: number }[];
   porLer: number; ultima: Mensagem | null;

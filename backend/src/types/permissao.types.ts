@@ -13,7 +13,9 @@ export type Permissao =
   | 'colaboradores:funcoes'
   /** Ver as consultas de todos na loja. */
   | 'consultas:loja'
-  /** Conversar, enviar ficheiros e partilhar consultas. */
+  /** Ler e escrever nas conversas em que está. O particular só está nas que tem com stands. */
+  | 'chat:conversar'
+  /** O chat da equipa: ver os colegas e começar conversas com eles. */
   | 'chat:usar'
   /** Criar grupos e escolher quem entra. */
   | 'chat:grupos'
@@ -25,7 +27,15 @@ export type Permissao =
   | 'quadro:editar'
   /** Minha Garagem. */
   | 'garagem:usar'
-  /** O que se passa no mercado da zona. */
+  /** O que se passa no mercado da zona e seguir modelos. */
   | 'mercado:ver'
+  /** O resumo de segunda-feira sobre a loja. É à parte de ver o mercado, para nunca seguir para um particular. */
+  | 'resumo:receber'
   /** Enviar o ficheiro com os carros da loja. */
-  | 'stock:gerir';
+  | 'stock:gerir'
+  /** Pedir propostas a stands. Só o particular. */
+  | 'solicitacoes:fazer'
+  /** Receber os pedidos dos particulares e decidir quem os trata. */
+  | 'solicitacoes:gerir'
+  /** Tratar os pedidos que lhe derem. */
+  | 'solicitacoes:atender';

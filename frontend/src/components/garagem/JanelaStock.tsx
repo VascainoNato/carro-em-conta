@@ -11,7 +11,7 @@ const ICONES = { informacao: <Info />, perigo: <strong className="font-heading t
 export function JanelaStock() {
   const { aberta, envios, aEnviar, enviado, erro, enviar, fechar } = useStock(), campo = useRef<HTMLInputElement>(null), id = useId();
   return (
-    <Janela aberta={aberta} fechar={fechar} titulo="Enviar o ficheiro do stock" texto="A equipa do TabelAuto trata o ficheiro e coloca os carros na garagem da loja.">
+    <Janela aberta={aberta} fechar={fechar} titulo="Enviar o ficheiro do stock" texto="A equipa do TabelAuto trata o ficheiro e coloca os veículos na garagem da loja.">
       <div className="flex flex-col gap-5">
         <div>
           <input ref={campo} id={id} type="file" aria-label="Ficheiro do stock" tabIndex={-1} accept=".xlsx,.csv,.zip" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) enviar(f); }} />

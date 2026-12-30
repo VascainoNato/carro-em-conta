@@ -1,7 +1,7 @@
 import type { Barra, Tom } from "./ecra.types";
 
 /** Cada relatório tem a sua cor e a sua cena no topo. */
-export type Tema = "comprar" | "vender" | "comparar" | "calculadora";
+export type Tema = "comprar" | "vender" | "comparar" | "calculadora" | "anuncio";
 
 /** Cada quarto da régua tem um quarto dos carros: as marcas ficam sempre à mesma distância. As posições são percentagens. */
 export interface VistaRegua {
@@ -36,5 +36,6 @@ export interface VistaPesos { titulo: string; legenda: string; valores: { rotulo
 export interface DetalheCarro {
   cascata: VistaCascata | null; cenarios: VistaQuadro | null; estrada: VistaEstrada | null; pesos: VistaPesos | null;
   grupos: VistaBloco[]; quadros: VistaQuadro[];
+  /** O preço de mercado de um carro da garagem, semana a semana. */ evolucao?: VistaIdades | null;
 }
 export interface DetalheComparacao { idades: VistaIdades | null; linhas: { rotulo: string; valores: string[] }[]; mesmoValor: VistaQuadro | null; base: string | null }

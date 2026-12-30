@@ -1,16 +1,18 @@
 import { CircleCheck, Columns3Cog, RotateCw } from "lucide-react";
 import { useState } from "react";
+import { TopoEcra } from "@/components/base/TopoEcra";
+import { COLUNA, LISTA } from "@/components/quadro/estilos";
 import { EscolhaPessoa } from "@/components/loja/EscolhaPessoa";
 import { CartaoProcesso } from "@/components/quadro/CartaoProcesso";
 import { EditarColunas } from "@/components/quadro/EditarColunas";
 import { JanelaProcesso } from "@/components/quadro/JanelaProcesso";
+import { PedidosPorAvaliar } from "@/components/solicitacoes/PedidosPorAvaliar";
 import { Button } from "@/components/ui/button";
 import { useDeslizar } from "@/hooks/useDeslizar";
 import { useEditarColunas } from "@/hooks/useEditarColunas";
 import { useQuadro } from "@/hooks/useQuadro";
 import { formatarNumero } from "@/lib/formatar";
 
-const LISTA = "lista h-11 rounded-lg border border-input bg-card pl-3 text-base font-normal outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 type Dados = ReturnType<typeof useQuadro>;
 
 function ColunaQuadro({ coluna: c, visivel, quadro: q }: { coluna: Dados["colunas"][number]; /** No telemóvel. */ visivel: boolean; quadro: Dados }) {
@@ -20,7 +22,7 @@ function ColunaQuadro({ coluna: c, visivel, quadro: q }: { coluna: Dados["coluna
       onDragOver={(e) => { if (c.aceita) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; setPorCima(true); } }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPorCima(false); }}
       onDrop={(e) => { e.preventDefault(); setPorCima(false); c.largar(); }}
-      className={`flex shrink-0 flex-col rounded-xl border bg-muted/70 transition max-lg:w-full lg:h-full lg:w-72 ${visivel ? "" : "max-lg:hidden"} ${c.aceita ? `border-primary border-dashed ${porCima ? "bg-secondary ring-3 ring-primary/40" : ""}` : c.aceita === false ? "opacity-50" : ""}`}>
+      className={`${COLUNA} ${visivel ? "" : "max-lg:hidden"} ${c.aceita ? `border-primary border-dashed ${porCima ? "bg-secondary ring-3 ring-primary/40" : ""}` : c.aceita === false ? "opacity-50" : ""}`}>
       <h2 id={id} className="flex items-center justify-between gap-3 px-4 py-3 font-heading font-semibold"><span>{c.nome}</span><span className="rounded-full bg-card px-2.5 py-0.5 font-sans text-sm font-semibold text-muted-foreground tabular-nums">{formatarNumero(c.total)}</span></h2>
       <div className="flex min-h-32 flex-1 flex-col gap-3 px-3 pb-3 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain">
         {c.aCarregar ? <div role="status" className="flex flex-col gap-3"><span className="sr-only">A carregar {c.nome}…</span>{[0, 1].map((i) => <span key={i} aria-hidden className="h-36 rounded-xl bg-card motion-safe:animate-pulse" />)}</div>
@@ -38,16 +40,15 @@ export function Quadro() {
   const q = useQuadro(), editor = useEditarColunas(), { aDeslizar, gestos } = useDeslizar(304);
   return (
     <section aria-labelledby="quadro" className="flex flex-col lg:min-h-0 lg:flex-1">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-        <div className="sobre-estrada">
-          <h1 id="quadro" className="text-3xl font-bold tracking-tight max-sm:text-2xl">Quadro</h1>
-          <p className="mt-1 text-muted-foreground">{q.decide ? "As consultas da loja, da pesquisa ao negócio." : "As suas consultas, da pesquisa ao negócio."}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3 max-sm:w-full">
-          <EscolhaPessoa pessoa={q.pessoa} dias={q.dias} filtrar={q.filtrar} legenda="Período da primeira e da última coluna" />
-          {q.edita && <Button variant="outline" className="h-11 gap-2 px-4 text-base max-sm:w-full" disabled={!editor.pronto} onClick={editor.abrir}><Columns3Cog aria-hidden />Personalizar colunas</Button>}
-        </div>
+      <div className="mb-6">
+        <TopoEcra id="quadro" titulo="Quadro" texto={q.decide ? "As consultas da loja, da pesquisa ao negócio." : "As suas consultas, da pesquisa ao negócio."} acoes={
+          <>
+            <EscolhaPessoa pessoa={q.pessoa} dias={q.dias} filtrar={q.filtrar} legenda="Período da primeira e da última coluna" />
+            {q.edita && <Button variant="outline" className="h-11 gap-2 px-4 text-base max-sm:w-full" disabled={!editor.pronto} onClick={editor.abrir}><Columns3Cog aria-hidden />Personalizar colunas</Button>}
+          </>
+        } />
       </div>
+      <PedidosPorAvaliar />
       <p role="status" className={q.aviso ? "mb-4 flex items-center gap-3 rounded-xl border border-bom/40 bg-bom/10 p-4 font-medium" : "sr-only"}>{q.aviso && <CircleCheck aria-hidden className="size-5 shrink-0 text-bom" />}{q.aviso}</p>
       {q.erro && <p role="alert" className="mb-4 text-destructive">{q.erro}</p>}
       {q.semColunas && <div role="alert" className="cartao flex flex-col items-start gap-4"><p>{q.semColunas}</p><Button variant="outline" className="h-11 px-4 text-base" onClick={q.repetir}><RotateCw aria-hidden />Tentar novamente</Button></div>}

@@ -40,7 +40,7 @@ export function useNovoAviso() {
     if (pedido) mutate(pedido); else falhar(e);
   }
   useAcoes(loja, { avancar: submeter, alterar: (campo, valor) => { if (error) reset(); setEscrito((x) => aplicarEscolha(x, campo, valor, catalogo ?? [])); setErros((e) => ({ ...e, [campo]: undefined })); } });
-  const daApi: Erros<Valores> = error instanceof ErroHttp ? Object.fromEntries(error.campos.map((c) => [c.campo === "precoMax" ? "preco" : c.campo, c.mensagem])) : {}, todos = { ...daApi, ...erros };
+  const daApi: Erros<Valores> = error instanceof ErroHttp ? Object.fromEntries(error.campos.map((c) => [c.campo === "precoMax" ? "preco" : c.campo, c.mensagem])) : {}, todos = { ...erros, ...daApi };
   const numero = (id: "anoMin" | "anoMax" | "kmMax" | "preco", rotulo: string, mascara: CampoFormulario["mascara"]): CampoFormulario => ({ id, rotulo, mascara, valor: v[id] ?? "", erro: todos[id] });
   const campos: (CampoEscolha | CampoFormulario)[] = [
     ...montarEscolhas(v, catalogo ?? [], todos, true), numero("anoMin", "Do ano (opcional)", "ano"), numero("anoMax", "Até ao ano (opcional)", "ano"), numero("kmMax", "Até quantos km (opcional)", "km"), numero("preco", "Preço máximo (opcional)", "euros"),

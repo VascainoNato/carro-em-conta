@@ -9,6 +9,7 @@ import { emTransacao } from '../src/config/bd.ts';
 import { criarEnvio } from '../src/services/envio.service.ts';
 import { darFuncao } from '../src/services/loja.service.ts';
 import type { Conta } from '../src/types/conta.types.ts';
+import { comAvisos } from '../src/services/notificacao.service.ts';
 import type { ContextoContas } from '../src/types/sessao.types.ts';
 import type { QuemPede } from '../src/types/relatorio.types.ts';
 import { comContas } from './apoio/contas.ts';
@@ -95,4 +96,16 @@ test('um aviso por email passa pela fila só com o id, e volta a tentar se o cor
   await ate(async () => (await trabalhos())[0]?.state === 'completed');
   assert.deepEqual(enviados.map(e => [e.para, e.assunto]), [[rita.email, 'Agora é gerente na loja Auto dono']]);
   assert.doesNotMatch(JSON.stringify(await trabalhos()), /exemplo\.pt/);
+});
+test('um pedido que segue para muitos stands não atrasa os outros avisos, e não espera entre emails', async () => {
+  const m = await comContas(), pglite = { db: fromPglite(m.db as PGlite), backend: 'pglite' as const }, dono = await m.lojista('dono'), enviados: any[] = [];
+  const preparar = await criarBoss(m.db, 'preparar', pglite); await prepararFila(preparar); await preparar.stop({ graceful: false });
+  const fila = criarFila(m.db, () => criarBoss(m.db, 'enviar', pglite)), ctx = { db: m.db, fila, avisos: { enviar: () => {} } }, pedido = { solicitacao: dono.id, carro: 'Mini One', marca: 'Mini', operacao: 'vender' as const, concelho: 'Porto', prazo: null };
+  await comAvisos(ctx, { email: true }, async (_t, avisar) => {
+    for (let i = 0; i < 10; i++) await avisar({ tipo: 'solicitacao-nova', para: [dono.id], loja: dono.loja, email: true, dados: pedido });
+    await avisar({ tipo: 'funcao', para: [dono.id], loja: dono.loja, email: true, dados: { funcao: 'gerente' } });
+  }); await fila.fechar();
+  const w = await criarBoss(m.db, 'trabalhar', pglite), inicio = Date.now(); abertos.push(w);
+  await trabalhar(w, { db: m.db, segredo: SEGREDO, relatorios: { proposta: async () => null, criar: async () => null }, correio: { enviar: async (e: any) => { enviados.push(e.assunto); } }, siteUrl: m.siteUrl, ficheiros: { apagar: async () => {} } as any }, 2);
+  await ate(async () => enviados.length === 11); assert.match(enviados[0], /Agora é gerente/); assert.ok(Date.now() - inicio < 12_000, 'a 2 s cada, eram mais de 20');
 });

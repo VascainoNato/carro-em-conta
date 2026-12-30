@@ -13,7 +13,7 @@ export function ConsultaAberta({ consulta, visto, nota }: Props) {
       <History aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
       <div className="min-w-0">
       {consulta.nome && <p className="font-semibold wrap-anywhere">{consulta.nome}</p>}
-      {visto ? <p><strong className="font-semibold">Consulta feita: {c.quando}.</strong> Os preços e os carros são os desse momento. {nota}</p> : <p><strong className="font-semibold">Consulta feita: {c.quando}.</strong> {c.rotulo} nessa altura: <strong className="font-semibold tabular-nums">{c.valor}</strong>{c.veredicto && ` (${c.veredicto.mensagem})`}. Desta consulta só ficou guardada essa resposta: em baixo está o resultado com os preços de hoje. {nota}</p>}
+      {visto ? <p><strong className="font-semibold">Consulta feita: {c.quando}.</strong> Os preços e os veículos são os desse momento. {nota}</p> : <p><strong className="font-semibold">Consulta feita: {c.quando}.</strong> {c.rotulo} nessa altura: <strong className="font-semibold tabular-nums">{c.valor}</strong>{c.veredicto && ` (${c.veredicto.mensagem})`}. Desta consulta só ficou guardada essa resposta: em baixo está o resultado com os preços de hoje. {nota}</p>}
       </div>
     </div>
   );

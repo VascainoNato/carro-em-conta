@@ -1,6 +1,5 @@
-import Link from "next/link";
-import { Acoes } from "@/components/base/Acoes";
-import { EtiquetaConsulta } from "@/components/consultas/SeloConsulta";
+import { Mail } from "lucide-react";
+import { BaseCartao } from "@/components/quadro/BaseCartao";
 import { ICONES_ACAO, PERIGO } from "@/components/quadro/icones";
 import { Veredicto } from "@/components/resultado/Veredicto";
 import type { AcaoVista, VistaCartao } from "@/types/processo.types";
@@ -12,19 +11,12 @@ export function CartaoProcesso({ cartao: c, comAutor, ocupado, agir, pegar, larg
   // Ao terminar, o semáforo passa a dizer como acabou.
   const sinal = c.desfecho ?? c.veredicto, move = c.acoes.length > 0 && !ocupado;
   return (
-    <li draggable={move} onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", c.numero); pegar(); }} onDragEnd={largar}
-      className={`group relative rounded-xl border bg-card p-4 shadow-xs transition-shadow hover:shadow-md ${move ? "lg:cursor-grab lg:active:cursor-grabbing" : ""}`}>
-      <div className="flex items-start gap-2">
-        <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground"><EtiquetaConsulta tipo={c.tipo} compacta /><span className="whitespace-nowrap">{c.numero}</span></p>
-          <h3 className="mt-1 leading-snug font-semibold tracking-tight wrap-anywhere"><Link href={c.href} draggable={false} className="foco rounded-sm after:absolute after:inset-0 after:rounded-xl">{c.titulo}</Link></h3>
-        </div>
-        {c.acoes.length > 0 && <div className="relative z-1 -mt-2 -mr-2"><Acoes nome={`${c.titulo}, ${c.numero}`} ocupado={ocupado} acoes={c.acoes.map((a) => ({ nome: a.nome, icone: ICONES_ACAO[a.acao], fazer: () => agir(a), perigo: PERIGO.includes(a.acao) }))} /></div>}
-      </div>
+    <BaseCartao tipo={c.tipo} numero={c.numero} titulo={c.titulo} href={c.href} ocupado={ocupado} nomeAcoes={`${c.titulo}, ${c.numero}`} acoes={c.acoes.map((a) => ({ nome: a.nome, icone: ICONES_ACAO[a.acao], fazer: () => agir(a), perigo: PERIGO.includes(a.acao) }))} rodape={[comAutor ? c.autor : "Nesta coluna", c.quando]}
+      draggable={move} onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", c.numero); pegar(); }} onDragEnd={largar} className={move ? "lg:cursor-grab lg:active:cursor-grabbing" : ""}>
       <p className="mt-3"><span className="block text-sm text-muted-foreground">{c.rotulo}</span><strong className={`font-heading font-bold tracking-tight tabular-nums ${/\d/.test(c.valor) ? "text-xl" : ""}`}>{c.valor}</strong></p>
       {sinal && <div className="mt-2 text-sm"><Veredicto {...sinal} compacto /></div>}
+      {c.deCliente && <p className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-primary"><Mail aria-hidden className="size-4 shrink-0" />Pedido de cliente</p>}
       {c.notas.length > 0 && <ul className="mt-3 flex flex-wrap gap-1.5">{c.notas.map((n) => <li key={n.texto} className={`rounded-md px-2 py-0.5 text-sm font-medium ${n.tom === "atencao" ? "bg-atencao/20" : "bg-muted text-muted-foreground"}`}>{n.texto}</li>)}</ul>}
-      <p className="mt-3 flex justify-between gap-3 border-t pt-2.5 text-sm text-muted-foreground"><span className="min-w-0 truncate">{comAutor ? c.autor : "Nesta coluna"}</span><span className="shrink-0">{c.quando}</span></p>
-    </li>
+    </BaseCartao>
   );
 }

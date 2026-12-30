@@ -29,7 +29,7 @@ export const Carro = ({ cor, largura }: { cor: string; largura: number }) => (
   </Svg>
 );
 
-const NOMES: Record<Tema, string> = { comprar: "Compra", vender: "Venda", comparar: "Comparação", calculadora: "Calculadora" };
+const NOMES: Record<Tema, string> = { comprar: "Compra", vender: "Venda", comparar: "Comparação", calculadora: "Calculadora", anuncio: "Anúncio" };
 export const CARROS = [COR.sol, "#3f7be8", "#e3e9f2"];
 
 /** Uma lupa por cima do carro: a compra é ver bem antes de decidir. */
@@ -44,10 +44,10 @@ const Compra = ({ cor }: { cor: CorTema }) => (
   </View>
 );
 /** Uma placa espetada ao lado do carro. */
-const Venda = ({ cor }: { cor: CorTema }) => (
+const Venda = ({ cor, placa = "VENDE-SE" }: { cor: CorTema; placa?: string }) => (
   <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
     <View style={{ alignItems: "center" }}>
-      <View style={{ backgroundColor: "#fff", borderRadius: 3, borderWidth: 1.5, borderColor: cor.claro, paddingHorizontal: 7, paddingTop: 4, paddingBottom: 3 }}><Text style={{ fontFamily: "Titulo", fontSize: 10, lineHeight: 1.1, color: COR.marinho }}>VENDE-SE</Text></View>
+      <View style={{ backgroundColor: "#fff", borderRadius: 3, borderWidth: 1.5, borderColor: cor.claro, paddingHorizontal: 7, paddingTop: 4, paddingBottom: 3 }}><Text style={{ fontFamily: "Titulo", fontSize: 10, lineHeight: 1.1, color: COR.marinho }}>{placa}</Text></View>
       <View style={{ width: 3, height: 24, backgroundColor: COR.claro }} />
     </View>
     <Carro cor={COR.sol} largura={118} />
@@ -66,12 +66,12 @@ const Calculadora = ({ cor }: { cor: CorTema }) => (
   </View>
 );
 
-const Cena = ({ tema, cor, carros }: { tema: Tema; cor: CorTema; carros: number }) => (
-  tema === "comprar" ? <Compra cor={cor} /> : tema === "vender" ? <Venda cor={cor} /> : tema === "calculadora" ? <Calculadora cor={cor} />
+const Cena = ({ tema, cor, carros, placa }: { tema: Tema; cor: CorTema; carros: number; placa?: string }) => (
+  tema === "comprar" || tema === "anuncio" ? <Compra cor={cor} /> : tema === "vender" ? <Venda cor={cor} placa={placa} /> : tema === "calculadora" ? <Calculadora cor={cor} />
     : <View style={{ flexDirection: "row", gap: 6, alignItems: "flex-end" }}>{CARROS.slice(0, carros).map((c) => <Carro key={c} cor={c} largura={74} />)}</View>
 );
 
-export function Topo({ selo, titulo, carro, autor, data, numero, tema, cor, carros }: { /** No lugar do nome do relatório. */ selo?: string; numero?: string; titulo: string; carro: string; autor: string | null; data: string; tema: Tema; cor: CorTema; carros: number }) {
+export function Topo({ selo, placa, titulo, carro, autor, data, numero, tema, cor, carros }: { /** No lugar do nome do relatório. */ selo?: string; /** O que diz a placa ao lado do carro, em vez de "VENDE-SE". */ placa?: string; numero?: string; titulo: string; carro: string; autor: string | null; data: string; tema: Tema; cor: CorTema; carros: number }) {
   return (
     <View style={e.topo}>
       <View style={{ paddingHorizontal: M, paddingTop: 26, flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
@@ -88,7 +88,7 @@ export function Topo({ selo, titulo, carro, autor, data, numero, tema, cor, carr
           <Text style={e.h1}>{titulo}</Text>
           <Text style={{ color: COR.claro, fontSize: 12, marginTop: 3 }}>{carro}</Text>
         </View>
-        <Cena tema={tema} cor={cor} carros={carros} />
+        <Cena placa={placa} tema={tema} cor={cor} carros={carros} />
       </View>
       <View style={{ borderTopWidth: 3, borderTopColor: cor.claro, height: 17 }}>
         <Svg viewBox="0 0 595 14" style={{ width: 595, height: 14 }}><Line x1={0} y1={7} x2={595} y2={7} stroke={COR.sol} strokeWidth={1.8} strokeDasharray="16 12" /></Svg>

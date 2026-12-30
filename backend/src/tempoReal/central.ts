@@ -2,7 +2,7 @@ import type { Avisos, Evento } from '../types/chat.types.ts';
 
 /** O mínimo de uma ligação, para os testes usarem uma falsa. */
 export interface Ligacao { enviar(texto: string): void; fechar(): void }
-interface Aberta { conta: string; loja: string; sessao: string; ligacao: Ligacao }
+interface Aberta { conta: string; /** Null num particular. */ loja: string | null; sessao: string; ligacao: Ligacao }
 export type Central = ReturnType<typeof criarCentral>;
 
 /** Quem está ligado neste servidor. Com vários servidores, estes avisos terão de passar de uns para os outros. */
@@ -10,7 +10,9 @@ export function criarCentral() {
   const abertas = new Map<string, Set<Aberta>>();
   const de = (conta: string) => abertas.get(conta) ?? new Set<Aberta>();
   const ligadas = (contas: string[]) => contas.filter(c => abertas.has(c));
-  function presenca(loja: string) {
+  /** Só dentro da mesma loja: um particular não sabe de mais ninguém, nem ninguém dele. */
+  function presenca(loja: string | null) {
+    if (!loja) return;
     const daLoja = [...abertas.values()].flatMap(s => [...s]).filter(a => a.loja === loja), texto = JSON.stringify({ tipo: 'presenca', ligadas: [...new Set(daLoja.map(a => a.conta))] } satisfies Evento);
     for (const a of daLoja) a.ligacao.enviar(texto);
   }

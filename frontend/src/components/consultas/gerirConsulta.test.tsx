@@ -38,15 +38,15 @@ test("renomear: avisa quando o nome é longo de mais, mostra o erro da API e tro
   const janela = await abrir("Renomear"), campo = within(janela).getByLabelText("Nome"), guardar = within(janela).getByRole("button", { name: "Guardar" });
   fireEvent.change(campo, { target: { value: "x".repeat(61) } }); fireEvent.click(guardar);
   expect(within(janela).getByText("Use até 60 caracteres.")).toBeTruthy(); expect(campo.getAttribute("aria-invalid")).toBe("true"); expect(api.renomearConsulta).not.toHaveBeenCalled();
-  fireEvent.change(campo, { target: { value: "  Carro do João " } }); expect(campo.getAttribute("aria-invalid")).toBe("false");
+  fireEvent.change(campo, { target: { value: "  Veículo do João " } }); expect(campo.getAttribute("aria-invalid")).toBe("false");
   api.renomearConsulta.mockRejectedValueOnce(new ErroHttp("NAO_ENCONTRADO", "Esta consulta já não existe.")); fireEvent.click(guardar); await within(janela).findByText("Esta consulta já não existe.");
-  api.renomearConsulta.mockResolvedValue({ ...C, nome: "Carro do João" }); api.obterConsultas.mockResolvedValue(pagina([{ ...C, nome: "Carro do João" }, PANDA])); fireEvent.click(guardar);
-  await screen.findByRole("heading", { name: "Carro do João" }); expect(api.renomearConsulta).toHaveBeenLastCalledWith("um", "Carro do João");
+  api.renomearConsulta.mockResolvedValue({ ...C, nome: "Veículo do João" }); api.obterConsultas.mockResolvedValue(pagina([{ ...C, nome: "Veículo do João" }, PANDA])); fireEvent.click(guardar);
+  await screen.findByRole("heading", { name: "Veículo do João" }); expect(api.renomearConsulta).toHaveBeenLastCalledWith("um", "Veículo do João");
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 test("quem pode ver: mostra pessoas, grupos e links, e só retira depois de confirmar", async () => {
   api.obterAcessos.mockResolvedValue({
-    responsavel: "Auto Dono", links: [{ id: "l", titulo: "O preço deste carro: Clio", criadaEm: C.feitaEm, expiraEm: "2027-03-26T09:05:00.000Z" }],
+    responsavel: "Auto Dono", links: [{ id: "l", titulo: "O preço deste veículo: Clio", criadaEm: C.feitaEm, expiraEm: "2027-03-26T09:05:00.000Z" }],
     conversas: [{ id: "d", tipo: "direta", nome: null, pessoas: ["Rui Costa"], comContas: false, enviadaEm: C.feitaEm }, { id: "g", tipo: "grupo", nome: "Vendas", pessoas: ["Rui Costa", "Dono"], comContas: true, enviadaEm: C.feitaEm }],
   });
   api.retirarAcesso.mockResolvedValue(null);
@@ -55,7 +55,7 @@ test("quem pode ver: mostra pessoas, grupos e links, e só retira depois de conf
   fireEvent.click(within(rui).getByRole("button", { name: "Remover o acesso: Rui Costa" })); expect(api.retirarAcesso).not.toHaveBeenCalled();
   fireEvent.click(within(rui).getByRole("button", { name: "Manter" })); fireEvent.click(within(rui).getByRole("button", { name: "Remover o acesso: Rui Costa" })); fireEvent.click(within(rui).getByRole("button", { name: "Remover acesso" }));
   await waitFor(() => expect(within(janela).queryByRole("button", { name: "Remover o acesso: Rui Costa" })).toBeNull()); expect(api.retirarAcesso).toHaveBeenCalledWith("um", "d");
-  const link = within(janela).getByText("O preço deste carro: Clio").closest("li")!; fireEvent.click(within(link).getByRole("button")); fireEvent.click(within(link).getByRole("button", { name: "Remover acesso" }));
+  const link = within(janela).getByText("O preço deste veículo: Clio").closest("li")!; fireEvent.click(within(link).getByRole("button")); fireEvent.click(within(link).getByRole("button", { name: "Remover acesso" }));
   await waitFor(() => expect(links.revogarLink).toHaveBeenCalledWith("l"));
 });
 test("cancelar: diz quem deixa de ver, tira a linha, e o separador deixa reativar", async () => {

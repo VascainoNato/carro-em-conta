@@ -16,7 +16,7 @@ const OPCOES: { valor: UnidadeObjetivo; rotulo: string; nome: string }[] = [
   { valor: "euros", rotulo: "Valor fixo", nome: "Valor fixo, em euros" },
 ];
 const AJUDAS: Record<UnidadeObjetivo, string> = {
-  percentagem: "Sobre o que paga pelo carro e as despesas.", "percentagem-venda": "Sobre o preço a que vende o carro, já negociado.", euros: "O mesmo valor, seja qual for o preço.",
+  percentagem: "Sobre o que paga pelo veículo e as despesas.", "percentagem-venda": "Sobre o preço a que vende o veículo, já negociado.", euros: "O mesmo valor, seja qual for o preço.",
 };
 /** Acima disto, a API também recusa. */
 const MAXIMOS = { percentagem: 100, "percentagem-venda": 80 };

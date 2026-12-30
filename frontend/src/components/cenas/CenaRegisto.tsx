@@ -10,7 +10,7 @@ import type { Perfil } from "@/types/simulacao.types";
 /** "oficina" é para quem já tem conta e lhe mexe nos dados. */
 type Etapa = Preparacao | "oficina";
 const TITULOS: Record<Etapa, string> = {
-  sujo: "Vamos preparar o seu carro para vender",
+  sujo: "Vamos preparar o seu veículo para vender",
   lavar: "Primeiro, uma boa lavagem",
   polir: "Agora, um polimento a brilhar",
   foto: "Sorria para a fotografia",

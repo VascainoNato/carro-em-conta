@@ -27,10 +27,10 @@ export function ligarChat(servidor: Server, { db, central, siteUrl, sinal = SINA
   const origem = new URL(siteUrl).origin;
   const wss = new WebSocketServer({ noServer: true, maxPayload: LIGACAO_BYTES, perMessageDeflate: false });
 
-  /** Quem pode estar ligado agora: com sessão, numa loja e com o chat. */
+  /** Quem pode estar ligado agora: com sessão e com o chat. Um particular não tem loja. */
   async function quemE(token: string) {
     const conta = await lerSessao(db, token);
-    return conta?.loja && pode(conta.tipo, 'chat:usar') ? { conta: conta.id, loja: conta.loja.id } : null;
+    return conta && pode(conta.tipo, 'chat:conversar') ? { conta: conta.id, loja: conta.loja?.id ?? null } : null;
   }
 
   servidor.on('upgrade', (req: IncomingMessage, s: Duplex, cabeca: Buffer) => {
@@ -48,7 +48,7 @@ export function ligarChat(servidor: Server, { db, central, siteUrl, sinal = SINA
     })().catch(() => recusar(s, 503));
   });
 
-  function receber(ws: WebSocket, token: string, quem: { conta: string; loja: string }) {
+  function receber(ws: WebSocket, token: string, quem: { conta: string; loja: string | null }) {
     let viva = true, recados: number[] = [];
     const sair = central.juntar({ ...quem, sessao: hashToken(token), ligacao: { enviar: t => { if (ws.readyState === ws.OPEN) ws.send(t); }, fechar: () => ws.close(4001, 'sem acesso') } });
     const fechar = () => { clearInterval(relogio); sair(); };
@@ -57,7 +57,7 @@ export function ligarChat(servidor: Server, { db, central, siteUrl, sinal = SINA
       viva = false; ws.ping();
       // A sessão pode ter expirado, ou a pessoa ter mudado de loja, com a ligação aberta.
       const agora = await quemE(token);
-      if (agora?.loja !== quem.loja) ws.close(4001, 'sem acesso');
+      if (!agora || agora.loja !== quem.loja) ws.close(4001, 'sem acesso');
     })().catch(() => {}), sinal * 1000).unref();
     ws.on('pong', () => { viva = true; });
     ws.on('close', fechar);

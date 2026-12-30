@@ -44,6 +44,14 @@ export const IconeCalculadora = (p: Props) => (
     <path d="M8 14h.01M12 14h.01M8 17.800h.01M12 17.800h.01" strokeWidth="2.25" /><path d="M16 14v3.8" strokeWidth="2.25" />
   </Icone>
 );
+/** Avaliar um anúncio: a página do anúncio e o elo do link. */
+export const IconeAnuncio = (p: Props) => (
+  <Icone {...p}>
+    <Cheio d="M4 3.5h16a1.500 1.500 0 0 1 1.500 1.500v3.500h-19V5A1.500 1.500 0 0 1 4 3.500z" />
+    <path d="M10 20H4a1.500 1.500 0 0 1-1.500-1.500V5A1.500 1.500 0 0 1 4 3.500h16A1.500 1.500 0 0 1 21.500 5v6M2.500 8.500h19M6 12.500h5M6 16h3" />
+    <path d="M15.500 19.500H15a2.500 2.500 0 0 1 0-5h.5M18.500 14.500h.5a2.500 2.500 0 0 1 0 5h-.5M15.500 17h3" />
+  </Icone>
+);
 /** Consultas: a ficha guardada e a lupa. */
 export const IconeConsultas = (p: Props) => (
   <Icone {...p}>

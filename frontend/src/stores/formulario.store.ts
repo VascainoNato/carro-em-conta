@@ -23,13 +23,16 @@ export function criarFormulario<V, E>(escrito: V, erros: E) {
 /** O estado de um formulário. As ações escrevem-se no hook de cada um e ligam-se com "useAcoes". */
 export function useFormulario<V, E>(vazio: V, semErros: E) {
   const [loja] = useState(() => criarFormulario(vazio, semErros));
+  const escrito = useStore(loja, (s) => s.escrito);
   const [acoes] = useState(() => ({
+    /** Ainda ninguém mexeu. Compara com o início desta store, e não com a constante de quem a usa: essa muda quando o código se atualiza com a página aberta. */
+    intacto: (x: V) => x === loja.getInitialState().escrito,
     setEscrito: (novo: Novo<V>) => loja.setState((s) => ({ escrito: aplicar(novo, s.escrito) })),
     setErros: (novo: Novo<E>) => loja.setState((s) => ({ erros: aplicar(novo, s.erros) })),
     falhar: (erros: E) => loja.setState((s) => ({ erros, falhas: s.falhas + 1 })),
     limpar: () => loja.setState({ escrito: vazio, erros: semErros, falhas: 0 }),
   }));
-  return { loja, escrito: useStore(loja, (s) => s.escrito), erros: useStore(loja, (s) => s.erros), ...acoes };
+  return { loja, escrito, erros: useStore(loja, (s) => s.erros), ...acoes };
 }
 
 /** Liga as ações do hook à store. As funções da store são sempre as mesmas e chamam a versão mais recente das do hook. */

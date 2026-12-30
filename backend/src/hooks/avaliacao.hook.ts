@@ -2,7 +2,7 @@ import { FAIXAS_KM, KM_POR_ANO, MINIMO_POR_BARRA, PARECIDOS_MINIMO, PARECIDOS_SU
 import { descreverMini } from '../config/mini.ts';
 import { juntarVersao, nomeFamilia, nomeVersao, ordemVersao, versoesProximas } from '../config/versoes.ts';
 import type { Criterio, EntradaAvaliacao, MarcaCatalogo, ModeloCatalogo, Precos } from '../types/avaliacao.types.ts';
-import type { PontoKm } from '../types/mercado.types.ts';
+import type { PontoAno, PontoKm } from '../types/mercado.types.ts';
 
 /** Um lado a null está em aberto. */
 export const dentroDe = (v: number, min: number | null | undefined, max: number | null | undefined) => v >= (min ?? -Infinity) && v <= (max ?? Infinity);
@@ -20,6 +20,10 @@ export function semRepetidos<T extends Carro>(carros: T[]): T[] {
     return !vistos.has(chave) && Boolean(vistos.add(chave));
   });
 }
+
+/** Tira o próprio carro da comparação, também quando está noutro site com outro preço. Com um km redondo só sai se o preço for igual, porque pode ser coincidência. */
+export const semEstes = <T extends Carro & { id?: string }>(carros: T[], estes: (Pick<Carro, 'ano' | 'km'> & { id?: string; preco: number | null })[]): T[] =>
+  carros.filter(c => !estes.some(e => (e.id !== undefined && e.id === c.id) || (c.km !== null && c.ano === e.ano && c.km === e.km && (c.km % 1000 !== 0 || c.preco === e.preco))));
 
 /** Dentro de um intervalo, todos os anos e todos os km servem por igual. */
 export const distancia = (c: Carro, alvo: Alvo) => (alvo.ano === null ? 0 : Math.abs((c.ano ?? 0) - alvo.ano) * KM_POR_ANO) + (alvo.km === null ? 0 : Math.abs((c.km ?? 0) - alvo.km));
@@ -73,6 +77,12 @@ export function calcularPrecos(ordenados: number[]): Precos {
     return Math.round(a + (i - base) * ((ordenados[base + 1] ?? a) - a));
   };
   return { baixo: em(0.25), mercado: em(0.5), alto: em(0.75), media: Math.round(ordenados.reduce((s, p) => s + p, 0) / ordenados.length) };
+}
+
+/** Preço do meio em cada ano. */
+export function precosPorAno(carros: Carro[]): PontoAno[] {
+  const anos = [...new Set(carros.flatMap(c => c.ano ?? []))].sort((a, b) => a - b);
+  return anos.map(ano => { const precos = carros.filter(c => c.ano === ano).map(c => c.preco).sort((a, b) => a - b); return { ano, mediana: calcularPrecos(precos).mercado, anuncios: precos.length }; });
 }
 
 /** Preço do meio em cada faixa de km. Deixa de fora as faixas com poucos carros. */

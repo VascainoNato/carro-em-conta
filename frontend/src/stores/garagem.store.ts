@@ -4,7 +4,7 @@ import type { DiasParado, OrdemGaragem } from "@/types/garagem.types";
 /** O que se escolheu ver na garagem e a janela aberta. Os carros ficam no React Query, e o carro aberto no endereço. */
 interface EstadoGaragem {
   dias: DiasParado; ordem: OrdemGaragem;
-  /** "carro" sem id é um carro novo. */ janela: { tipo: "carro"; id: string | null } | { tipo: "tirar"; id: string } | { tipo: "stock" } | null;
+  /** "carro" sem id é um carro novo. */ janela: { tipo: "carro"; id: string | null } | { tipo: "tirar" | "lembretes"; id: string } | { tipo: "stock" } | null;
   /** Em que passo está a janela do carro, a contar do zero. */ passo: number;
   aviso: string | null;
 }

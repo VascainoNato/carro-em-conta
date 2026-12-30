@@ -40,8 +40,8 @@ export async function gravarAvisoMensagem(t: Db, { loja, autor, conversa }: { lo
   await t.query('select 1 from conversa where id = $1 for no key update', [conversa]);
   await t.query(`delete from notificacao where loja_id = $1 and tipo = 'mensagem' and dados->>'conversa' = $2 and conta_id <> $3`, [loja, conversa, autor]);
   return (await t.query(`insert into notificacao (conta_id, loja_id, sobre_id, tipo, dados)
-    select x.conta_id, $1::uuid, $3::uuid, 'mensagem', jsonb_build_object('conversa', x.id, 'onde', x.tipo, 'nome', x.nome, 'total', x.total)
-    from (select p.conta_id, v.id, v.tipo, v.nome, (${POR_LER}) total from participante p join conversa v on v.id = p.conversa_id join conta c on c.id = p.conta_id
+    select x.conta_id, $1::uuid, $3::uuid, 'mensagem', jsonb_build_object('conversa', x.id, 'onde', x.tipo, 'nome', coalesce(x.nome, x.outro), 'total', x.total)
+    from (select p.conta_id, v.id, v.tipo, v.nome, (select case when s.conta_id = p.conta_id then d.nome_stand else k.nome end from atendimento a join solicitacao s on s.id = a.solicitacao_id join conta k on k.id = s.conta_id join loja l on l.id = a.loja_id join conta d on d.id = l.dono_id where a.id = v.atendimento_id) outro, (${POR_LER}) total from participante p join conversa v on v.id = p.conversa_id join conta c on c.id = p.conta_id
       where v.id = $2::uuid and v.loja_id = $1::uuid and p.saiu_em is null and c.suspensa_em is null and p.conta_id <> $3::uuid) x where x.total > 0 returning conta_id`, [loja, conversa, autor])).rows.map((l: any) => l.conta_id);
 }
 /** Depois de ler, de apagar uma mensagem ou de sair do grupo: o total acerta-se e, sem nada por ler, o aviso sai. */

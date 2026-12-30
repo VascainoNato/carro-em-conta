@@ -14,7 +14,7 @@ const detalhe: DetalheAvaliacao = {
   linha: [{ km: 60000, mediana: 10500, anuncios: 6 }, { km: 80000, mediana: 10000, anuncios: 6 }, { km: 100000, mediana: 9000, anuncios: 5 }],
   pesos: { porAno: 800, por10Mil: 200, carros: 60 }, combustiveis: [grupo("diesel", 10000), grupo("gasolina", 9000)], caixas: [grupo("manual", 9000), grupo("automatica", 12000)], distritos: [grupo("Lisboa", 10500), grupo("Porto", 9500)],
   proximos: [{ marca: "Renault", modelo: "clio", ano: 2019, mediana: 9900, km: 70000, anuncios: 40 }], concorrentes: { quantos: 7, carros: [carro("1", 8500)] },
-  base: { carros: 16, sites: 3, recolha: "2026-12-28", nivel: "media", explicacao: "Carros suficientes para comparar, mas em menor número ou com preços mais dispersos." },
+  base: { carros: 16, sites: 3, recolha: "2026-12-28", nivel: "media", explicacao: "Veículos suficientes para comparar, mas em menor número ou com preços mais dispersos." },
 };
 const entrada = (operacao: "comprar" | "vender"): EntradaAvaliacao => ({ operacao, marca: "Citroën", modelo: "c3", ano: 2018, km: 90000, combustivel: null, caixa: null, preco: null, reparacao: 0 });
 const avaliacao = (d?: Partial<DetalheAvaliacao> | null): Avaliacao => ({
@@ -39,7 +39,7 @@ const modelo = (nome: string, km: number) => ({ filtro: { marca: "X", modelo: no
 test("os textos novos só têm factos, sem recomendações", () => {
   const textos = [ver(pedido("comprar")), ver(pedido("vender")), ver(pedido("comprar", true), undefined, simulacao), ver(pedido("vender", true), undefined, simulacao)].map((v) => [v.vista.resumo, v.detalhe]);
   const todos = limpo([textos, factosDaComparacao([modelo("a", 50000), modelo("b", 90000)], ["A", "B"])]);
-  expect(todos).toMatch(/Os 16 carros comparados custam entre 7\.000 € e 13\.000 €/);
+  expect(todos).toMatch(/Os 16 veículos comparados custam entre 7\.000 € e 13\.000 €/);
   expect(todos).not.toMatch(/recomend|aconselh|sugerimos|\bdev(e|em|ia)\b|negoceie|\bcompre\b|\bvenda já|\banuncie\b|melhor (compra|negócio|opção)|vale a pena|aproveite|evite|você/i);
 });
 test("cada relatório tem a sua cor, e a calculadora também", () => {
@@ -52,9 +52,9 @@ test("a estrada passa por um ponto por grupo, à mesma distância, com os seus k
   expect(limpo(e.eixoX.map((m) => m.rotulo))).toBe('["60.000 km","80.000 km","100.000 km"]');
   // 90.000 km fica a meio do segundo troço, e o preço pedido dentro do gráfico.
   expect(e.carro).toMatchObject({ x: 75 }); expect(e.carro!.y).toBeGreaterThan(0);
-  expect(e.legenda).toContain("de 5 a 6 carros");
+  expect(e.legenda).toContain("de 5 a 6 veículos");
 });
-test("um carro com mais ou menos km do que os outros fica na ponta da estrada", () => {
+test("um veículo com mais ou menos km do que os outros fica na ponta da estrada", () => {
   const onde = (km: number) => ver({ ...pedido("comprar"), entrada: { ...entrada("comprar"), km } } as PedidoPartilha).detalhe.estrada!.carro!.x;
   expect([onde(10), onde(60000), onde(999000)]).toEqual([0, 0, 100]);
 });
@@ -73,7 +73,7 @@ test("a régua marca o preço no quarto certo, e nas pontas quando fica de fora"
 });
 test("o preço em que o lucro é zero, e um prejuízo dito como prejuízo", () => {
   const v = ver(pedido("comprar", true), undefined, simulacao);
-  expect(limpo(v.vista.resumo.factos.slice(0, 2).map((f) => f.texto))).toBe('["O lucro é zero se o carro for vendido por 6.100 €.","Com a venda 10% abaixo do preço de mercado, o prejuízo é de 500 €."]');
+  expect(limpo(v.vista.resumo.factos.slice(0, 2).map((f) => f.texto))).toBe('["O lucro é zero se o veículo for vendido por 6.100 €.","Com a venda 10% abaixo do preço de mercado, o prejuízo é de 500 €."]');
   expect(v.detalhe.cenarios!.linhas.map((l) => l.tom)).toEqual([undefined, "mau"]);
   // Uma parcela a zero não é um passo.
   expect(v.detalhe.cascata!.passos.map((p) => p.rotulo)).toEqual(["Preço de mercado", "Lucro pretendido", "Preço máximo a pagar"]);
@@ -86,11 +86,11 @@ test("em \"só o preço de mercado\" não saem contas, cenários nem o preço pe
 test("a conclusão tem a cor do semáforo e diz onde fica o preço", () => {
   const analise = (codigo: "bom-preco" | "preco-normal" | "caro", total: number, mensagem: string) => ({ ...avaliacao(), analise: { total, diferenca: total - 9000, codigo, mensagem, maisBaratos: 3 } });
   const de = (a: Avaliacao, op: "comprar" | "vender" = "comprar") => ver(pedido(op), a).vista;
-  expect(limpo(de(analise("caro", 12150, "Caro")).resumo.conclusao)).toBe('{"tom":"mau","titulo":"Caro","texto":"Este carro custa 12.150 €, 35% acima do preço de mercado."}');
+  expect(limpo(de(analise("caro", 12150, "Caro")).resumo.conclusao)).toBe('{"tom":"mau","titulo":"Caro","texto":"Este veículo custa 12.150 €, 35% acima do preço de mercado."}');
   expect([de(analise("bom-preco", 7000, "Bom preço")), de(analise("preco-normal", 9000, "Preço normal"))].map((v) => [v.veredicto?.tom, v.resumo.conclusao?.tom])).toEqual([["bom", "bom"], ["atencao", "atencao"]]);
   // Bom preço, preço de mercado e caro, sempre por esta ordem de luzes, e o carro na linha dele.
   const { precos } = de(analise("caro", 12150, "Caro"));
-  expect(precos.map((p) => [p.tom, limpo(p.aqui)])).toEqual([["bom", "null"], ["atencao", "null"], ["mau", '"Este carro: 12.150 €"']]);
+  expect(precos.map((p) => [p.tom, limpo(p.aqui)])).toEqual([["bom", "null"], ["atencao", "null"], ["mau", '"Este veículo: 12.150 €"']]);
   expect(de(avaliacao()).resumo.conclusao).toBeNull();
 });
 test("com contas, a conclusão compara o preço pedido com o máximo a pagar", () => {

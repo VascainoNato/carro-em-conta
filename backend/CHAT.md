@@ -1,12 +1,12 @@
 # Chat da loja
 
-Só para lojistas, gerentes e vendedores (`chat:usar`), e só dentro da própria loja.
+Para lojistas, gerentes e vendedores (`chat:usar`), e só dentro da própria loja. Os particulares só entram nas conversas com os stands que lhes enviaram propostas (`chat:conversar`; ver a fase 5 em `PARTICULARES.md`).
 
 ## Como funciona
 
 Tudo o que se grava vai por um pedido HTTP normal. A mensagem fica primeiro no banco e só depois o WebSocket avisa quem está ligado. Se a ligação cair, o site liga-se outra vez e volta a pedir as conversas e as mensagens.
 
-Tipos de conversa: `geral` ("Toda a loja", criada sozinha), `grupo` (só o lojista e os gerentes criam e mudam) e `direta` (duas pessoas).
+Tipos de conversa: `geral` ("Toda a loja", criada sozinha), `grupo` (só o lojista e os gerentes criam e mudam) `direta` (duas pessoas) e `cliente` (um particular e um stand, sobre um pedido).
 
 - O lojista e os gerentes **não** leem as conversas a dois em que não está.
 - Quem entra num grupo vê só as mensagens a partir desse momento.

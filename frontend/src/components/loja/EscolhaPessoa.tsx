@@ -1,4 +1,4 @@
-import { PERIODOS } from "@/lib/periodos";
+import { EscolhaPeriodo } from "@/components/campos/EscolhaPeriodo";
 import type { Dias } from "@/types/ecra.types";
 import { usePessoas } from "@/hooks/usePessoas";
 
@@ -11,7 +11,7 @@ export function EscolhaPessoa({ pessoa, dias, filtrar, legenda, sempre }: Props)
   return (
     <div className="flex flex-wrap gap-3 max-sm:w-full">
       {pessoas.length > (sempre ? 0 : 1) && <label className="flex items-center gap-3 font-medium max-sm:w-full">De<select value={pessoa} onChange={(e) => filtrar({ pessoa: e.target.value })} className={`${LISTA} sm:w-52`}><option value="">Toda a equipa</option>{pessoas.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select></label>}
-      <label className="flex items-center gap-3 font-medium max-sm:w-full"><span className="sr-only">{legenda}</span><select value={dias} onChange={(e) => filtrar({ dias: e.target.value as Dias })} className={`${LISTA} sm:w-48`}>{PERIODOS.map((p) => <option key={p.valor} value={p.valor}>{p.rotulo}</option>)}</select></label>
+      <EscolhaPeriodo legenda={legenda} valor={dias} mudar={(d) => filtrar({ dias: d })} semPeriodo={false} className="max-sm:w-full" />
     </div>
   );
 }

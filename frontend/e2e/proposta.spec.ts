@@ -23,7 +23,7 @@ test("da aprovação ao cliente: a proposta segue por email e por link, sem as c
   // O cliente não tem conta.
   const email = await lerEmail(cliente, /Proposta/), url = new URL(email.texto.match(/https?:\/\/\S+\/proposta\/[0-9a-f]{32}/)![0]); expect(email.anexos).toHaveLength(1);
   const dele = await (await browser.newContext(opcoes)).newPage(); await dele.goto(url.pathname);
-  await expect(dele.getByRole("heading", { level: 1, name: "Proposta para comprar o seu carro" })).toBeVisible(); await expect(dele.getByText(/^5.?100/)).toBeVisible(); await semScrollHorizontal(dele);
+  await expect(dele.getByRole("heading", { level: 1, name: "Proposta para comprar o seu veículo" })).toBeVisible(); await expect(dele.getByText(/^5.?100/)).toBeVisible(); await semScrollHorizontal(dele);
   const descarga = dele.waitForEvent("download"); await dele.getByRole("button", { name: "Descarregar PDF" }).click();
   const partes: Buffer[] = []; for await (const p of await (await descarga).createReadStream()) partes.push(p as Buffer);
   const { consulta } = await dados<{ consulta: { numero: string } }>(vendedor.api.get(`/api/processos/${id}`)), pdf = await lerPdf(Buffer.concat(partes)), pagina = await dele.content();

@@ -1,12 +1,9 @@
 import { Router, type Request } from 'express';
 import { responder } from '../middlewares/resposta.ts';
-import { limitarConta } from '../middlewares/limitarConta.ts';
 import { contaDe, exigirPermissao, exigirSessao, semCache } from '../middlewares/sessao.ts';
 import { validar } from '../middlewares/validar.ts';
-import { acessoSchema, consultaIdSchema, consultaSchema, listaSchema, nomeSchema, numeroSchema, procuraSchema, resumoSchema } from '../schemas/consulta.schema.ts';
-import { abrir, acessos, cancelar, guardar, listar, partilhar, procurar, procurarNumero, reativar, renomear, resumo, retirarAcesso } from '../services/consulta.service.ts';
-import { escolhaStandsSchema } from '../schemas/conta.schema.ts';
-import { partilharComStands, partilharSozinha, verStands } from '../services/stands.service.ts';
+import { acessoSchema, consultaIdSchema, consultaSchema, interesseSchema, listaSchema, nomeSchema, numeroSchema, procuraSchema, resumoSchema } from '../schemas/consulta.schema.ts';
+import { abrir, acessos, cancelar, dizerInteresse, guardar, listar, partilhar, procurar, procurarNumero, reativar, renomear, resumo, retirarAcesso } from '../services/consulta.service.ts';
 import type { ContextoContas } from '../types/sessao.types.ts';
 
 const idDe = (req: Request) => validar(consultaIdSchema, req, 'params').id;
@@ -28,15 +25,10 @@ export const consultaRoutes = (ctx: ContextoContas, db = ctx.db) => Router()
     const { consulta, propria } = await abrir(db, contaDe(res), idDe(req));
     responder(res, consulta, { propria });
   })
-  .post('/', async (req, res) => {
-    const c = await guardar(ctx, contaDe(res), validar(consultaSchema, req, 'body'));
-    await partilharSozinha(ctx, contaDe(res), c);
-    responder(res, c);
-  })
-  .get('/:id/stands', async (req, res) => responder(res, await verStands(ctx, contaDe(res), idDe(req))))
-  .post('/:id/stands', limitarConta(20, 3600), async (req, res) => responder(res, await partilharComStands(ctx, contaDe(res), idDe(req), validar(escolhaStandsSchema, req, 'body').stands)))
+  .post('/', async (req, res) => responder(res, await guardar(ctx, contaDe(res), validar(consultaSchema, req, 'body'))))
   .post('/:id/partilha', async (req, res) => responder(res, await partilhar(db, contaDe(res).id, idDe(req))))
   .patch('/:id', async (req, res) => responder(res, await renomear(ctx, contaDe(res).id, idDe(req), validar(nomeSchema, req, 'body').nome)))
+  .put('/:id/interesse', async (req, res) => responder(res, await dizerInteresse(db, contaDe(res), idDe(req), validar(interesseSchema, req, 'body'))))
   .post('/:id/reativar', async (req, res) => responder(res, await reativar(ctx, contaDe(res).id, idDe(req))))
   .get('/:id/acessos', async (req, res) => responder(res, await acessos(db, contaDe(res).id, idDe(req))))
   .delete('/:id/acessos/:conversa', async (req, res) => {

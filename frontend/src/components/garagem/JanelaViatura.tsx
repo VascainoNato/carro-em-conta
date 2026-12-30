@@ -58,11 +58,11 @@ function Formulario({ j }: { j: Vista }) {
   );
 }
 
-/** Juntar um carro à garagem, ou alterar o que lá está, por passos. */
+/** Juntar um veículo à garagem, ou alterar o que lá está, por passos. */
 export function JanelaViatura() {
   const j = useJanelaViatura();
   return (
-    <Janela larga="formulario" aberta={j.aberta} fechar={j.fechar} titulo={j.novo ? "Adicionar um carro" : "Alterar o carro"} texto={j.daLoja ? "Toda a equipa vê os carros da garagem da loja." : "Os carros da sua garagem só aparecem na sua conta."}>
+    <Janela larga="formulario" aberta={j.aberta} fechar={j.fechar} titulo={j.novo ? "Adicionar veículo" : "Alterar veículo"} texto={j.daLoja ? "Toda a equipa vê os veículos da garagem da loja." : "Os veículos da sua garagem só aparecem na sua conta."}>
       <Formulario j={j} />
     </Janela>
   );

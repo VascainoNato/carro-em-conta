@@ -7,7 +7,7 @@ import { Triangulo } from "@/components/cenas/Triangulo";
 export function CenaAvaria({ chamado = false }: { /** O pedido já seguiu: o capô fecha e o carro espera. */ chamado?: boolean }) {
   return (
     <Patio estado="avaria" className="registo">
-      <p aria-hidden className="patio-titulo registo-titulo">{chamado ? "A ajuda vem a caminho" : "Vamos pôr o carro a andar"}</p>
+      <p aria-hidden className="patio-titulo registo-titulo">{chamado ? "A ajuda vem a caminho" : "Vamos pôr o veículo a andar"}</p>
       <div aria-hidden className="patio-chao">
         <div className="avaria">
           <Triangulo className="avaria-triangulo" />

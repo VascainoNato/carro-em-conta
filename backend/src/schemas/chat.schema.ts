@@ -20,4 +20,4 @@ export const mensagemSchema = z.object({ chave, texto: texto.default(''), anexo:
   .refine(m => m.texto !== '' || m.anexo !== undefined, { path: ['texto'], error: 'Escreva uma mensagem.' });
 export const partilharSchema = z.object({ chave, consulta: id('Consulta desconhecida.'), texto: texto.default(''), comContas: z.boolean().default(true) });
 export const lidaSchema = z.object({ ate: z.number().int().positive() });
-export const anexoSchema = z.object({ tipo: z.enum(['imagem', 'audio', 'video', 'documento'], 'Este tipo de ficheiro não é aceite.'), nome: z.string().max(300).default('') });
+export const anexoSchema = z.object({ tipo: z.enum(['imagem', 'audio', 'video', 'documento'], 'Este tipo de ficheiro não é aceite.'), nome: z.string().max(300).default(''), /** Obrigatória para um particular. */ conversa: z.uuid().optional() });

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { abrirComo, criarConta, dados } from "./apoio/contas";
-import { semScrollHorizontal } from "./apoio/pagina";
+import { abrirComo, comConta, criarConta, dados } from "./apoio/contas";
+import { dizerIntencao, semScrollHorizontal } from "./apoio/pagina";
 
 const PERGUNTA = "O intervalo de anos é muito largo";
 const semQuilometrosExatos = async (page: Page) => { await page.getByText("Não sei os quilómetros exatos").click(); await page.getByLabel("Até", { exact: true }).last().fill("300000"); };
@@ -16,12 +16,13 @@ async function escolher(page: Page, modelo: string, de: string, ate: string) {
 }
 const contarPedidos = (page: Page, caminho: string) => { const p = { n: 0 }; page.on("request", (r) => { if (r.method() === "POST" && r.url().endsWith(caminho)) p.n++; }); return p; };
 
-test("vender com intervalos: 7 anos não pergunta, e diz se o mercado está no intervalo de preço", async ({ page }) => {
+test("vender com intervalos: 7 anos não pergunta, e diz se o mercado está no intervalo de preço", async ({ browser, contextOptions, viewport }) => {
+  const page = await comConta({ browser, contextOptions, viewport }, "particular");
   await page.goto("/vender/particular");
   await escolher(page, "Clio", "2015", "2021");
   await semScrollHorizontal(page);
   await page.getByRole("button", { name: "Continuar" }).click();
-  await page.getByText("Intervalo", { exact: true }).click();
+  await page.getByText("Intervalo", { exact: true }).click(); await dizerIntencao(page);
   await page.getByLabel("De", { exact: true }).fill("9000"); await page.getByLabel("Até", { exact: true }).fill("100");
   await page.locator("form button[type=submit]").click();
   await expect(page.getByText("Tem de ser igual ou maior do que o primeiro.")).toBeVisible();
@@ -40,12 +41,12 @@ test("comprar com 8 anos: pergunta, deixa alterar sem pesquisar e avisa no resul
   await escolher(page, "Todos os modelos", "2014", "2021");
   await expect(page.getByLabel("Versão")).toHaveCount(0);
   await page.getByRole("button", { name: "Continuar" }).click();
-  await page.getByText("Intervalo", { exact: true }).click();
+  await page.getByText("Intervalo", { exact: true }).click(); await dizerIntencao(page);
   await page.getByLabel("Até", { exact: true }).fill("15000");
   const pesquisar = page.locator("form button[type=submit]");
   await pesquisar.click();
   const janela = page.getByRole("dialog", { name: PERGUNTA });
-  await expect(janela).toContainText("Escolheu carros de 2014 a 2021 (8 anos).");
+  await expect(janela).toContainText("Escolheu veículos de 2014 a 2021 (8 anos).");
   await page.keyboard.press("Escape"); await expect(janela).toBeHidden();
   await pesquisar.click(); await janela.getByRole("button", { name: "Alterar o intervalo" }).click();
   await expect(page.getByRole("group", { name: "Ano", exact: true }).getByLabel("De", { exact: true })).toHaveValue("2014");
@@ -54,7 +55,7 @@ test("comprar com 8 anos: pergunta, deixa alterar sem pesquisar e avisa no resul
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Continuar" }).click(); await pesquisar.click(); await janela.getByRole("button", { name: "Continuar" }).click();
-  const aviso = page.getByText(/^Pesquisou carros de 2014 a 2021 \(8 anos\)\./);
+  const aviso = page.getByText(/^Pesquisou veículos de 2014 a 2021 \(8 anos\)\./);
   await expect(aviso).toBeVisible(); await expect(page.getByText(/orçamento/).first()).toBeVisible(); expect(pedidos.n).toBe(1);
   await semScrollHorizontal(page);
   await expect.poll(async () => (await dados<unknown[]>(dono.api.get("/api/conta/consultas"))).length).toBe(1);
@@ -66,7 +67,8 @@ test("comprar com 8 anos: pergunta, deixa alterar sem pesquisar e avisa no resul
   await expect(page.getByRole("group", { name: "Ano", exact: true }).getByLabel("Até", { exact: true })).toHaveValue("2021");
 });
 
-test("calculadora: intervalo largo, com o cursor de volta ao ano", async ({ page }) => {
+test("calculadora: intervalo largo, com o cursor de volta ao ano", async ({ browser, contextOptions, viewport }) => {
+  const page = await comConta({ browser, contextOptions, viewport }, "particular");
   const pedidos = contarPedidos(page, "/api/avaliacoes");
   await page.goto("/avancado");
   await escolher(page, "Todos os modelos", "2010", "2021");
@@ -74,11 +76,12 @@ test("calculadora: intervalo largo, com o cursor de volta ao ano", async ({ page
   await page.getByRole("button", { name: "Calcular" }).click(); await janela.getByRole("button", { name: "Alterar o intervalo" }).click();
   await expect(page.getByRole("group", { name: "Ano", exact: true }).getByLabel("De", { exact: true })).toBeFocused(); expect(pedidos.n).toBe(0);
   await page.getByRole("button", { name: "Calcular" }).click(); await janela.getByRole("button", { name: "Continuar" }).click();
-  await expect(page.getByText(/^Pesquisou carros de 2010 a 2021/)).toBeVisible(); await expect(page.getByText("Os carros da sua pesquisa.")).toBeVisible();
+  await expect(page.getByText(/^Pesquisou veículos de 2010 a 2021/)).toBeVisible(); await expect(page.getByText("Os veículos da sua pesquisa.")).toBeVisible();
   await semScrollHorizontal(page);
 });
 
-test("comparar todos os modelos de uma marca com um modelo, por intervalo", async ({ page }) => {
+test("comparar todos os modelos de uma marca com um modelo, por intervalo", async ({ browser, contextOptions, viewport }) => {
+  const page = await comConta({ browser, contextOptions, viewport }, "particular");
   await page.goto("/comparar");
   const [um, dois] = ["1.º modelo", "2.º modelo"].map((name) => page.getByRole("group", { name }));
   await um.getByLabel("Marca").selectOption("Renault"); await um.getByLabel("Modelo", { exact: true }).selectOption({ label: "Todos os modelos" });
@@ -89,7 +92,7 @@ test("comparar todos os modelos de uma marca com um modelo, por intervalo", asyn
   await page.getByRole("button", { name: "Comparar", exact: true }).click();
   const janela = page.getByRole("dialog", { name: PERGUNTA });
   await expect(janela).toContainText("Escolheu Renault (todos os modelos) desde 2005."); await janela.getByRole("button", { name: "Continuar" }).click();
-  await expect(page.getByRole("heading", { name: "Lado a lado" })).toBeVisible(); await expect(page.getByText(/pesquisou carros desde 2005/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lado a lado" })).toBeVisible(); await expect(page.getByText(/pesquisou veículos desde 2005/)).toBeVisible();
   await expect(page.getByText(/cerca de 90\.000\skm/).first()).toBeVisible();
   await semScrollHorizontal(page);
 });

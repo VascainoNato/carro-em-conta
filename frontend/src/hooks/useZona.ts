@@ -5,10 +5,10 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useMemo } from "react";
 import { formatarData } from "@/lib/formatar";
 import { pode } from "@/lib/permissoes";
-import { JANELAS, montarAvisoMercado, montarCartao, montarLista, montarZonas, OPCOES_LISTA } from "@/lib/vistaZona";
+import { GRAFICOS, JANELAS, montarAvisoMercado, montarCartao, montarEvolucao, montarLista, montarZonas, OPCOES_LISTA } from "@/lib/vistaZona";
 import { abrirAviso, eliminarAviso, obterAvisos, obterZona } from "@/services/zona.service";
 import { abrirJanelaZona, avisarZona, reporZona, useZonaStore, verZona } from "@/stores/zona.store";
-import type { FiltroZona, Janela, Zona, VistaAvisoMercado } from "@/types/zona.types";
+import type { FiltroZona, GraficoAviso, Janela, Zona, VistaAvisoMercado } from "@/types/zona.types";
 import { useConta } from "./useConta";
 import { montarVeiculo } from "./useMercado";
 import { usePaginaLocal } from "./usePaginacao";
@@ -17,23 +17,23 @@ export const MERCADO = "/painel/mercado";
 export const chaveAvisos = (conta: string | undefined) => ["zona", conta, "avisos"];
 
 const SEM_FILTROS: FiltroZona = {};
-function useDadosZona(zona: Zona, dias: Janela, filtros = SEM_FILTROS) {
+function useDadosZona(zona: Zona, dias: Janela, filtros = SEM_FILTROS, soLoja = false) {
   const { conta } = useConta();
-  return useQuery({ queryKey: ["zona", conta?.id, "mercado", zona, dias, filtros], queryFn: ({ signal }) => obterZona({ zona, dias, ...filtros }, signal), enabled: pode(conta, "mercado:ver"), placeholderData: keepPreviousData, retry: false, staleTime: 5 * 60_000, meta: { discreto: true } });
+  return useQuery({ queryKey: ["zona", conta?.id, "mercado", zona, dias, filtros], queryFn: ({ signal }) => obterZona({ zona, dias, ...filtros }, signal), enabled: pode(conta, "mercado:ver") && (!soLoja || !!conta?.loja), placeholderData: keepPreviousData, retry: false, staleTime: 5 * 60_000, meta: { discreto: true } });
 }
 export function useZona() {
-  const { zona, dias, lista, filtros, aviso } = useZonaStore(), { data, error, refetch, isPlaceholderData } = useDadosZona(zona, dias, filtros);
+  const { conta } = useConta(), { zona, dias, lista, filtros, aviso } = useZonaStore(), { data, error, refetch, isPlaceholderData } = useDadosZona(zona, dias, filtros);
   // Ao sair, volta ao princípio: uma janela ou um aviso antigo não podem reaparecer.
   useEffect(() => reporZona, []);
   return {
-    aviso, zona, dias, lista, listas: OPCOES_LISTA, janelas: JANELAS, zonas: data ? montarZonas(data.zonas) : null, ver: verZona,
+    aviso, zona, dias, lista, listas: OPCOES_LISTA, janelas: JANELAS, zonas: data ? montarZonas(data.zonas, !!conta?.loja) : null, ver: verZona,
     vista: useMemo(() => data && { ...montarLista(data, lista, Object.keys(filtros).length > 0), zona: data.zona }, [data, lista, filtros]), atualizado: data?.atualizado ? `Dados de ${formatarData(data.atualizado)}` : null,
     aMudar: isPlaceholderData, erro: data ? null : error?.message ?? null, repetir: () => { void refetch(); },
   };
 }
-/** O cartão do painel. Se falhar, o painel fica sem ele. */
+/** O cartão do painel de quem gere uma loja. Se falhar, o painel fica sem ele. */
 export function useCartaoZona() {
-  const { data } = useDadosZona("distrito", "30");
+  const { data } = useDadosZona("distrito", "30", SEM_FILTROS, true);
   return useMemo(() => (data ? montarCartao(data) : null), [data]);
 }
 
@@ -63,11 +63,11 @@ export function useAvisosMercado() {
     erro: data ? null : error?.message ?? null, repetir: () => { void refetch(); }, fechar,
   };
 }
-/** Os anúncios que apareceram nos últimos dias para um aviso. */
+/** A evolução de um aviso e os anúncios que apareceram nos últimos dias. */
 export function useAnunciosDoAviso(id: string) {
-  const { conta } = useConta();
+  const { conta } = useConta(), grafico = useZonaStore((s) => s.grafico);
   const { data, error, refetch } = useQuery({ queryKey: [...chaveAvisos(conta?.id), id], queryFn: ({ signal }) => abrirAviso(id, signal), enabled: !!conta, retry: false, meta: { discreto: true } });
-  return { carros: data?.anuncios.map((v) => montarVeiculo(v, data.modelo === null)) ?? null, restantes: data ? data.novos - data.anuncios.length : 0, erro: data ? null : error?.message ?? null, repetir: () => { void refetch(); }, fechar };
+  return { grafico, graficos: GRAFICOS, verGrafico: (g: GraficoAviso) => verZona({ grafico: g }), evolucao: useMemo(() => data && montarEvolucao(data, grafico), [data, grafico]), carros: data?.anuncios.map((v) => montarVeiculo(v, data.modelo === null)) ?? null, restantes: data ? data.novos - data.anuncios.length : 0, erro: data ? null : error?.message ?? null, repetir: () => { void refetch(); }, fechar };
 }
 export function useEliminarAviso() {
   const cliente = useQueryClient(), { conta } = useConta(), janela = useZonaStore((s) => s.janela), alvo = janela?.tipo === "eliminar" ? janela : null;

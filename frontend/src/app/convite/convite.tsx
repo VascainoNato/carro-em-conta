@@ -22,7 +22,7 @@ function Dados({ convite }: { convite: ConviteRegisto & Pick<ConviteAberto, "con
   const cena = <CenaRegisto perfil="lojista" nome={nome} etapa={etapa} />;
   if (conta) return <JaAberta loja={convite.loja} />;
   if (passo !== "dados") return (
-    <EcraConta cena={cena} fixo titulo="Qual é a sua morada?" texto="Serve para lhe mostrar primeiro os carros mais próximos de si." voltar={CAMINHO}>
+    <EcraConta cena={cena} fixo titulo="Qual é a sua morada?" texto="Serve para lhe mostrar primeiro os veículos mais próximos de si." voltar={CAMINHO}>
       <FormularioRegisto key={passo} {...formulario} botao="Aceitar convite" aEspera="A carregar a sua conta…" />
     </EcraConta>
   );

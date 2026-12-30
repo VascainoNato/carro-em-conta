@@ -37,7 +37,7 @@ export async function prepararFila(boss: PgBoss) {
 export const pedirPdf = (boss: PgBoss, db: Db, consulta: string, espera: number) =>
   boss.send(PDF, { consulta } satisfies PedidoPdf, { singletonKey: consulta, startAfter: espera, db: adaptar(db) });
 
-const pedirAviso = (boss: PgBoss): PedirAviso => async (t, notificacao) => { await boss.send(AVISO, { notificacao } satisfies PedidoAviso, { singletonKey: String(notificacao), db: adaptar(t) }); };
+const pedirAviso = (boss: PgBoss): PedirAviso => async (t, notificacao, semPressa) => { await boss.send(AVISO, { notificacao } satisfies PedidoAviso, { priority: semPressa ? -1 : 0, singletonKey: String(notificacao), db: adaptar(t) }); };
 /** Para quem já está a trabalhar na fila e também cria avisos. */
 export const filaDe = (boss: PgBoss): Pick<Fila, 'abrirAvisos'> => ({ abrirAvisos: async () => pedirAviso(boss) });
 

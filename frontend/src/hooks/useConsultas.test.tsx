@@ -43,13 +43,13 @@ beforeEach(() => {
   jest.spyOn(window.history, "replaceState").mockImplementation((_d, _t, url) => { endereco = String(url).split("?")[1] ?? ""; ouvintes.forEach((f) => f()); });
 });
 
-test("diz o carro, o preço de que se partiu e a resposta", () => {
+test("diz o veículo, o preço de que se partiu e a resposta", () => {
   const v = montarConsulta(C, agora);
   expect([v.carro, limpo(v.detalhe), v.quando, v.rotulo, limpo(v.valor), v.veredicto?.tom]).toEqual(["Renault Clio de 2018", "85.000 km · Diesel · Preço pedido: 12.500,50 €", "Hoje, 09:05", "Preço de mercado", "13.200 €", "mau"]);
   expect(v.href).toBe("/comprar/particular?passo=resultado&consulta=um");
   const l = montarConsulta(LOJISTA, agora);
   expect([l.rotulo, limpo(l.valor), l.veredicto?.tom, l.href]).toEqual(["Preço a anunciar", "9.800 €", "atencao", "/vender/profissional?passo=resultado&consulta=dois"]);
-  expect(montarConsulta({ ...C, mercado: null, veredicto: null }, agora).valor).toBe("Sem carros suficientes");
+  expect(montarConsulta({ ...C, mercado: null, veredicto: null }, agora).valor).toBe("Sem veículos suficientes");
 });
 test("repetir preenche o formulário com o mesmo pedido", () => {
   expect(lerFormulario("comprar", "particular", valoresDe(C, [])).pedido).toEqual({ entrada: C.entrada, contas: null });
@@ -140,7 +140,7 @@ const COMP: ConsultaComparacao = { tipo: "comparacao", id: "comp", numero: "TA-C
 test("as contas da calculadora e as comparações também se leem na lista", () => {
   const a = montarConsulta(CALC, agora), b = montarConsulta(COMP, agora);
   expect([a.nome, limpo(a.detalhe), a.rotulo, limpo(a.valor), a.href]).toEqual(["Calculadora", "85.000 km · Diesel · Para comprar, como particular · Preço pedido: 12.000 €", "Preço máximo a pagar", "10.900 €", "/avancado?passo=contas&consulta=calc"]);
-  expect([b.nome, b.carro, limpo(b.detalhe), limpo(b.valor), b.href]).toEqual(["Comparação", "Renault Clio de 2020 e BMW Série 1", "Clio de 2020: 12.990 € · Série 1, Diesel: sem carros", "12.990 €", "/comparar?passo=resultado&consulta=comp"]);
+  expect([b.nome, b.carro, limpo(b.detalhe), limpo(b.valor), b.href]).toEqual(["Comparação", "Renault Clio de 2020 e BMW Série 1", "Clio de 2020: 12.990 € · Série 1, Diesel: sem veículos", "12.990 €", "/comparar?passo=resultado&consulta=comp"]);
   expect(montarNumeros(resumo({ comprar: { total: 1 }, comparar: { total: 2 }, calculadora: { total: 1 } })).gerais[0].detalhe).toBe("1 compra, 2 comparações e 1 cálculo");
 });
 test("repetir as contas da calculadora repõe todos os valores", () => {
@@ -166,9 +166,9 @@ test("o endereço escolhe a resposta, e só se oferecem escolhas que mudam a lis
   await waitFor(() => expect(result.current.estados.map((e) => e.rotulo)).toEqual(["Todas (3)", "Respostas médias (1)", "Más respostas (1)", "Sem avaliação (1)", "Partilhadas (1)", "Não partilhadas (2)"]));
 });
 
-test("com um nome próprio, o carro passa para a linha de baixo", () => {
-  const v = montarConsulta({ ...C, nome: "Carro do João" }, agora);
-  expect([v.titulo, v.carro, v.numero]).toEqual(["Carro do João", "Renault Clio de 2018", "TA-7K4M-92QX"]);
+test("com um nome próprio, o veículo passa para a linha de baixo", () => {
+  const v = montarConsulta({ ...C, nome: "Veículo do João" }, agora);
+  expect([v.titulo, v.carro, v.numero]).toEqual(["Veículo do João", "Renault Clio de 2018", "TA-7K4M-92QX"]);
   expect(limpo(v.detalhe)).toMatch(/^Renault Clio de 2018 · 85\.000 km/);
 });
 test("só um número inteiro se pergunta à API", () => {

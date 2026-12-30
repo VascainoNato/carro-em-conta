@@ -1,21 +1,24 @@
-import { ArrowLeft, Paperclip, RotateCw, Store, UserCog, Users } from "lucide-react";
+import { cn } from "cn";
+import { ArrowLeft, FileText, Paperclip, RotateCw, Store, UserCog, Users } from "lucide-react";
+import Link from "next/link";
 import { Carro } from "@/components/cenas/Carro";
 import { BolhaMensagem } from "@/components/chat/BolhaMensagem";
 import { EscritaMensagem } from "@/components/chat/EscritaMensagem";
 import { BotoesJanela } from "@/components/base/BotoesJanela";
 import { Janela } from "@/components/base/Janela";
 import { Retrato } from "@/components/chat/Retrato";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { useConversa } from "@/hooks/useChat";
 
 export function ConversaAberta({ id, mudarGrupo }: { id: string; mudarGrupo: () => void }) {
-  const { nome, iniciais, tom, tipo, ligada, detalhe, podeMudar, fechada, mensagens, envios, aCarregar, erro, repetir, antigas, voltar, escrita, apagar } = useConversa(id);
+  const { nome, iniciais, tom, tipo, ligada, detalhe, assunto, pedido, podeMudar, fechada, mensagens, envios, aCarregar, erro, repetir, antigas, voltar, escrita, apagar } = useConversa(id);
   return (
     <>
-      <header className="flex min-h-16 shrink-0 items-center gap-3 border-b bg-card px-3 sm:px-4">
+      <header className="flex min-h-16 shrink-0 items-center gap-3 border-b bg-card px-3 py-1.5 sm:px-4">
         <Button variant="ghost" className="-ml-1 size-11 lg:hidden" onClick={voltar} aria-label="Voltar às conversas"><ArrowLeft aria-hidden className="size-5" /></Button>
         <Retrato ligada={ligada} tom={tom}>{tipo === "geral" ? <Store /> : tipo === "grupo" ? <Users /> : iniciais}</Retrato>
-        <div className="min-w-0 flex-1"><h2 className="truncate text-lg leading-tight font-bold">{nome}</h2><p className="truncate text-sm text-muted-foreground">{detalhe}</p></div>
+        <div className="min-w-0 flex-1"><h2 className="truncate text-lg leading-tight font-bold">{nome}</h2>{assunto && <p className="truncate text-sm font-medium">{assunto}</p>}<p className="truncate text-sm text-muted-foreground">{detalhe}</p></div>
+        {pedido && <Link href={pedido} aria-label="Ver o pedido" title="Ver o pedido" className={cn(buttonVariants({ variant: "ghost", className: "size-11" }))}><FileText aria-hidden className="size-5" /></Link>}
         {podeMudar && <Button variant="ghost" className="size-11" onClick={mudarGrupo} aria-label="Editar grupo" title="Editar grupo"><UserCog aria-hidden className="size-5" /></Button>}
       </header>
       {/* De baixo para cima: abre na última mensagem, e as antigas entram por cima sem mexer no que se está a ler. */}
@@ -39,7 +42,7 @@ export function ConversaAberta({ id, mudarGrupo }: { id: string; mudarGrupo: () 
           </ul>
         </div>
       </div>
-      {fechada ? <p className="border-t bg-card p-4 text-center text-muted-foreground">Esta pessoa já não tem acesso à loja. Pode ler a conversa, mas não escrever.</p> : <EscritaMensagem key={id} {...escrita} />}
+      {fechada ? <p className="border-t bg-card p-4 text-center text-muted-foreground">{fechada}</p> : <EscritaMensagem key={id} {...escrita} />}
       <Janela aberta={apagar.aberta} fechar={apagar.fechar} titulo="Eliminar a mensagem?" texto="Desaparece para todos, com o ficheiro que tiver.">
         {apagar.erro && <p role="alert" className="mb-4 text-destructive">{apagar.erro}</p>}
         <BotoesJanela>

@@ -7,8 +7,8 @@ import type { Acao } from '../types/processo.types.ts';
 /** "pessoa" é sempre quem fez a consulta. A null são todas. */
 export interface FiltroDesempenho { loja: string; pessoa: string | null; dias: number }
 const valores = (f: FiltroDesempenho) => [f.loja, f.pessoa, f.dias];
-/** As comparações não têm percurso na loja, e as canceladas não contam. */
-const DA_LOJA = `q.loja_id = $1 and q.cancelada_em is null and q.tipo_lista <> 'comparar' and ($2::uuid is null or q.conta_id = $2::uuid)`;
+/** As comparações não têm percurso na loja, e as canceladas e as simulações não contam. */
+const DA_LOJA = `q.loja_id = $1 and q.cancelada_em is null and q.tipo_lista <> 'comparar' and q.atendimento_id is null and ($2::uuid is null or q.conta_id = $2::uuid)`;
 const DESDE = 'now() - make_interval(days => $3::int)', PASSOS = { dia: 'day', semana: 'week', mes: 'month' } as const;
 
 export async function contarAcoes(db: Db, f: FiltroDesempenho): Promise<{ acao: Acao; total: number; corrigidas: number }[]> {

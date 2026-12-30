@@ -5,8 +5,9 @@ import { limitarConta } from '../middlewares/limitarConta.ts';
 import { responder } from '../middlewares/resposta.ts';
 import { contaDe, exigirPermissao, exigirSessao, lojaDe, semCache } from '../middlewares/sessao.ts';
 import { validar } from '../middlewares/validar.ts';
-import { daConsultaSchema, ficheiroSchema, garagemSchema, viaturaIdSchema, viaturaSchema } from '../schemas/garagem.schema.ts';
-import { abrirViatura, garagem, guardarDaConsulta, juntarViatura, mudarViatura, tirarViatura } from '../services/garagem.service.ts';
+import { daConsultaSchema, ficheiroSchema, garagemSchema, tendenciaSchema, viaturaIdSchema, viaturaSchema } from '../schemas/garagem.schema.ts';
+import { lembretesSchema } from '../schemas/lembrete.schema.ts';
+import { abrirViatura, garagem, guardarDaConsulta, juntarViatura, mudarLembretes, mudarTendencia, mudarViatura, relatorioDaViatura, tirarViatura } from '../services/garagem.service.ts';
 import { enviosDa, receberStock } from '../services/stock.service.ts';
 import type { ContextoContas } from '../types/sessao.types.ts';
 
@@ -31,5 +32,8 @@ export function garagemRoutes(ctx: ContextoContas) {
     })
     .get('/:id', async (req, res) => responder(res, await abrirViatura(db, contaDe(res), idDe(req))))
     .put('/:id', ritmo, async (req, res) => responder(res, await mudarViatura(db, contaDe(res), idDe(req), validar(viaturaSchema, req, 'body'))))
+    .get('/:id/relatorio', ritmo, async (req, res) => responder(res, await relatorioDaViatura(db, contaDe(res), idDe(req))))
+    .put('/:id/tendencia', ritmo, async (req, res) => responder(res, await mudarTendencia(db, contaDe(res), idDe(req), validar(tendenciaSchema, req, 'body').ligada)))
+    .put('/:id/lembretes', ritmo, async (req, res) => responder(res, await mudarLembretes(db, contaDe(res), idDe(req), validar(lembretesSchema, req, 'body'))))
     .delete('/:id', async (req, res) => responder(res, await tirarViatura(db, contaDe(res), idDe(req))));
 }

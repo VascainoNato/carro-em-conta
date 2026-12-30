@@ -27,7 +27,7 @@ test("sem saídas suficientes mostra que está a recolher dados", () => {
 });
 test("o gráfico de preços destaca a faixa do valor e explica-a", () => {
   const g = montarFaixas(resumo.faixas, { nome: "a mediana", valor: 12000 })!;
-  expect(g.barras.map((b) => [semEspacos(b.rotulo), b.valor, b.largura, b.destaque])).toEqual([["10.000 a 12.000 €", "5 carros", 50, false], ["12.000 a 14.000 €", "10 carros", 100, true], ["14.000 € ou mais", "5 carros", 50, false]]);
+  expect(g.barras.map((b) => [semEspacos(b.rotulo), b.valor, b.largura, b.destaque])).toEqual([["10.000 a 12.000 €", "5 veículos", 50, false], ["12.000 a 14.000 €", "10 veículos", 100, true], ["14.000 € ou mais", "5 veículos", 50, false]]);
   expect(montarFaixas(resumo.faixas, { nome: "x", valor: 8000 })!.legenda).toMatch(/^Cada barra/);
   expect(montarFaixas([], null)).toBeNull();
 });
@@ -50,7 +50,7 @@ test("monta o pedido ou diz o que falta", () => {
   expect(montarEntrada("lojista", "vender", { ...em, objetivoEm: null }, true, 12900)).toMatchObject({ entrada: { objetivo: 15, objetivoEm: "percentagem-venda" } });
   expect(montarEntrada("particular", "comprar", em, true, 12900)).not.toHaveProperty("entrada.objetivoEm");
   expect(montarEntrada("particular", "comprar", valores, true, 12900)).toMatchObject({ entrada: { iva: false } });
-  expect(montarEntrada("lojista", "vender", { ...valores, preco: "" }, true, 12900)).toEqual({ falta: 'Preencha "Quanto pagou pelo carro" para ver as contas.' });
+  expect(montarEntrada("lojista", "vender", { ...valores, preco: "" }, true, 12900)).toEqual({ falta: 'Preencha "Quanto pagou pelo veículo" para ver as contas.' });
   expect(montarEntrada("lojista", "comprar", valores, true, null)).toHaveProperty("falta");
 });
 test("um lucro negativo passa a prejuízo", () => {
@@ -93,7 +93,7 @@ test("os gráficos da comparação mostram os mesmos anos, até 8", () => {
   const [a, b] = montarComparacao([m("a", [2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018]), m("b", [2018])]).graficos;
   expect(a.barras.map((x) => x.id)).toEqual(["2018", "2017", "2016", "2015", "2014", "2013", "2012", "2011"]);
   expect(b.barras.map((x) => x.id)).toEqual(a.barras.map((x) => x.id));
-  expect([b.barras[1].valor, b.barras[1].largura]).toEqual(["Sem carros", 0]);
+  expect([b.barras[1].valor, b.barras[1].largura]).toEqual(["Sem veículos", 0]);
 });
 test("só compara modelos completos e diferentes", () => {
   const clio = { ...VAZIO, marca: "Renault", grupo: "Clio", modelo: "clio", ano: "2020" };

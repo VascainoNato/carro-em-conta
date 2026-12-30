@@ -9,19 +9,19 @@ import { anexoIdSchema, anexoSchema, conversaIdSchema, conversasSchema, diretaSc
 import { abrirAnexo, apagar, conversarCom, conversas, enviar, guardarGrupo, ler, mensagens, partilharConsulta, pessoas, receberAnexo } from '../services/chat.service.ts';
 import type { ContextoContas } from '../types/sessao.types.ts';
 
-const quem = (res: Response) => ({ conta: contaDe(res).id, loja: lojaDe(res) });
+const quem = (res: Response) => ({ conta: contaDe(res).id, loja: contaDe(res).loja?.id ?? null }), daEquipa = (res: Response) => ({ conta: contaDe(res).id, loja: lojaDe(res) });
 
-/** O chat interno de uma loja. Cada service confirma que a pessoa está na conversa. */
+/** O chat interno de uma loja, e as conversas dela com clientes. Cada service confirma que a pessoa está na conversa. */
 export function chatRoutes(ctx: ContextoContas) {
-  const { db } = ctx, grupos = exigirPermissao('chat:grupos'), ritmo = limitarConta(MENSAGENS_POR_MINUTO, 60);
+  const { db } = ctx, equipa = exigirPermissao('chat:usar'), grupos = exigirPermissao('chat:grupos'), ritmo = limitarConta(MENSAGENS_POR_MINUTO, 60);
   const conversa = (req: Parameters<typeof validar>[1]) => validar(conversaIdSchema, req, 'params').id;
   return Router()
-    .use(semCache, exigirSessao(db), exigirPermissao('chat:usar'))
-    .get('/pessoas', async (_req, res) => responder(res, await pessoas(ctx, quem(res))))
+    .use(semCache, exigirSessao(db), exigirPermissao('chat:conversar'))
+    .get('/pessoas', equipa, async (_req, res) => responder(res, await pessoas(ctx, daEquipa(res))))
     .get('/conversas', async (req, res) => responder(res, await conversas(db, quem(res), validar(conversasSchema, req, 'query'))))
-    .post('/conversas/direta', ritmo, async (req, res) => responder(res, await conversarCom(ctx, quem(res), validar(diretaSchema, req, 'body').pessoa)))
-    .post('/conversas/grupo', grupos, ritmo, async (req, res) => responder(res, await guardarGrupo(ctx, quem(res), validar(grupoSchema, req, 'body'))))
-    .put('/conversas/:id/grupo', grupos, async (req, res) => responder(res, await guardarGrupo(ctx, quem(res), validar(grupoSchema, req, 'body'), conversa(req))))
+    .post('/conversas/direta', equipa, ritmo, async (req, res) => responder(res, await conversarCom(ctx, daEquipa(res), validar(diretaSchema, req, 'body').pessoa)))
+    .post('/conversas/grupo', grupos, ritmo, async (req, res) => responder(res, await guardarGrupo(ctx, daEquipa(res), validar(grupoSchema, req, 'body'))))
+    .put('/conversas/:id/grupo', grupos, async (req, res) => responder(res, await guardarGrupo(ctx, daEquipa(res), validar(grupoSchema, req, 'body'), conversa(req))))
     .get('/conversas/:id/mensagens', async (req, res) => {
       const r = await mensagens(db, quem(res), conversa(req), validar(paginaSchema, req, 'query').antes);
       responder(res, r.mensagens, r.meta);

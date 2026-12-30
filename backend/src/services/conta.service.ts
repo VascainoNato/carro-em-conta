@@ -1,14 +1,18 @@
+import { emTransacao } from '../config/bd.ts';
 import { TERMOS_VERSAO } from '../config/conta.ts';
 import { pode } from '../config/permissoes.ts';
 import { tratarConta } from '../hooks/conta.hook.ts';
 import { ErroApi } from '../middlewares/erroApi.ts';
 import { existeConcelho, listarConcelhos } from '../models/concelho.model.ts';
 import { apagarConta, atualizarConta, atualizarStand, contaPorEmail, contaPorId, nifEmUso, passarAParticular } from '../models/conta.model.ts';
+import { apagarSoltosDe, ficheirosDoCliente } from '../models/conversaCliente.model.ts';
 import { criarLoja, equipaDa } from '../models/loja.model.ts';
+import { apagarRastoDosPedidos } from '../models/solicitacao.model.ts';
 import type { Conta, Disponibilidade, MoradaEntrada, MudancaTipo } from '../types/conta.types.ts';
 import type { Db } from '../types/db.types.ts';
 import type { ContextoContas } from '../types/sessao.types.ts';
 import { pedirCodigo } from './sessao.service.ts';
+import { exigirSemPedidos } from './solicitacao.service.ts';
 
 export async function confirmarConcelho(db: Db, m?: MoradaEntrada) {
   if (m && !await existeConcelho(db, m.concelho))
@@ -52,6 +56,7 @@ export async function mudarTipo(ctx: ContextoContas, conta: Conta, t: MudancaTip
   }
   // Quem já tem loja está a mudar os dados dela.
   if (conta.loja && !pode(conta.tipo, 'loja:editar')) throw new ErroApi(403, 'SEM_PERMISSAO', 'Só o responsável pode alterar os dados da loja.');
+  if (!conta.loja) await exigirSemPedidos(db, id);
   await atualizarStand(db, id, t).catch(e => {
     if (e?.code !== '23505') throw e;
     throw new ErroApi(400, 'PEDIDO_INVALIDO', 'Há campos por corrigir.', [{ campo: 'nif', mensagem: 'Já existe uma conta com este NIF.' }]);
@@ -61,7 +66,9 @@ export async function mudarTipo(ctx: ContextoContas, conta: Conta, t: MudancaTip
 }
 
 export async function apagar(ctx: ContextoContas, conta: Conta, fecharLoja: boolean) {
-  await fecharLojaDe(ctx, conta, fecharLoja, () => apagarConta(ctx.db, conta.id));
+  const ficheiros = await ficheirosDoCliente(ctx.db, conta.id);
+  await fecharLojaDe(ctx, conta, fecharLoja, () => emTransacao(ctx.db, async t => { await apagarRastoDosPedidos(t, conta.id); await apagarSoltosDe(t, conta.id); await apagarConta(t, conta.id); }));
+  for (const f of ficheiros) await ctx.ficheiros.apagar(f.loja, f.id);
   ctx.avisos.fecharConta(conta.id);
 }
 export const concelhos = (db: Db) => listarConcelhos(db);

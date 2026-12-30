@@ -29,7 +29,7 @@ export const montarVeiculo = (v: Veiculo, comModelo = false): LinhaVeiculo => ({
   dias: v.diasMinimo && v.diasAnunciado === 0 ? "—" : `${v.diasMinimo ? "Mais de " : ""}${v.diasAnunciado}`, fonte: nomeFonte(v.fonte), url: ligacaoSegura(v.url),
 });
 export const montarTabela = (p: Pagina<Veiculo>, comModelo = false): VistaTabela => ({
-  linhas: p.itens.map((v) => montarVeiculo(v, comModelo)), resumo: plural(p.total, "carro à venda", "carros à venda"),
+  linhas: p.itens.map((v) => montarVeiculo(v, comModelo)), resumo: plural(p.total, "veículo à venda", "veículos à venda"),
 });
 
 /** O mercado como se viu no dia de uma consulta. Só se guardou a primeira página de carros. */

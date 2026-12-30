@@ -14,4 +14,4 @@ export function CampoVisto({ rotulo, ajuda, valor, mudar }: Props) {
 
 export const CampoIva = (p: Pick<Props, "valor" | "mudar">) => <CampoVisto rotulo="Incluir IVA sobre a margem (23%)" {...p} />;
 /** Nem todos os carros são para revender. Desligado, só se compara o preço com o mercado. */
-export const CampoLucro = (p: Pick<Props, "valor" | "mudar">) => <CampoVisto rotulo="Vou comprar para revender com lucro" ajuda={p.valor ? "Se o carro for para si, desligue esta opção." : "Só comparamos o preço com o mercado."} {...p} />;
+export const CampoLucro = (p: Pick<Props, "valor" | "mudar">) => <CampoVisto rotulo="Vou comprar para revender com lucro" ajuda={p.valor ? "Se o veículo for para si, desligue esta opção." : "Só comparamos o preço com o mercado."} {...p} />;

@@ -78,18 +78,18 @@ test("os filtros avançados abrem, conferem o que se escreve, somam-se e removem
   await km.getByLabel("De").fill("60000"); await km.getByLabel("Até").fill("52000"); await aplicar.click();
   await expect(km.getByText("Tem de ser igual ou maior do que o primeiro.")).toBeVisible(); await expect(km.getByLabel("Até")).toBeFocused(); await expect(titulos(page)).toHaveCount(12);
 
-  await km.getByLabel("De").fill("50000"); await form.getByLabel("Carro").fill("clio"); await form.getByLabel("Carro").press("Enter");
+  await km.getByLabel("De").fill("50000"); await form.getByLabel("Veículo").fill("clio"); await form.getByLabel("Veículo").press("Enter");
   await expect(page.getByText("3 consultas encontradas")).toBeVisible(); await expect(titulos(page)).toHaveCount(3);
   await expect(page).toHaveURL(/veiculo=clio&kmMin=50000&kmMax=52000/); await semScrollHorizontal(page);
   await page.reload(); await expect(titulos(page)).toHaveCount(3); await expect(form).toBeHidden();
 
   await page.getByRole("button", { name: /^Remover o filtro Quilómetros/ }).click(); await expect(titulos(page)).toHaveCount(12);
-  await abrir.click(); await expect(km.getByLabel("De")).toHaveValue(""); await form.getByLabel("Carro").fill("tesla"); await aplicar.click();
+  await abrir.click(); await expect(km.getByLabel("De")).toHaveValue(""); await form.getByLabel("Veículo").fill("tesla"); await aplicar.click();
   await expect(page.getByText("Nenhuma consulta corresponde aos filtros.")).toBeVisible();
   await page.getByRole("button", { name: "Ver todas" }).click(); await expect(titulos(page)).toHaveCount(12); await expect(page).toHaveURL(/consultas$/);
 });
 
-test("os carros à venda no painel têm páginas, e outro carro começa na primeira", async ({ browser, contextOptions, viewport }) => {
+test("os veículos à venda no painel têm páginas, e outro veículo começa na primeira", async ({ browser, contextOptions, viewport }) => {
   const ana = await criarConta("particular", "Vera Veículos"), page = await (await abrirComo(browser, ana, { ...contextOptions, viewport })).newPage();
   await page.goto("/painel");
   const mercado = page.getByRole("region", { name: "O mercado hoje" });

@@ -1,9 +1,10 @@
 import { ANUNCIOS_DO_PERFIL, margemKm, PROXIMOS } from '../config/regras.ts';
-import { CONTINENTE, ILHAS, PORTUGAL } from '../config/zona.ts';
+import { CONTINENTE, ILHAS, MINIMO_NA_ZONA, PORTUGAL } from '../config/zona.ts';
 import { separarVersao } from '../config/versoes.ts';
 import type { Db } from '../types/db.types.ts';
 import type { ModeloProximo } from '../types/avaliacao.types.ts';
 import type { CarroDoPerfil, DistanciaDistrito, FiltroMercado, PontoAno, PontoDia, PontoKm, PrecosMercado, SaidasMercado, VeiculoBruto } from '../types/mercado.types.ts';
+import type { DiaSeguido } from '../types/zona.types.ts';
 
 type Campo = keyof FiltroMercado;
 
@@ -72,6 +73,22 @@ export async function medianaPorDia(db: Db, f: FiltroMercado, dias: number): Pro
     group by d.data order by d.data`, [...p, dias])).rows;
 }
 
+/** Se o anúncio é da zona. Os parâmetros são o nome dela e as ilhas. */
+const NA_ZONA = (zona: string, ilhas: string) => `case when ${zona}::text = '${PORTUGAL}' then true when ${zona}::text = '${CONTINENTE}' then a.distrito <> all(${ilhas}::text[]) else a.distrito = ${zona}::text end`;
+/**
+ * O preço mediano e quantos anúncios havia em cada dia, também nos dias sem nenhum. Um anúncio ainda ativo conta até hoje: se a recolha de um site falhar, os dele não desaparecem nesse dia.
+ * "mesmasFontes" deixa de fora os sites que se começaram a recolher a meio, que fariam parecer que há mais anúncios.
+ */
+export async function seguirPorDia(db: Db, f: FiltroMercado, { zona = PORTUGAL, dias, desde = null, mesmasFontes = false }: { zona?: string; dias: number; /** Só deste dia em diante. */ desde?: string | null; mesmasFontes?: boolean }): Promise<DiaSeguido[]> {
+  const { onde, p } = filtrar(f), n = p.length;
+  return (await db.query(`with dia as (select distinct data from execucao where estado = 'completa' and data > (select max(data) from execucao where estado = 'completa') - $${n + 1}::int and ($${n + 2}::date is null or data >= $${n + 2}::date)),
+    carro as (select a.id, a.estado, a.primeira_vez, a.ultima_vez from anuncio a where ${onde} and ${UNICO} and ${NA_ZONA(`$${n + 3}`, `$${n + 4}`)} and (not $${n + 5}::boolean or ${INICIO} <= (select min(data) from dia)))
+    select d.data::text dia, case when count(h.preco) >= $${n + 6}::int then round(percentile_cont(0.5) within group (order by h.preco))::int end mediana, count(h.preco)::int anuncios
+    from dia d left join carro c on d.data >= c.primeira_vez and (c.estado = 'ativo' or d.data <= c.ultima_vez)
+      left join lateral (select preco from historico_preco h where h.anuncio_id = c.id and h.data <= d.data order by h.data desc limit 1) h on true
+    group by d.data order by d.data`, [...p, dias, desde, zona, ILHAS, mesmasFontes, MINIMO_NA_ZONA])).rows;
+}
+
 export async function medianaPorAno(db: Db, f: FiltroMercado): Promise<PontoAno[]> {
   const { onde, p } = filtrar(f, ['ano', 'anoMin', 'anoMax']);
   return (await db.query(`select a.ano, ${MEDIANA} mediana, count(*)::int anuncios
@@ -101,7 +118,7 @@ export async function anunciosNovos(db: Db, f: FiltroMercado, { zona, precoMax, 
   const { onde, p } = filtrar(f), n = p.length;
   return (await db.query(`select ${COLUNAS} from anuncio a join fonte f on f.id = a.fonte_id
     where a.estado = 'ativo' and ${onde} and ${UNICO_NO_ESTADO} and a.primeira_vez > ${INICIO} and a.id > $${n + 1}::bigint and ($${n + 2}::date is null or a.primeira_vez >= $${n + 2}::date) and ($${n + 3}::int is null or a.preco_atual <= $${n + 3}::int)
-      and case when $${n + 4}::text = '${PORTUGAL}' then true when $${n + 4}::text = '${CONTINENTE}' then a.distrito <> all($${n + 5}::text[]) else a.distrito = $${n + 4}::text end
+      and ${NA_ZONA(`$${n + 4}`, `$${n + 5}`)}
     order by a.id desc limit $${n + 6}`, [...p, depoisDe, desde, precoMax, zona, ILHAS, limite])).rows;
 }
 

@@ -100,7 +100,7 @@ function lojistaCompra(e: EntradaSimulacao): Simulacao {
 }
 
 function lojistaVende(e: EntradaSimulacao): Simulacao {
-  if (e.preco === null) throw new Error('Falta o preço pago pelo carro.');
+  if (e.preco === null) throw new Error('Falta o preço pago pelo veículo.');
   const objetivo = emEuros(e), custos = objetivo + e.reparacao;
   const antesDoDesconto = e.preco + fatorIva(e) * custos;
   const anunciar = Math.round(antesDoDesconto / (1 - e.desconto));

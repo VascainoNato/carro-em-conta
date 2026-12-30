@@ -2,8 +2,8 @@ import type { Conversa, Mensagem, Pessoa } from "@/types/chat.types";
 import { conversasCom, conversasLidas, juntarMensagem, montarConversa, montarMensagens, recusaDe, tipoDoFicheiro, tirarMensagem } from "./chat";
 
 const AGORA = new Date(2026, 11, 26, 15, 0), HOJE = new Date(2026, 11, 26, 14, 5).toISOString(), ONTEM = new Date(2026, 11, 25, 9, 0).toISOString();
-const m = (id: number, autor: string, resto: Partial<Mensagem> = {}): Mensagem => ({ id, conversa: "c", chave: `k${id}`, autor, texto: `t${id}`, criadaEm: HOJE, apagada: false, anexo: null, consulta: null, ...resto });
-const c = (resto: Partial<Conversa> = {}): Conversa => ({ id: "c", tipo: "direta", nome: null, participantes: [{ id: "eu", lida: 0 }, { id: "ana", lida: 2 }], porLer: 0, ultima: m(2, "eu"), ...resto });
+const m = (id: number, autor: string, resto: Partial<Mensagem> = {}): Mensagem => ({ id, conversa: "c", chave: `k${id}`, autor, texto: `t${id}`, criadaEm: HOJE, apagada: false, anexo: null, consulta: null, proposta: null, ...resto });
+const c = (resto: Partial<Conversa> = {}): Conversa => ({ id: "c", tipo: "direta", nome: null, cliente: null, participantes: [{ id: "eu", lida: 0 }, { id: "ana", lida: 2 }], porLer: 0, ultima: m(2, "eu"), ...resto });
 const p = (id: string, nome: string, suspensa = false): Pessoa => ({ id, nome, funcao: "vendedor", suspensa, ligada: true });
 const PESSOAS = [p("eu", "Rui Costa"), p("ana", "Ana Maria Silva"), p("ze", "Zé Lima"), p("fora", "Ex Colega", true)];
 
@@ -45,4 +45,20 @@ test("de uma consulta cancelada só se diz que o está", () => {
   const cancelada = m(3, "ana", { texto: "", consulta: { id: "q", resumo: null } });
   expect(montarConversa(c({ ultima: cancelada }), PESSOAS, "eu", AGORA).resumo).toBe("Consulta cancelada");
   expect(montarMensagens([{ mensagens: [cancelada], haMais: false }], c(), PESSOAS, "eu", AGORA, (id) => id)[0]).toMatchObject({ consulta: null, consultaCancelada: true });
+});
+describe("entre um particular e um stand", () => {
+  const carro = { marca: "Renault", modelo: "clio", ano: 2018, anoMin: null, anoMax: null, km: null, kmMin: null, kmMax: null, combustivel: null, caixa: null };
+  const conversa = c({ tipo: "cliente", cliente: { solicitacao: "s", stand: "Auto Norte", cliente: "Bia Reis", operacao: "vender", carro, fase: "conversa", aberta: true, pessoas: [{ id: "eu", nome: "Rui Costa", cliente: false }, { id: "bia", nome: "Bia Reis", cliente: true }] }, participantes: [{ id: "eu", lida: 0 }, { id: "bia", lida: 0 }] });
+  const proposta = m(4, "eu", { texto: "", proposta: { codigo: "abc", precoDe: null, preco: 8500, validaAte: "2027-01-10" } });
+  test("cada lado vê o nome do outro, sem precisar da lista da equipa", () => {
+    expect(montarConversa(conversa, [], "bia", AGORA)).toMatchObject({ nome: "Auto Norte", assunto: "Vender: Renault Clio de 2018", resumo: "Rui: t2" });
+    expect(montarConversa(conversa, PESSOAS, "eu", AGORA)).toMatchObject({ nome: "Bia Reis", resumo: "Eu: t2" });
+    expect(montarConversa({ ...conversa, ultima: proposta }, [], "bia", AGORA).resumo).toBe("Rui: Proposta");
+  });
+  test("a proposta mostra o preço, e o particular não abre a consulta do stand", () => {
+    const consulta = m(5, "eu", { consulta: { id: "q", resumo: {} as never } }), ver = (eu: string, ...l: Mensagem[]) => montarMensagens([{ mensagens: l, haMais: false }], conversa, [], eu, AGORA, (id) => id);
+    expect(ver("bia", proposta)[0]).toMatchObject({ autor: { nome: "Rui Costa" }, proposta: { href: "/proposta/abc" } }); expect(ver("bia", proposta)[0].proposta?.preco).toMatch(/8\D?500/);
+    expect(ver("bia", { ...proposta, proposta: { ...proposta.proposta!, codigo: null } })[0].proposta?.href).toBeNull();
+    expect([ver("bia", consulta)[0].consultaAbre, ver("eu", consulta)[0].consultaAbre]).toEqual(["outro-lado", "sim"]);
+  });
 });

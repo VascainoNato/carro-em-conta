@@ -21,6 +21,6 @@ test("o endereço guarda os filtros, e o que lá não serve é ignorado", () => 
 });
 test("cada filtro em uso tem uma etiqueta, e remove-se inteiro", () => {
   const f = { nome: "Ana", resultado: "caro", anoMin: 2024, anoMax: 2024, kmMax: 20000, precoMin: 5000, precoMax: 9000 };
-  expect(etiquetasDe(f).map((e) => limpo(e.texto))).toEqual(["Nome ou número: Ana", "Resultado: Caro", "Ano do carro: 2024", "Quilómetros: até 20.000 km", "Preço que indicou: 5.000 € a 9.000 €"]);
+  expect(etiquetasDe(f).map((e) => limpo(e.texto))).toEqual(["Nome ou número: Ana", "Resultado: Caro", "Ano do veículo: 2024", "Quilómetros: até 20.000 km", "Preço que indicou: 5.000 € a 9.000 €"]);
   expect(tirar(f, etiquetasDe(f)[4].campos)).toEqual({ nome: "Ana", resultado: "caro", anoMin: 2024, anoMax: 2024, kmMax: 20000 });
 });

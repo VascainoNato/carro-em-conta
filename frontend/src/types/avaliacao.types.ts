@@ -25,6 +25,12 @@ export interface DetalheAvaliacao {
   concorrentes: { quantos: number; carros: Veiculo[] } | null;
   base: { carros: number; sites: number; recolha: string | null; nivel: "alta" | "media" | "baixa"; explicacao: string };
 }
+/** O que vimos de um anúncio, recolha a recolha. */
+export interface HistoriaAnuncio {
+  fonte: string; /** Falso quando saiu do mercado, o que não quer dizer vendido. */ aVenda: boolean; vistoEm: string;
+  dias: number; /** Já existia na primeira recolha: o número de dias é um mínimo. */ diasMinimo: boolean;
+  precoInicial: number; preco: number; precos: { data: string; preco: number }[];
+}
 export interface Avaliacao {
   parecidos: number;
   criterio: { anoMin: number | null; anoMax: number | null; kmMin: number | null; kmMax: number | null };
@@ -39,6 +45,7 @@ export interface Avaliacao {
   /** Não vem nas consultas guardadas antes de existir, nem sem preço de mercado. */
   detalhe?: DetalheAvaliacao | null;
   avisos: string[];
+  /** Só ao avaliar um anúncio pelo link: o que sabemos dele, ou null se não o temos. */ anuncio?: HistoriaAnuncio | null;
 }
 
 /** Campos que se preenchem juntos. Os que têm "opcoes" são listas, os outros são números. */
@@ -63,6 +70,8 @@ export interface VistaAvaliacao {
   lucro: string | null;
   graficos: { modelos: VistaGrafico | null; precos: VistaGrafico | null; anos: VistaGrafico | null; km: VistaGrafico | null };
   resumo: VistaResumo;
+  /** Só ao avaliar um anúncio. "linhas" vazia: não o temos, e só há o link. */
+  anuncio: { linhas: { rotulo: string; valor: string }[]; url: string | null } | null;
   tituloCarros: string;
   carros: CarroParecido[];
   avisos: string[];

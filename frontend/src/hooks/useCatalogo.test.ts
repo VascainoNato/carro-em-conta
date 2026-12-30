@@ -25,7 +25,7 @@ test("procura-se por marca, por modelo ou pelos dois, sem acentos", () => {
   expect(ver("audi clio")).toEqual([[], []]);
 });
 
-test("o carro escolhido segue no endereço e lê-se igual do outro lado", () => {
+test("o veículo escolhido segue no endereço e lê-se igual do outro lado", () => {
   expect(comCarro("/vender", {})).toBe("/vender");
   expect(comCarro("/vender", { marca: "Opel", modelo: "" })).toBe("/vender?marca=Opel");
   const p = new URL(comCarro("/vender", { marca: "Mini", modelo: "Mini normal (2/3 ou 5 portas)" }), "http://x").searchParams;

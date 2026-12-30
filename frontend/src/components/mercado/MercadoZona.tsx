@@ -1,5 +1,6 @@
 import { BellPlus, CircleCheck, RotateCw } from "lucide-react";
 import { PlacaAcao } from "@/components/base/PlacaAcao";
+import { TopoEcra } from "@/components/base/TopoEcra";
 import { Escolha } from "@/components/campos/CampoEscolha";
 import { EscolhaModelo } from "@/components/campos/EscolhaModelo";
 import { Seletor } from "@/components/campos/Seletor";
@@ -32,15 +33,12 @@ function LinhaModelo({ linha: l }: { linha: VistaLinhaZona }) {
   );
 }
 
-/** O mercado na zona do stand: uma lista de cada vez, e os avisos de quem os criou. */
+/** O mercado na zona da pessoa ou do stand: uma lista de cada vez, e os avisos de quem os criou. */
 export function MercadoZona() {
   const z = useZona(), v = z.vista;
   return (
     <section aria-labelledby="mercado-zona" className="flex min-w-0 flex-col gap-5" style={{ ...estiloPagina("mercado"), color: undefined }}>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="sobre-estrada"><h1 id="mercado-zona" className="text-3xl font-bold tracking-tight max-sm:text-2xl">Mercado da zona</h1><p className="mt-1 text-muted-foreground">O que se anuncia, quanto custa e quanto tempo fica à venda.</p></div>
-        <PlacaAcao largo icone={<BellPlus aria-hidden />} aoCarregar={() => abrirJanelaZona({ tipo: "novo", carro: null })}>Criar aviso</PlacaAcao>
-      </div>
+      <TopoEcra id="mercado-zona" titulo="Mercado da zona" texto="O que se anuncia, quanto custa e quanto tempo fica à venda." acoes={<PlacaAcao largo icone={<BellPlus aria-hidden />} aoCarregar={() => abrirJanelaZona({ tipo: "novo", carro: null })}>Criar aviso</PlacaAcao>} />
       <p role="status" className={z.aviso ? "flex items-center gap-3 rounded-xl border border-bom/40 bg-bom/10 p-4 font-medium" : "sr-only"}>{z.aviso && <CircleCheck aria-hidden className="size-5 shrink-0 text-bom" />}{z.aviso}</p>
       {z.erro ? <div role="alert" className={`${CARTAO} flex flex-col items-start gap-4`}><p>Não foi possível carregar o mercado. {z.erro}</p><Button variant="outline" className="h-11 px-4 text-base" onClick={z.repetir}><RotateCw aria-hidden />Tentar novamente</Button></div>
         : !v || !z.zonas ? <div role="status" className="motion-safe:animate-pulse"><span className="sr-only">A carregar o mercado…</span><span aria-hidden className="block h-96 rounded-xl border bg-card" /></div>
@@ -58,7 +56,7 @@ export function MercadoZona() {
               <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1"><h2 aria-live="polite" className="text-xl font-bold tracking-tight">{v.nome}: {v.zona}</h2>{z.atualizado && <p className="text-sm text-muted-foreground">{z.atualizado}</p>}</div>
               <p className="mt-1 text-muted-foreground">{v.explica}</p>
               {v.falta ? <p className="mt-5 rounded-lg bg-muted p-4">{v.falta}</p> : <ol className="mt-2 divide-y *:relative">{v.linhas.map((l) => <LinhaModelo key={l.id} linha={l} />)}</ol>}
-              <p className="mt-4 border-t pt-4 text-sm text-muted-foreground">Contas feitas com preços pedidos em anúncios. As saídas são anúncios que saíram do mercado, o que não quer dizer que o carro foi vendido.</p>
+              <p className="mt-4 border-t pt-4 text-sm text-muted-foreground">Contas feitas com preços pedidos em anúncios. As saídas são anúncios que saíram do mercado, o que não quer dizer que o veículo foi vendido.</p>
             </div>
           </div>
         )}

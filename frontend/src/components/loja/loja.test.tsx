@@ -1,14 +1,14 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { paginasDoPainel } from "@/components/menu/paginas";
-import { aplicarEvento } from "@/hooks/useLigacaoChat";
+import { aplicarEvento, aplicarMensagem } from "@/hooks/useLigacaoChat";
 import { criarCliente } from "@/hooks/useErro";
 import { ErroHttp } from "@/lib/http";
 import * as chat from "@/services/chat.service";
 import * as consultas from "@/services/consulta.service";
 import * as contas from "@/services/conta.service";
 import * as loja from "@/services/loja.service";
-import { limparChat, useChatStore } from "@/stores/chat.store";
+import { guardarEnvio, limparChat, useChatStore } from "@/stores/chat.store";
 import type { Conversa, Mensagem, Pessoa } from "@/types/chat.types";
 import type { Conta } from "@/types/conta.types";
 import type { Colaborador } from "@/types/loja.types";
@@ -25,13 +25,13 @@ const aChat = jest.mocked(chat), aLoja = jest.mocked(loja), aContas = jest.mocke
 
 const BASE = { id: "eu", nome: "Rui Costa", email: "rui@exemplo.pt", criadaEm: "2026-01-01T00:00:00Z", morada: { rua: "Rua A, 1", codigoPostal: "1000-001", localidade: "Lisboa", concelho: { codigo: "1106", nome: "Lisboa", distrito: "Lisboa" } } };
 const L = { id: "l1", nome: "Auto Silva" };
-const PARTICULAR: Conta = { ...BASE, tipo: "particular", stand: null, loja: null, permissoes: ["consultas:proprias", "conta:editar", "conta:tipo"] };
-const VENDEDOR: Conta = { ...BASE, tipo: "vendedor", stand: null, loja: L, permissoes: ["consultas:proprias", "conta:editar", "chat:usar", "processos:usar"] };
-const LOJISTA: Conta = { ...BASE, tipo: "lojista", stand: { nome: "Auto Silva", nif: "501964843", verificado: false }, loja: L, permissoes: ["consultas:proprias", "conta:editar", "conta:tipo", "loja:editar", "colaboradores:gerir", "colaboradores:funcoes", "consultas:loja", "chat:usar", "chat:grupos", "processos:usar", "processos:decidir"] };
-const GERENTE: Conta = { ...VENDEDOR, tipo: "gerente", permissoes: ["consultas:proprias", "conta:editar", "chat:usar", "chat:grupos", "colaboradores:gerir", "consultas:loja", "processos:usar", "processos:decidir"] };
+const PARTICULAR: Conta = { ...BASE, tipo: "particular", stand: null, loja: null, permissoes: ["consultas:proprias", "conta:editar", "conta:tipo", "chat:conversar", "solicitacoes:fazer"] };
+const VENDEDOR: Conta = { ...BASE, tipo: "vendedor", stand: null, loja: L, permissoes: ["consultas:proprias", "conta:editar", "chat:usar", "chat:conversar", "processos:usar"] };
+const LOJISTA: Conta = { ...BASE, tipo: "lojista", stand: { nome: "Auto Silva", nif: "501964843", verificado: false }, loja: L, permissoes: ["consultas:proprias", "conta:editar", "conta:tipo", "loja:editar", "colaboradores:gerir", "colaboradores:funcoes", "consultas:loja", "chat:usar", "chat:conversar", "chat:grupos", "processos:usar", "processos:decidir"] };
+const GERENTE: Conta = { ...VENDEDOR, tipo: "gerente", permissoes: ["consultas:proprias", "conta:editar", "chat:usar", "chat:conversar", "chat:grupos", "colaboradores:gerir", "consultas:loja", "processos:usar", "processos:decidir"] };
 const PESSOAS: Pessoa[] = [{ id: "eu", nome: "Rui Costa", funcao: "lojista", suspensa: false, ligada: true }, { id: "ana", nome: "Ana Silva", funcao: "vendedor", suspensa: false, ligada: false }];
-const m = (id: number, autor: string, texto: string): Mensagem => ({ id, conversa: "c1", chave: `k${id}`, autor, texto, criadaEm: new Date().toISOString(), apagada: false, anexo: null, consulta: null });
-const CONVERSA: Conversa = { id: "c1", tipo: "direta", nome: null, participantes: [{ id: "eu", lida: 0 }, { id: "ana", lida: 0 }], porLer: 1, ultima: m(1, "ana", "Bom dia") };
+const m = (id: number, autor: string, texto: string): Mensagem => ({ id, conversa: "c1", chave: `k${id}`, autor, texto, criadaEm: new Date().toISOString(), apagada: false, anexo: null, consulta: null, proposta: null });
+const CONVERSA: Conversa = { id: "c1", tipo: "direta", nome: null, cliente: null, participantes: [{ id: "eu", lida: 0 }, { id: "ana", lida: 0 }], porLer: 1, ultima: m(1, "ana", "Bom dia") };
 
 const montar = (ecra: React.ReactNode) => { const cliente = criarCliente(); render(<QueryClientProvider client={cliente}>{ecra}</QueryClientProvider>); return cliente; };
 beforeEach(() => {
@@ -46,6 +46,7 @@ beforeEach(() => {
 test("cada função só vê no menu o que pode usar", () => {
   const daLoja = (c: Conta) => paginasDoPainel(c, "/painel").find((g) => g.nome === "Loja")?.paginas.map((p) => p.nome);
   expect(daLoja(PARTICULAR)).toBeUndefined();
+  expect(paginasDoPainel(PARTICULAR, "/painel")[0].paginas.map((p) => p.nome)).toEqual(["Painel", "Consultas", "Mercado", "Chat"]);
   expect(daLoja(VENDEDOR)).toEqual(["Quadro", "Chat"]);
   expect(daLoja(GERENTE)).toEqual(["Quadro", "Colaboradores", "Chat"]);
   expect(daLoja(LOJISTA)).toEqual(["Quadro", "Colaboradores", "Chat"]);
@@ -175,11 +176,18 @@ describe("chat", () => {
     expect(await screen.findByText("Grupo 69")).toBeInTheDocument();
     expect([aChat.obterConversas.mock.calls.map(([p]) => p.quantas), screen.queryByRole("button", { name: "Mostrar mais conversas" })]).toEqual([[30, 60, 1000], null]);
   });
-  test("o particular não entra no chat", async () => {
-    aContas.obterConta.mockResolvedValue(PARTICULAR);
-    montar(<Chat />);
-    expect(await screen.findByText("O chat é só para quem faz parte de uma loja.")).toBeInTheDocument();
-    expect(aChat.obterConversas).not.toHaveBeenCalled();
+  test("o particular só vê as conversas com stands, sem a equipa nem conversas novas", async () => {
+    const carro = { marca: "Renault", modelo: "clio", ano: 2018, anoMin: null, anoMax: null, km: null, kmMin: null, kmMax: null, combustivel: null, caixa: null };
+    const comStand: Conversa = { ...CONVERSA, tipo: "cliente", cliente: { solicitacao: "s", stand: "Auto Norte", cliente: "Rui Costa", operacao: "vender", carro, fase: "recusada", aberta: false, pessoas: [{ id: "eu", nome: "Rui Costa", cliente: true }, { id: "ana", nome: "Ana Silva", cliente: false }] } };
+    aContas.obterConta.mockResolvedValue(PARTICULAR); aChat.obterConversas.mockResolvedValue([comStand]); procura = "conversa=c1"; montar(<Chat />);
+    expect(await screen.findByRole("heading", { name: "Auto Norte" })).toBeInTheDocument(); expect(await screen.findByText("Esta conversa terminou. Pode lê-la, mas não escrever.")).toBeInTheDocument(); expect(screen.queryByRole("textbox", { name: "Mensagem" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Nova conversa" })).toBeNull(); expect(screen.getByRole("link", { name: "Ver o pedido" })).toHaveAttribute("href", "/painel/consultas?aba=pedidos&pedido=s"); expect(aChat.obterPessoas).not.toHaveBeenCalled();
+  });
+  test("a própria mensagem não aparece duas vezes se chegar pela ligação antes da resposta", () => {
+    const cliente = criarCliente(); cliente.setQueryData(["chat", "eu", "mensagens", "c1"], { pages: [{ mensagens: [], haMais: false }], pageParams: [null] });
+    guardarEnvio({ chave: "k9", conversa: "c1", texto: "Olá", anexo: null, anexoId: null, erro: null });
+    aplicarEvento(cliente, "eu", { tipo: "mensagem", mensagem: m(9, "eu", "Olá") }); expect(useChatStore.getState().envios).toEqual([]);
+    aplicarMensagem(cliente, "eu", m(9, "eu", "Olá")); expect(cliente.getQueryData<{ pages: { mensagens: Mensagem[] }[] }>(["chat", "eu", "mensagens", "c1"])!.pages[0].mensagens).toHaveLength(1);
   });
   test("partilha com os colegas que se marcam, um a um, e repete só os que falharam", async () => {
     const outro = { ...PESSOAS[1], id: "ze", nome: "Zé Lima", suspensa: false };

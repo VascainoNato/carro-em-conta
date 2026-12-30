@@ -28,7 +28,7 @@ export function PanoramaMercado() {
           <div className="flex flex-col gap-5 border-b p-5 md:p-6">
             <FormularioAtual value={loja}>
               <fieldset className="min-w-0">
-                <legend className="mb-2 font-heading font-semibold">Escolha o carro e o ano</legend>
+                <legend className="mb-2 font-heading font-semibold">Escolha o veículo e o ano</legend>
                 <div className="grid items-start gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]"><ListaCampos campos={campos} /></div>
               </fieldset>
             </FormularioAtual>
@@ -71,14 +71,14 @@ export function PanoramaMercado() {
             )}
             {tabela && tabela.linhas.length > 0 && (
               <section aria-labelledby="mercado-carros" className="min-w-0 border-t pt-6">
-                <h4 id="mercado-carros" className="mb-1 scroll-mt-20 font-heading text-lg font-semibold">Carros à venda</h4>
+                <h4 id="mercado-carros" className="mb-1 scroll-mt-20 font-heading text-lg font-semibold">Veículos à venda</h4>
                 <TabelaVeiculos tabela={tabela} paginacao={null} aMudar={aMudar} />
               </section>
             )}
           </div>
         )}
       </div>
-      {!erro && !incompleto && v && tabela && tabela.linhas.length > 0 && paginacao && <Paginacao {...paginacao} nome="carros à venda" inicio="mercado-carros" />}
+      {!erro && !incompleto && v && tabela && tabela.linhas.length > 0 && paginacao && <Paginacao {...paginacao} nome="veículos à venda" inicio="mercado-carros" />}
     </section>
   );
 }

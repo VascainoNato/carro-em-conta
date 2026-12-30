@@ -16,7 +16,7 @@ export function Perfis() {
   return (
     <EcraConta cena={cena} etapas={<Etapas compacta etapas={montarEtapasRegisto("perfil")} />} titulo="Criar conta" texto="Como vai usar o TabelAuto?" voltar="/entrar" fixo>
       <div className="mt-7 flex flex-col gap-4">
-        <CartaoCaminho href={caminhoRegisto("particular")} icone={<User />} titulo="Sou particular" texto="Compro ou vendo o meu carro." />
+        <CartaoCaminho href={caminhoRegisto("particular")} icone={<User />} titulo="Sou particular" texto="Compro ou vendo o meu veículo." />
         <CartaoCaminho href={caminhoRegisto("lojista")} icone={<Store />} titulo="Sou profissional" texto="Tenho um stand e compro para revender." />
       </div>
     </EcraConta>

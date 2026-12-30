@@ -8,7 +8,7 @@ export function ResumoPercurso({ percurso, linhas, recebe }: Props) {
     <aside aria-label="Resumo" className="cartao flex flex-col gap-6">
       <div>
         <h2 className="text-lg font-semibold">{percurso}</h2>
-        <ListaValores linhas={linhas} />
+        {linhas.length > 0 && <ListaValores linhas={linhas} />}
       </div>
       <div>
         <h2 className="text-lg font-semibold">No fim fica a saber</h2>

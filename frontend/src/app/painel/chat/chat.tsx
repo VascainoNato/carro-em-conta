@@ -1,6 +1,8 @@
 "use client";
 
+import { cn } from "cn";
 import { MessageCirclePlus } from "lucide-react";
+import Link from "next/link";
 import { Carro } from "@/components/cenas/Carro";
 import { ConversaAberta } from "@/components/chat/ConversaAberta";
 import { ErroNaPagina } from "@/components/ecras/ErroNaPagina";
@@ -8,11 +10,12 @@ import { JanelaConversa } from "@/components/chat/JanelaConversa";
 import { ListaConversas } from "@/components/chat/ListaConversas";
 import { SemAcesso } from "@/components/ecras/SemAcesso";
 import { SemSessao } from "@/components/ecras/SemSessao";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { useConversas } from "@/hooks/useChat";
 import { useConta } from "@/hooks/useConta";
 import { referenciaDe } from "@/hooks/useErro";
 import { pode } from "@/lib/permissoes";
+import { MEUS_PEDIDOS } from "@/lib/solicitacoes";
 
 /** No computador, a lista e a conversa lado a lado. No telemóvel, um ecrã de cada vez. */
 function Conversas() {
@@ -28,9 +31,9 @@ function Conversas() {
             <div className="chat-fundo flex flex-1 items-center justify-center p-6">
               <div className="flex max-w-sm flex-col items-center rounded-2xl bg-card px-8 py-7 text-center shadow-sm">
                 <div className="mb-4 w-40"><Carro /></div>
-                <h2 className="text-xl font-bold tracking-tight">Escolha uma conversa</h2>
-                <p className="mt-1 text-muted-foreground">Fale com a sua equipa e envie-lhe consultas, fotografias e documentos.</p>
-                <Button className="mt-5 h-11 gap-2 px-5 text-base" onClick={lista.novaConversa}><MessageCirclePlus aria-hidden className="size-5" />Nova conversa</Button>
+                <h2 className="text-xl font-bold tracking-tight">{lista.daLoja || lista.linhas.length ? "Escolha uma conversa" : "Ainda sem conversas"}</h2>
+                <p className="mt-1 text-muted-foreground">{lista.daLoja ? "Fale com a sua equipa e envie-lhe consultas, fotografias e documentos." : "Aqui fala com os stands que lhe enviaram propostas. Cada conversa começa quando escolher “Falar com o stand”."}</p>
+                {lista.daLoja ? <Button className="mt-5 h-11 gap-2 px-5 text-base" onClick={lista.novaConversa}><MessageCirclePlus aria-hidden className="size-5" />Nova conversa</Button> : <Link href={MEUS_PEDIDOS} className={cn(buttonVariants({ className: "mt-5 h-11 px-5 text-base" }))}>Os meus pedidos</Link>}
               </div>
             </div>
           )}
@@ -44,6 +47,6 @@ export function Chat() {
   const { conta, aCarregar, erro, repetir } = useConta();
   if (!conta && erro) return <ErroNaPagina referencia={referenciaDe(erro)} tentar={repetir} />;
   if (!conta) return <SemSessao aCarregar={aCarregar} espera="A carregar o chat…" titulo="Inicie sessão para ver as suas conversas" />;
-  if (!pode(conta, "chat:usar")) return <SemAcesso texto="O chat é só para quem faz parte de uma loja." />;
+  if (!pode(conta, "chat:conversar")) return <SemAcesso texto="A sua conta não tem acesso ao chat." />;
   return <Conversas />;
 }

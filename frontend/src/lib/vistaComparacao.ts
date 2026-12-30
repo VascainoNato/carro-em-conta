@@ -41,7 +41,7 @@ export function montarComparacao(modelos: ModeloComparado[]): VistaComparacao {
   const linha = (rotulo: string, valor: (m: ModeloComparado) => string | null, ganha = -1, selo = "") =>
     ({ rotulo, valores: modelos.map((m, i) => ({ texto: valor(m), ...(i === ganha && { selo }) })) });
   const linhas = [
-    linha("Metade dos carros custa entre", (m) => (m.resumo.de !== null ? textoFaixa(m.resumo) : null)),
+    linha("Metade dos veículos custa entre", (m) => (m.resumo.de !== null ? textoFaixa(m.resumo) : null)),
     linha("Diferença de preço entre um ano e o anterior", (m) => (m.diferencaPorAno !== null ? formatarEuros(m.diferencaPorAno) : null), menosPerde, "A mais pequena"),
     linha("Tempo até sair do mercado", (m) => (m.resumo.diasAteSair !== null ? textoDias(m.resumo) : null), rapido, "O mais rápido"),
     linha("Anúncios que baixaram de preço", (m) => (m.perfil !== undefined && m.resumo.percentagemBaixaram !== null ? `${m.resumo.percentagemBaixaram}%` : null)),
@@ -54,7 +54,7 @@ export function montarComparacao(modelos: ModeloComparado[]): VistaComparacao {
     frase: barato < 0 ? null : `O ${nomeUnico(modelos[barato])} é o mais barato: ${modelos.flatMap((m, i) => (i === barato || m.resumo.mediana === null ? [] : `menos ${formatarEuros(m.resumo.mediana - precos[barato]!)} do que o ${nomeUnico(m)}`)).join(" e ")}.`,
     colunas: modelos.map((m, i) => ({
       id: idModelo(m.filtro), nome: nomes[i], detalhe: detalheFiltro(m.filtro),
-      preco: m.resumo.mediana !== null ? formatarEuros(m.resumo.mediana) : "Sem carros à venda", anuncios: plural(m.resumo.anuncios, "carro à venda", "carros à venda"), lugar: lugarDe(i),
+      preco: m.resumo.mediana !== null ? formatarEuros(m.resumo.mediana) : "Sem veículos à venda", anuncios: plural(m.resumo.anuncios, "veículo à venda", "veículos à venda"), lugar: lugarDe(i),
       selos: [...(i === barato && caro < 0 ? ["Mais barato"] : []), ...(i === rapido ? ["Sai mais depressa"] : [])],
     })),
     // Uma linha sem valores em nenhum modelo não compara nada.
@@ -66,10 +66,10 @@ export function montarComparacao(modelos: ModeloComparado[]): VistaComparacao {
       barras: montarBarras(anos.map((ano) => {
         const p = m.porAno.find((a) => a.ano === ano);
         return { id: String(ano), rotulo: String(ano), valor: p?.mediana ?? 0, detalhe: plural(p?.anuncios ?? 0, "anúncio", "anúncios") };
-      }), m.filtro.ano ? String(m.filtro.ano) : undefined, maximo).map((b, j) => (m.porAno.some((a) => a.ano === anos[j]) ? b : { ...b, valor: "Sem carros" })),
+      }), m.filtro.ano ? String(m.filtro.ano) : undefined, maximo).map((b, j) => (m.porAno.some((a) => a.ano === anos[j]) ? b : { ...b, valor: "Sem veículos" })),
     })),
     avisos: [
-      ...modelos.flatMap((m) => { const anos = anosLargos(m.filtro); return anos ? [`${nomeModelo(m.filtro)}: pesquisou carros ${anos}. Com um intervalo tão largo, os preços podem apresentar discrepâncias. Para um valor mais exato, escolha menos anos.`] : []; }),
+      ...modelos.flatMap((m) => { const anos = anosLargos(m.filtro); return anos ? [`${nomeModelo(m.filtro)}: pesquisou veículos ${anos}. Com um intervalo tão largo, os preços podem apresentar discrepâncias. Para um valor mais exato, escolha menos anos.`] : []; }),
       ...(modelos.some((m) => m.filtro.modelo === null) ? ["Em “todos os modelos”, o preço junta modelos diferentes da marca. Escolha um modelo para ter um valor mais exato."] : []),
       ...(semAno > 0 && semAno < modelos.length ? ["Só alguns modelos têm o ano escolhido. Para uma comparação mais justa, use o mesmo ano em todos."] : []),
       ...modelos.filter((m) => m.meta.qualidade === "poucos-dados").map((m) => `Há poucos ${nomeUnico(m)} à venda. Use este preço com cautela.`),

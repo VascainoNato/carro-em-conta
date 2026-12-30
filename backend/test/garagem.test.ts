@@ -5,6 +5,7 @@ import { hoje, somarDias } from '../src/config/datas.ts';
 import { lerFicheiroStock } from '../src/hooks/anexo.hook.ts';
 import { lerCsvStock, lerData, lerNumero } from '../src/hooks/stock.hook.ts';
 import { carregarNaGaragem, tratarGaragens } from '../src/services/garagem.service.ts';
+import { mudouMuito } from '../src/hooks/garagem.hook.ts';
 import { criarEnvioAviso } from '../src/services/notificacao.service.ts';
 import { marcarEnvio } from '../src/services/stock.service.ts';
 import { catalogo } from '../src/services/avaliacao.service.ts';
@@ -102,6 +103,39 @@ test('os avisos juntam os carros do mesmo dono, dizem quanto mudou e não se rep
   assert.equal((await m.db.query('select count(*)::int n from viatura_valor')).rows[0].n, 8, 'todos se medem uma vez por semana, com ou sem aviso');
   await criarEnvioAviso({ db: m.db, siteUrl: m.siteUrl, correio: { enviar: async e => { m.emails.push(e as any); } } })(m.pedidos.at(-1)!, false);
   assert.match(m.emails.at(-1)!.texto, /6\.750 €, menos 250 € do que no aviso anterior/); assert.doesNotMatch(m.emails.at(-1)!.texto, /aconselh|recomendamos|deve /);
+});
+test('só conta como mudança a partir do limite, e com anúncios que cheguem', () => {
+  assert.deepEqual(mudouMuito([7000, 9000, 6650], 5), { antes: 7000, agora: 6650 }); assert.equal(mudouMuito([7000, 6651], 5), null); assert.deepEqual(mudouMuito([20, 24], 20, 15), { antes: 20, agora: 24 });
+  for (const [v, minimo] of [[[], 1], [[5], 1], [[10, 20], 15]] as const) assert.equal(mudouMuito([...v], 20, minimo), null);
+});
+test('quem liga o aviso de subidas e descidas recebe os números uma vez, e mais ninguém', async () => {
+  const m = await montar(), ana = await m.conta('ana'), rui = await m.conta('rui'), dono = await m.lojista('dono'), criar = async (c: { cookie: string }, o: object = {}) => (await m.pedir('POST', '/garagem', { ...cooper, ...o }, c.cookie)).json.dados;
+  const v = await criar(ana), semAviso = await criar(ana, { nome: 'Sem aviso' }), daLoja = await criar(dono, { loja }); assert.equal(v.tendencia, false); assert.ok(!('tendenciaDesde' in v));
+  const ligar = (id: string, c: { cookie: string }, ligada: unknown = true) => m.pedir('PUT', `/garagem/${id}/tendencia`, { ligada }, c.cookie);
+  assert.equal((await ligar(v.id, rui)).estado, 404); assert.equal((await ligar(daLoja.id, dono)).estado, 403); assert.equal((await ligar(v.id, ana, 'sim')).estado, 400); assert.equal((await ligar(v.id, ana)).json.dados.tendencia, true);
+  const quem = async (c: { cookie: string }) => (await m.sino(c)).filter(n => n.tipo === 'garagem-tendencia'), antes = (dias: number, mercado: number) => m.db.query('insert into viatura_valor (viatura_id, dia, mercado, anuncios) values ($1, $2, $3, 9) on conflict (viatura_id, dia) do update set mercado = excluded.mercado', [v.id, ha(dias), mercado]);
+  await tratarGaragens(m.ctx); assert.equal((await quem(ana)).length, 0); await antes(40, 9000); await antes(28, 7100); await tratarGaragens(m.ctx); assert.equal((await quem(ana)).length, 0, 'o valor de há 40 dias já não conta');
+  await antes(28, 7500); await m.db.query("insert into viatura_valor (viatura_id, dia, mercado, anuncios) values ($1, $2, 9000, 9)", [semAviso.id, ha(28)]); await tratarGaragens(m.ctx); await tratarGaragens(m.ctx); const [n, ...mais] = await quem(ana);
+  assert.equal(mais.length, 0, 'não se repete'); assert.deepEqual(n.dados, { total: 1, carros: [{ id: v.id, carro: 'Mini Cooper de 2009'.replace('Mini', 'mini'), mercado: { antes: 7500, agora: 7000 }, anuncios: null }] });
+  await criarEnvioAviso({ db: m.db, siteUrl: m.siteUrl, correio: { enviar: async e => { m.emails.push(e as any); } } })(m.pedidos.at(-1)!, false); const { texto } = m.emails.at(-1)!;
+  assert.match(texto, /desceu 7%, de 7\.500 € para 7\.000 €/); assert.match(texto, new RegExp(`carro=${v.id}`)); assert.doesNotMatch(texto, /aconselh|recomendamos|deve |altura|venda /i);
+  // Mudar os quilómetros muda o preço do carro, e não o mercado. Desligado, não avisa.
+  await m.db.query('update viatura set tendencia_desde = null'); await m.pedir('PUT', `/garagem/${v.id}`, { ...cooper, km: 203_000 }, ana.cookie); await tratarGaragens(m.ctx); assert.equal((await quem(ana)).length, 1);
+  await m.db.query('update viatura set tendencia_desde = null'); await ligar(v.id, ana, false); await tratarGaragens(m.ctx); assert.equal((await quem(ana)).length, 1);
+});
+test('o número de anúncios também conta, sem confundir um site novo com mais oferta', async () => {
+  const m = await comContas(), ana = await m.conta('ana'), ctx = { db: m.db, avisos: { enviar: () => {} }, fila: SEM_FILA }; for (const f of ['a', 'b']) await registarFonte(m.db, f, 'teste');
+  const varios = (n: number, de = 0) => Array.from({ length: n }, (_, i) => an(de + i, 7000)), recolher = (f: string, l: AnuncioLido[], dias: number) => guardar(m.db, f, { anuncios: l, completa: true, nota: null }, ha(dias));
+  await recolher('a', varios(20), 20); const { id } = (await m.pedir('POST', '/garagem', { ...cooper, km: null }, ana.cookie)).json.dados; await m.pedir('PUT', `/garagem/${id}/tendencia`, { ligada: true }, ana.cookie);
+  const ver = async () => { await tratarGaragens(ctx); return ((await m.pedir('GET', '/notificacoes', undefined, ana.cookie)).json.dados as any[]).filter(n => n.tipo === 'garagem-tendencia'); };
+  await recolher('a', varios(23), 2); await recolher('b', varios(30, 500), 2); assert.equal((await ver()).length, 0, '23 em vez de 20, e o site novo não conta');
+  await recolher('a', varios(24), 0); const [n] = await ver(); assert.deepEqual(n.dados.carros[0].anuncios, { antes: 20, agora: 24 }); assert.equal((await ver()).length, 1);
+});
+test('o relatório de um carro junta os semelhantes, a evolução e a oferta na zona, e é só de quem o tem', async () => {
+  const m = await montar(), ana = await m.conta('ana'), rui = await m.conta('rui'), dono = await m.lojista('dono'); await guardar(m.db, 'a', { anuncios: nove().map((a, i) => ({ ...a, distrito: i < 4 ? 'Porto' : i < 6 ? 'Madeira' : 'Lisboa' })), completa: true, nota: null }, hoje());
+  const { id } = (await m.pedir('POST', '/garagem', cooper, ana.cookie)).json.dados, pedir = (c: { cookie: string }, qual = id) => m.pedir('GET', `/garagem/${qual}/relatorio`, undefined, c.cookie), r = (await pedir(ana)).json.dados;
+  assert.deepEqual([r.viatura.id, r.viatura.valores.length, r.avaliacao.precos.mercado, r.avaliacao.parecidos], [id, 1, 7000, 9]); assert.deepEqual(r.oferta.zonas.map((o: any) => [o.zona, o.anuncios]), [['Porto', 4], ['Continente', 7], ['Portugal inteiro', 9]]);
+  assert.equal((await pedir(rui)).estado, 404); assert.equal((await m.pedir('GET', `/garagem/${id}/relatorio`)).estado, 401); assert.equal((await pedir(dono)).estado, 403);
 });
 test('aos 30, 60 e 90 dias avisa quem gere a loja, uma vez cada', async () => {
   const m = await montar(), dono = await m.lojista('dono'), rita = await m.vendedor('rita', dono), gil = await m.gerente('gil', dono);

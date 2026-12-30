@@ -12,7 +12,7 @@ import { fecharSaida, useSaidaStore } from "@/stores/saida.store";
 import { PAINEL, PEDIDO_CONTA, useConta } from "./useConta";
 
 /** O que é de quem sai e não pode ficar à vista de quem entrar a seguir. */
-const DA_CONTA = ["consultas", "consulta", "links", "partilha", "loja", "chat", "notificacoes", "garagem", "stands", "preferencias", "zona"];
+const DA_CONTA = ["consultas", "consulta", "links", "partilha", "loja", "chat", "notificacoes", "garagem", "solicitacoes", "preferencias", "zona"];
 /** O tempo de o portão descer (ver "patio-baixo" em globals.css). */
 export const FECHO = 900;
 const descerPortao = () => new Promise<void>((r) => { setTimeout(r, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : FECHO); });

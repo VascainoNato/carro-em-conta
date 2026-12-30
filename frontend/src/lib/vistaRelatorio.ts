@@ -22,11 +22,11 @@ export function montarRegua(p: NonNullable<Avaliacao["precos"]>, d: Pick<Detalhe
     const i = Math.max(0, valores.findLastIndex((x, j) => j < 4 && x <= v));
     return 25 * i + posicao(v, valores[i], valores[i + 1]) / 4;
   };
-  const fora = !carro ? "" : carro.valor < d.minimo ? " Fica abaixo de todos os carros comparados." : carro.valor > d.maximo ? " Fica acima de todos os carros comparados." : "";
+  const fora = !carro ? "" : carro.valor < d.minimo ? " Fica abaixo de todos os veículos comparados." : carro.valor > d.maximo ? " Fica acima de todos os veículos comparados." : "";
   return {
     marcas: valores.map((v, i) => ({ id: rotulos[i], rotulo: rotulos[i], valor: formatarEuros(v), x: 25 * i, ...(LUZES[i - 1] && { tom: LUZES[i - 1] }) })),
     carro: carro && { rotulo: carro.rotulo, valor: formatarValor(carro.valor), x: carro.valor <= d.minimo ? 0 : carro.valor >= d.maximo ? 100 : onde(carro.valor) },
-    legenda: `Entre duas marcas está um quarto dos carros.${fora}`,
+    legenda: `Entre duas marcas está um quarto dos veículos.${fora}`,
   };
 }
 
@@ -34,22 +34,22 @@ function factosDoCarro(e: EntradaAvaliacao, a: Avaliacao, s: Simulacao | null, q
   const d = a.detalhe, p = a.precos, c = s?.cenarios, maior = c?.vendas.at(-1);
   if (!d || !p) return [];
   const [semLucro, comBaixa] = c && maior ? [
-    `O lucro é zero se o carro for vendido por ${formatarEuros(c.semLucro)}${c.comMaximo ? ", com a compra pelo preço máximo" : ""}.`,
+    `O lucro é zero se o veículo for vendido por ${formatarEuros(c.semLucro)}${c.comMaximo ? ", com a compra pelo preço máximo" : ""}.`,
     { texto: `Com a venda ${percentagem(maior.abaixo)} abaixo do preço de mercado, ${lucroOuPrejuizo(maior.lucro)}.`, tom: maior.lucro < 0 ? "mau" as const : "bom" as const }] : [];
   const extremos = [...d.distritos].sort((x, y) => x.mediana - y.mediana), [barato, caro] = [extremos[0], extremos.at(-1)];
   const [pares, com] = d.caixas.length > 1 ? [d.caixas, "caixa "] : [d.combustiveis, ""];
   return [
     semLucro, comBaixa,
-    `Os ${formatarNumero(a.parecidos)} carros comparados custam entre ${formatarEuros(d.minimo)} e ${formatarEuros(d.maximo)}. Metade está entre ${formatarEuros(p.baixo)} e ${formatarEuros(p.alto)}.`,
+    `Os ${formatarNumero(a.parecidos)} veículos comparados custam entre ${formatarEuros(d.minimo)} e ${formatarEuros(d.maximo)}. Metade está entre ${formatarEuros(p.baixo)} e ${formatarEuros(p.alto)}.`,
     d.pesos && (d.pesos.porAno === null ? `Neste modelo, cada 10.000 km a mais tiram cerca de ${formatarEuros(d.pesos.por10Mil)} ao preço.` : `Neste modelo, cada ano a mais tira cerca de ${formatarEuros(d.pesos.porAno)} ao preço, e cada 10.000 km tiram cerca de ${formatarEuros(d.pesos.por10Mil)}.`),
-    e.operacao === "vender" && d.concorrentes && d.concorrentes.quantos > 0 && (d.concorrentes.quantos === 1 ? "1 carro comparado custa menos do que o preço de mercado e tem menos quilómetros do que este." : `${formatarNumero(d.concorrentes.quantos)} carros comparados custam menos do que o preço de mercado e têm menos quilómetros do que este.`),
-    pares.length > 1 && `Preço mediano de carros próximos: ${juntar(pares.slice(0, 3).map((g) => `${formatarEuros(g.mediana)} (${com}${capitalizar(g.nome).toLowerCase()})`))}.`,
-    barato && caro && barato !== caro && barato.mediana < caro.mediana && `Dos distritos com mais carros, o preço mediano mais baixo está em ${barato.nome} (${formatarEuros(barato.mediana)}) e o mais alto em ${caro.nome} (${formatarEuros(caro.mediana)}).`,
+    e.operacao === "vender" && d.concorrentes && d.concorrentes.quantos > 0 && (d.concorrentes.quantos === 1 ? "1 veículo comparado custa menos do que o preço de mercado e tem menos quilómetros do que este." : `${formatarNumero(d.concorrentes.quantos)} veículos comparados custam menos do que o preço de mercado e têm menos quilómetros do que este.`),
+    pares.length > 1 && `Preço mediano de veículos próximos: ${juntar(pares.slice(0, 3).map((g) => `${formatarEuros(g.mediana)} (${com}${capitalizar(g.nome).toLowerCase()})`))}.`,
+    barato && caro && barato !== caro && barato.mediana < caro.mediana && `Dos distritos com mais veículos, o preço mediano mais baixo está em ${barato.nome} (${formatarEuros(barato.mediana)}) e o mais alto em ${caro.nome} (${formatarEuros(caro.mediana)}).`,
   ].flatMap((f) => (!f ? [] : typeof f === "string" ? [{ texto: f }] : [f])).slice(0, quantos);
 }
 
 const montarBase = ({ carros, sites, recolha, nivel, explicacao }: DetalheAvaliacao["base"]): VistaBase => ({
-  nivel: NIVEIS[nivel], explicacao, texto: `${plural(carros, "carro", "carros")} de ${plural(sites, "site", "sites")}${recolha ? `, com os anúncios de ${formatarData(recolha)}` : ""}.`,
+  nivel: NIVEIS[nivel], explicacao, texto: `${plural(carros, "veículo", "veículos")} de ${plural(sites, "site", "sites")}${recolha ? `, com os anúncios de ${formatarData(recolha)}` : ""}.`,
 });
 
 const fora = (diferenca: number, do_: string, escrever: (n: number) => string) => (diferenca === 0 ? `igual ao ${do_}` : `${escrever(Math.abs(diferenca))} ${diferenca > 0 ? "acima" : "abaixo"} do ${do_}`);
@@ -64,7 +64,7 @@ function montarConclusao(e: EntradaAvaliacao, a: Avaliacao, carro: PrecoDoCarro,
   }
   if (s || !a.analise || !carro) return null;
   const { codigo, mensagem, total } = a.analise;
-  return { tom: TONS[codigo], titulo: mensagem, texto: `${e.operacao === "vender" ? "O seu preço é de" : e.reparacao ? "Com as reparações, este carro fica por" : "Este carro custa"} ${formatarValor(total)}, ${doMercado(total)}.` };
+  return { tom: TONS[codigo], titulo: mensagem, texto: `${e.operacao === "vender" ? "O seu preço é de" : e.reparacao ? "Com as reparações, este veículo fica por" : "Este veículo custa"} ${formatarValor(total)}, ${doMercado(total)}.` };
 }
 
 /** O que se vê no site e no princípio do PDF. */
@@ -76,7 +76,7 @@ export const montarResumoMercado = (e: EntradaAvaliacao, a: Avaliacao, carro: Pr
 };
 
 /** De "8.000 €" a "12.000 €", com marcas redondas. Devolve também os limites, para os pontos usarem a mesma escala. */
-function eixo(valores: number[], escrever: (n: number) => string, quantas = 4): { marcas: MarcaEixo[]; onde: (v: number) => number } {
+export function eixo(valores: number[], escrever: (n: number) => string, quantas = 4): { marcas: MarcaEixo[]; onde: (v: number) => number } {
   const m = marcasEixo(Math.min(...valores), Math.max(...valores), quantas), onde = (v: number) => posicao(v, m[0], m.at(-1)!);
   return { marcas: m.map((v) => ({ rotulo: escrever(v), pos: onde(v) })), onde };
 }
@@ -96,9 +96,9 @@ function montarEstrada(e: EntradaAvaliacao, d: DetalheAvaliacao, carro: PrecoDoC
   const valores = [...linha.map((p) => p.mediana), ...(carro ? [carro.valor] : [])], folga = (Math.max(...valores) - Math.min(...valores)) * 0.12;
   const y = eixo([Math.max(0, Math.min(...valores) - folga), Math.max(...valores) + folga], formatarEuros, 5);
   const { criterio: c, carros } = d.vizinhos, menos = Math.min(...linha.map((p) => p.anuncios)), mais = Math.max(...linha.map((p) => p.anuncios));
-  const ponto = mais === 1 ? "Cada ponto é um anúncio." : `Cada ponto é o preço mediano de ${menos === mais ? mais : `${menos} a ${mais}`} carros com quilómetros próximos.`;
+  const ponto = mais === 1 ? "Cada ponto é um anúncio." : `Cada ponto é o preço mediano de ${menos === mais ? mais : `${menos} a ${mais}`} veículos com quilómetros próximos.`;
   return {
-    titulo: "O preço ao longo dos quilómetros", legenda: `${plural(carros, "carro", "carros")} ${[textoAno(c), textoKm(c)].filter(Boolean).join(", ")}. ${ponto}`,
+    titulo: "O preço ao longo dos quilómetros", legenda: `${plural(carros, "veículo", "veículos")} ${[textoAno(c), textoKm(c)].filter(Boolean).join(", ")}. ${ponto}`,
     pontos: linha.map((p, i) => ({ x: lugar(i), y: y.onde(p.mediana), valor: formatarEuros(p.mediana) })),
     carro: e.km === null ? null : { x: x(e.km), y: carro && y.onde(carro.valor), rotulo: carro ? `${carro.rotulo}: ${formatarValor(carro.valor)}` : formatarKm(e.km) },
     eixoX: linha.map((p, i) => ({ rotulo: formatarKm(Math.round(p.km / 100) * 100), pos: lugar(i) })), eixoY: y.marcas,
@@ -106,14 +106,14 @@ function montarEstrada(e: EntradaAvaliacao, d: DetalheAvaliacao, carro: PrecoDoC
 }
 
 const montarPesos = ({ pesos: p }: DetalheAvaliacao): VistaPesos | null => p && {
-  titulo: "Quanto pesam o ano e os quilómetros", legenda: `Diferença média de preço entre ${formatarNumero(p.carros)} carros deste modelo, à volta do preço de mercado.`,
+  titulo: "Quanto pesam o ano e os quilómetros", legenda: `Diferença média de preço entre ${formatarNumero(p.carros)} veículos deste modelo, à volta do preço de mercado.`,
   valores: [...(p.porAno === null ? [] : [{ rotulo: "Um ano mais antigo", valor: `−${formatarEuros(p.porAno)}` }]), { rotulo: "Com mais 10.000 km", valor: `−${formatarEuros(p.por10Mil)}` }],
 };
 
 function montarGrupos(d: DetalheAvaliacao): VistaBloco[] {
   const quais = [textoAno(d.vizinhos.criterio), textoKm(d.vizinhos.criterio)].filter(Boolean).join(", ");
   const bloco = (titulo: string, l: GrupoPreco[], escrever: (n: string) => string): VistaBloco[] => (l.length < 2 ? [] : [{
-    titulo, legenda: `Carros ${quais}.`,
+    titulo, legenda: `Veículos ${quais}.`,
     barras: montarBarras(l.map((g) => ({ id: g.nome, rotulo: escrever(g.nome), valor: g.mediana, detalhe: anuncios(g.anuncios) })), "nenhuma").map((b) => ({ ...b, valor: `${b.valor} · ${b.detalhe}` })),
   }]);
   return [...bloco("Preço mediano por combustível", d.combustiveis, capitalizar), ...bloco("Preço mediano por caixa", d.caixas, capitalizar), ...bloco("Preço mediano por distrito", d.distritos, (n) => n)];
@@ -122,15 +122,15 @@ function montarGrupos(d: DetalheAvaliacao): VistaBloco[] {
 function montarQuadros(e: EntradaAvaliacao, a: Avaliacao, d: DetalheAvaliacao): VistaQuadro[] {
   const p = a.precos!, vender = e.operacao === "vender", { concorrentes: c, proximos } = d, quadros: VistaQuadro[] = [];
   if (vender) quadros.push({
-    titulo: "Carros mais baratos em cada preço", legenda: `Dos ${formatarNumero(a.parecidos)} carros comparados, quantos custam menos do que cada preço.`, cabecas: ["Preço de anúncio", "Valor", "Mais baratos"],
+    titulo: "Veículos mais baratos em cada preço", legenda: `Dos ${formatarNumero(a.parecidos)} veículos comparados, quantos custam menos do que cada preço.`, cabecas: ["Preço de anúncio", "Valor", "Mais baratos"],
     linhas: ([["Preço baixo", p.baixo, d.abaixo.baixo], ["Preço de mercado", p.mercado, d.abaixo.mercado], ["Preço alto", p.alto, d.abaixo.alto]] as const).map(([r, v, n]) => ({ celulas: [r, formatarEuros(v), `${formatarNumero(n)} de ${formatarNumero(a.parecidos)}`] })),
   });
   if (vender && c?.carros.length) quadros.push({
-    titulo: "Mais baratos e com menos quilómetros", legenda: `${c.quantos === 1 ? "1 carro custa" : `${formatarNumero(c.quantos)} carros custam`} menos do que o preço de mercado, com menos quilómetros do que este.${c.quantos > c.carros.length ? ` Aqui estão os ${c.carros.length} mais semelhantes.` : ""}`,
-    cabecas: ["Carro", "Preço", "Site"], linhas: c.carros.map((x) => ({ celulas: [[x.ano, formatarKm(x.km ?? 0)].filter(Boolean).join(" · "), formatarEuros(x.preco), nomeFonte(x.fonte)] })),
+    titulo: "Mais baratos e com menos quilómetros", legenda: `${c.quantos === 1 ? "1 veículo custa" : `${formatarNumero(c.quantos)} veículos custam`} menos do que o preço de mercado, com menos quilómetros do que este.${c.quantos > c.carros.length ? ` Aqui estão os ${c.carros.length} mais semelhantes.` : ""}`,
+    cabecas: ["Veículo", "Preço", "Site"], linhas: c.carros.map((x) => ({ celulas: [[x.ano, formatarKm(x.km ?? 0)].filter(Boolean).join(" · "), formatarEuros(x.preco), nomeFonte(x.fonte)] })),
   });
   if (proximos.length) quadros.push({
-    titulo: "Outros carros com preço de mercado próximo", legenda: "Modelos com um preço mediano até 5% acima ou abaixo, com qualquer quilometragem. Só se compara o preço: podem ser de outro tamanho ou categoria.",
+    titulo: "Outros veículos com preço de mercado próximo", legenda: "Modelos com um preço mediano até 5% acima ou abaixo, com qualquer quilometragem. Só se compara o preço: podem ser de outro tamanho ou categoria.",
     cabecas: ["Modelo", "Preço mediano", "Km medianos", "À venda"], linhas: proximos.map((m) => ({ celulas: [comAno(nomeModelo(m), m), formatarEuros(m.mediana), m.km === null ? "Sem dados" : formatarKm(m.km), formatarNumero(m.anuncios)] })),
   });
   return quadros;
@@ -190,7 +190,7 @@ function montarIdades(modelos: ModeloComparado[], nomes: string[]): VistaIdades 
   if (series.some((l) => l.length < 2)) return null;
   const anos = todos.map((a) => a.ano), de = Math.min(...anos), ate = Math.max(...anos), passo = Math.max(1, Math.ceil((ate - de) / 7)), y = eixo([0, ...todos.map((a) => a.mediana)], formatarEuros, 5);
   return {
-    titulo: "O preço ao longo dos anos", legenda: `Preço mediano de cada ano, com qualquer quilometragem. Só entram os anos com ${MINIMO_NUM_ANO} ou mais carros.`,
+    titulo: "O preço ao longo dos anos", legenda: `Preço mediano de cada ano, com qualquer quilometragem. Só entram os anos com ${MINIMO_NUM_ANO} ou mais veículos.`,
     linhas: series.map((l, i) => ({ id: String(i), nome: nomes[i], pontos: l.map((a) => ({ x: posicao(a.ano, de, ate), y: y.onde(a.mediana) })) })),
     eixoX: Array.from({ length: Math.floor((ate - de) / passo) + 1 }, (_, i) => ({ rotulo: String(de + i * passo), pos: posicao(de + i * passo, de, ate) })), eixoY: y.marcas,
   };
@@ -204,7 +204,7 @@ export function detalharComparacao(modelos: ModeloComparado[], nomes: string[]):
     linhas: [
       linha("Quilómetros medianos", (m) => (typeof m.perfil?.km === "number" ? formatarKm(m.perfil.km) : null)),
       linha("Diferença por mais 10.000 km", (m) => (m.perfil?.pesos ? `−${formatarEuros(m.perfil.pesos.por10Mil)}` : null)),
-      linha("Combustível mais comum", (m) => comum(m.perfil?.combustivel)), linha("Caixa mais comum", (m) => comum(m.perfil?.caixa)), linha("Distrito com mais carros", (m) => comum(m.perfil?.distrito)),
+      linha("Combustível mais comum", (m) => comum(m.perfil?.combustivel)), linha("Caixa mais comum", (m) => comum(m.perfil?.caixa)), linha("Distrito com mais veículos", (m) => comum(m.perfil?.distrito)),
     ].filter((l) => l.valores.some((v) => v !== null)).map((l) => ({ ...l, valores: l.valores.map((v) => v ?? "Sem dados") })),
     mesmoValor: valor ? {
       titulo: `Com cerca de ${formatarEuros(valor)}`, legenda: "O ano de cada modelo com o preço mediano mais próximo deste valor, que fica a meio dos preços comparados.", cabecas: ["Modelo", "Ano", "Preço mediano"],

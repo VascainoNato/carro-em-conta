@@ -1,33 +1,35 @@
 import { expect, test } from "@playwright/test";
-import { abrirComo, criarConta, dados, lerEmail } from "./apoio/contas";
-import { escolherClio, semScrollHorizontal } from "./apoio/pagina";
+import { abrirComo, comConta, criarConta, dados, lerEmail } from "./apoio/contas";
+import { dizerIntencao, escolherClio, semScrollHorizontal } from "./apoio/pagina";
 
-test("comprar como particular: diz se o preço é bom", async ({ page }) => {
-  await page.goto("/comprar");
-  await page.getByRole("main").getByRole("link", { name: /particular/i }).click();
+test("comprar como particular: diz se o preço é bom", async ({ browser, contextOptions, viewport }) => {
+  const page = await comConta({ browser, contextOptions, viewport }, "particular");
+  await page.goto("/comprar/particular");
   await page.getByRole("button", { name: "Continuar" }).click();
   await expect(page.getByText("Escolha a marca.")).toBeVisible();
   await escolherClio(page);
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Ver se é bom preço" }).click();
-  await expect(page.getByText("Indique o preço pedido.")).toBeVisible();
-  await page.getByLabel("Preço pedido", { exact: true }).fill("15000");
+  await expect(page.getByText("Indique o preço pedido.")).toBeVisible(); await expect(page.getByText("Escolha o que pretende.")).toBeVisible();
+  await page.getByLabel("Preço pedido", { exact: true }).fill("15000"); await dizerIntencao(page);
   await page.getByRole("button", { name: "Ver se é bom preço" }).click();
   await expect(page.getByRole("heading", { name: /^Resultado da (compra|venda)$/ })).toBeVisible();
   await expect(page.getByRole("region", { name: "Resultado" })).toContainText(/Caro|Acima/);
   await expect(page.getByRole("heading", { name: "Preços no mercado" })).toBeVisible();
-  // Sem conta não há barra de passos no resultado, e a página cabe no ecrã.
+  // Não há barra de passos no resultado, e a página cabe no ecrã.
   await expect(page.getByRole("navigation", { name: "Passos" })).toHaveCount(0);
   await semScrollHorizontal(page);
 });
 
-test("vender como particular: diz quanto vale, mesmo sem preço em mente", async ({ page }) => {
+test("vender como particular: diz quanto vale, mesmo sem preço em mente", async ({ browser, contextOptions, viewport }) => {
+  const page = await comConta({ browser, contextOptions, viewport }, "particular");
   await page.goto("/vender/particular");
   await escolherClio(page);
   await page.getByRole("button", { name: "Continuar" }).click();
+  await dizerIntencao(page, "Até 1 mês");
   await page.getByRole("button", { name: "Ver quanto vale" }).click();
   await expect(page.getByRole("region", { name: "Resultado" })).toContainText("€");
-  await page.getByRole("button", { name: "Avaliar outro carro" }).click();
+  await page.getByRole("button", { name: "Avaliar outro veículo" }).click();
   await expect(page.getByLabel("Marca", { exact: true })).toHaveValue("");
 });
 
@@ -61,19 +63,23 @@ test("comprar como lojista: o lucro começa em % e as contas batem certo", async
   await expect(page.getByText(/15% do custo, ou .+% do preço de venda/)).toBeVisible();
 
   // A mesma conta, feita aqui à parte: lucro = 15% de (compra + despesas), com 5% de desconto e IVA sobre a margem.
-  const [c] = (await dados<{ valor: number; mercado: number }[]>(dono.api.get("/api/conta/consultas")));
+  // A consulta grava-se logo a seguir a mostrar o resultado.
+  const guardadas = () => dados<{ valor: number; mercado: number }[]>(dono.api.get("/api/conta/consultas"));
+  await expect.poll(async () => (await guardadas()).length).toBe(1);
+  const [c] = await guardadas();
   const esperado = (c.mercado * 0.95 - 1.23 * 600 * 1.15) / (1 + 1.23 * 0.15);
   expect(Math.abs(c.valor - esperado)).toBeLessThan(1);
   // O PDF de cada consulta segue para o email da conta.
-  expect((await lerEmail(dono.email, /Clio|consulta|relatório|resultado/i)).anexos.join()).toMatch(/\.pdf/);
+  expect((await lerEmail(dono.email, /^(?!Pedido de cliente).*(Clio|consulta|relatório|resultado)/i)).anexos.join()).toMatch(/\.pdf/);
 });
 
-test("vender como lojista um carro já comprado, com lucro em % da venda e em euros", async ({ page }) => {
+test("vender como lojista um veículo já comprado, com lucro em % da venda e em euros", async ({ browser, contextOptions, viewport }) => {
+  const page = await comConta({ browser, contextOptions, viewport }, "lojista");
   await page.goto("/vender/profissional");
   await escolherClio(page);
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByText("Já comprei", { exact: true }).click();
-  await page.getByLabel("Quanto pagou pelo carro").fill("6000");
+  await page.getByLabel("Quanto pagou pelo veículo").fill("6000");
   // Ao vender, começa na percentagem da venda.
   await expect(page.getByRole("radio", { name: /^% venda/ })).toBeChecked();
   await page.getByRole("textbox", { name: /ganhar/ }).fill("15");
@@ -88,7 +94,8 @@ test("vender como lojista um carro já comprado, com lucro em % da venda e em eu
   await expect(page.getByText(/Lucro de 1\.000\s€: 16,7% do custo/)).toBeVisible();
 });
 
-test("comparar dois modelos", async ({ page }) => {
+test("comparar dois modelos", async ({ browser, contextOptions, viewport }) => {
+  const page = await comConta({ browser, contextOptions, viewport }, "particular");
   await page.goto("/comparar");
   await page.getByRole("button", { name: "Comparar", exact: true }).click();
   await expect(page.locator("[aria-invalid=true]").first()).toBeVisible();
@@ -102,7 +109,8 @@ test("comparar dois modelos", async ({ page }) => {
   await semScrollHorizontal(page);
 });
 
-test("calculadora: refaz as contas ao mudar os valores", async ({ page }) => {
+test("calculadora: refaz as contas ao mudar os valores", async ({ browser, contextOptions, viewport }) => {
+  const page = await comConta({ browser, contextOptions, viewport }, "lojista");
   await page.goto("/avancado");
   await escolherClio(page);
   await page.getByRole("button", { name: "Calcular" }).click();
@@ -160,7 +168,8 @@ test("comprar como profissional, sem querer lucro: só compara o preço, e reabr
   await expect(page.getByRole("region", { name: "Resultado" })).not.toContainText(/lucro/i);
 });
 
-test("calculadora: sem querer lucro, o máximo é o preço de mercado menos as reparações", async ({ page }) => {
+test("calculadora: sem querer lucro, o máximo é o preço de mercado menos as reparações", async ({ browser, contextOptions, viewport }) => {
+  const page = await comConta({ browser, contextOptions, viewport }, "lojista");
   await page.goto("/avancado");
   await escolherClio(page);
   await page.getByRole("button", { name: "Calcular" }).click();
@@ -194,10 +203,11 @@ for (const { tipo, endereco } of [{ tipo: "particular", endereco: "/comprar/part
     await page.getByText("Não sei", { exact: true }).click();
     await expect(page.getByRole("group", { name: "O seu orçamento" })).toHaveCount(0);
     await semScrollHorizontal(page);
+    if (tipo === "particular") await dizerIntencao(page);
     await page.getByRole("button", { name: "Ver o preço de mercado" }).click();
 
     const resultado = page.getByRole("region", { name: "Resultado" });
-    await expect(resultado).toContainText("Preço de mercado para este carro");
+    await expect(resultado).toContainText("Preço de mercado para este veículo");
     await expect(resultado.getByRole("heading", { name: "O que os anúncios mostram" })).toBeVisible();
     await expect(resultado).not.toContainText(/orçamento|NaN|undefined/);
     await semScrollHorizontal(page);

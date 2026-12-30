@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo } from "react";
 import { erroDoFicheiro, filtrosParado, montarAberta, montarEnvio, montarResumoGaragem, montarViatura } from "@/lib/vistaGaragem";
 import { pode } from "@/lib/permissoes";
-import { enviarStock, guardarConsulta, obterEnvios, obterGaragem, obterViatura, tirarViatura } from "@/services/garagem.service";
+import { enviarStock, guardarConsulta, obterEnvios, mudarTendencia, obterGaragem, obterViatura, tirarViatura } from "@/services/garagem.service";
 import { abrirJanelaGaragem, avisarGaragem, filtrarGaragem, reporGaragem, useGaragemStore } from "@/stores/garagem.store";
 import type { Conta } from "@/types/conta.types";
 import type { OrdemGaragem } from "@/types/garagem.types";
@@ -15,7 +15,7 @@ import { usePaginacao, useRecuarPagina } from "./usePaginacao";
 
 export const GARAGEM = "/painel/garagem";
 const chaveGaragem = (conta: string | undefined) => ["garagem", conta];
-const chaveViatura = (conta: string | undefined, id: string | null) => [...chaveGaragem(conta), "carro", id];
+export const chaveViatura = (conta: string | undefined, id: string | null) => [...chaveGaragem(conta), "carro", id];
 export const acertarGaragem = (cliente: QueryClient, conta: string | undefined) => cliente.invalidateQueries({ queryKey: chaveGaragem(conta) });
 /** A da loja é de todos, mas só muda quem gere o stock. */
 const podeMudar = (c: Conta | null) => pode(c, "garagem:usar") && (!c!.loja || pode(c, "stock:gerir"));
@@ -47,17 +47,23 @@ export function useDadosViatura(id: string | null) {
 }
 export function useViaturaAberta() {
   const id = useSearchParams().get("carro"), { conta } = useConta(), { data, error, refetch } = useDadosViatura(id);
-  const passar = (tipo: "carro" | "tirar") => { fecharCarro(); abrirJanelaGaragem({ tipo, id: id! }); };
+  const passar = (tipo: "carro" | "tirar" | "lembretes") => { fecharCarro(); abrirJanelaGaragem({ tipo, id: id! }); };
   return {
-    aberta: id !== null, carro: useMemo(() => data && montarAberta(data), [data]), consulta: data?.consulta ?? null, podeMudar: podeMudar(conta), daLoja: !!conta?.loja,
-    erro: data ? null : error?.message ?? null, repetir: () => { void refetch(); }, fechar: fecharCarro, alterar: () => passar("carro"), tirar: () => passar("tirar"),
+    id, aberta: id !== null, carro: useMemo(() => data && montarAberta(data), [data]), consulta: data?.consulta ?? null, podeMudar: podeMudar(conta), daLoja: !!conta?.loja,
+    erro: data ? null : error?.message ?? null, repetir: () => { void refetch(); }, fechar: fecharCarro, alterar: () => passar("carro"), tirar: () => passar("tirar"), lembrar: () => passar("lembretes"),
   };
+}
+/** Liga e desliga o aviso de subidas e descidas. Muda logo no ecrã, e volta atrás se falhar. */
+export function useTendencia(id: string | null) {
+  const cliente = useQueryClient(), { conta } = useConta(), chave = chaveViatura(conta?.id, id), { data } = useDadosViatura(id);
+  const { mutate, isPending, error, variables } = useMutation({ mutationFn: mudarTendencia, meta: { discreto: true }, onSuccess: (v) => cliente.setQueryData(chave, v) });
+  return { ligada: isPending ? variables.ligada : !!data?.tendencia, erro: error?.message ?? null, mudar: (ligada: boolean) => { if (id && !isPending) mutate({ id, ligada }); } };
 }
 export function useTirarViatura() {
   const cliente = useQueryClient(), { conta } = useConta(), janela = useGaragemStore((s) => s.janela), id = janela?.tipo === "tirar" ? janela.id : null, { data } = useDadosViatura(id);
   const { mutate, isPending, error, reset } = useMutation({
     mutationFn: tirarViatura, meta: { discreto: true },
-    onSuccess: (_r, antigo) => { abrirJanelaGaragem(null); avisarGaragem("Carro removido da garagem."); cliente.removeQueries({ queryKey: chaveViatura(conta?.id, antigo) }); void acertarGaragem(cliente, conta?.id); },
+    onSuccess: (_r, antigo) => { abrirJanelaGaragem(null); avisarGaragem("Veículo removido da garagem."); cliente.removeQueries({ queryKey: chaveViatura(conta?.id, antigo) }); void acertarGaragem(cliente, conta?.id); },
   });
   return { aberta: id !== null, carro: data ? montarViatura(data).titulo : "", aTirar: isPending, erro: error?.message ?? null, tirar: () => { if (id && !isPending) mutate(id); }, fechar: () => { reset(); abrirJanelaGaragem(null); } };
 }

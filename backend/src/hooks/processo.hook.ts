@@ -44,5 +44,6 @@ const nomeDoModelo = (t: string) => t.split(' ').map(p => NOMES[p] ?? (SIGLAS.te
 export const carroDe = ({ entrada: { marca, modelo, ano } }: { entrada: Pick<ConsultaDeCarro['entrada'], 'marca' | 'modelo' | 'ano'> }) => [marca, modelo && nomeDoModelo(modelo), ano && `de ${ano}`].filter(Boolean).join(' ');
 /** Onde o site abre o resultado. */
 export function caminhoDe(c: ConsultaDeCarro): string {
+  if (c.tipo === 'anuncio') return `/comparar?ver=anuncio&passo=resultado&consulta=${c.id}`;
   return c.tipo === 'calculadora' ? `/avancado?passo=contas&consulta=${c.id}` : `/${c.entrada.operacao}/${c.contas ? 'profissional' : 'particular'}?passo=resultado&consulta=${c.id}`;
 }

@@ -16,6 +16,7 @@ import { aplicarEscolha, campoAno, campoKm, CARRO, COMBUSTIVEIS, escritos, model
 import { useConfirmacao } from "./useConfirmacao";
 import { useConsultaGuardada } from "./useConsultaGuardada";
 import { usePasso } from "./usePasso";
+import { usePendente } from "./usePendente";
 import { usePesquisa } from "./usePesquisa";
 
 export const MAXIMO = 3;
@@ -80,7 +81,7 @@ export function useComparacao() {
     setPreenchido(`Preenchemos o ${i + 1}.º modelo: ${nomeCurto(v)}.`);
   });
 
-  const { confirmar, confirmacao } = useConfirmacao();
+  const { confirmar, confirmacao } = useConfirmacao(), pendente = usePendente();
   useAcoes(loja, {
     alterar: (id: string, valor: string) => {
       const [i, campo] = [Number(id.split(".")[0]), id.split(".")[1]];
@@ -91,8 +92,8 @@ export function useComparacao() {
       const r = lerModelos(lista);
       if (!r.filtros) return falhar(r.erros);
       setErros(r.erros);
-      const { filtros } = r;
-      confirmar(filtros, () => envio.mutate({ modelos: filtros }, { onSuccess: (_d, { modelos }) => { guardar({ tipo: "comparacao", modelos }); ir("resultado"); } }));
+      const { filtros } = r, nova = { tipo: "comparacao" as const, modelos: filtros };
+      confirmar(filtros, () => pendente.exigirConta(nova, () => envio.mutate({ modelos: filtros }, { onSuccess: () => { guardar(nova); ir("resultado"); }, onError: pendente.aoFalhar(nova) })));
     },
   });
 
@@ -113,8 +114,8 @@ export function useComparacao() {
     pesquisa: { ...pesquisa, mensagem: mensagem ?? preenchido, desativado: livre < 0 && lista.length >= MAXIMO },
     vista: envio.data ? montarComparacao(envio.data.modelos) : null,
     partilha: envio.data && envio.variables ? { tipo: "comparacao", ...envio.variables } satisfies PedidoPartilha : null,
-    aEnviar: envio.isPending,
-    erro: envio.error?.message ?? consulta.error?.message ?? null,
+    aEnviar: envio.isPending || pendente.aGuardar, guardada: pendente.janela,
+    erro: pendente.erro ?? envio.error?.message ?? consulta.error?.message ?? null,
     recomecar: () => ir("modelos", limpar),
   };
 }

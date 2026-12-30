@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { ConsultaGuardada } from "@/components/ecras/ConsultaGuardada";
 import { VoltarNaCena } from "@/components/base/PlacaDirecao";
 
 interface Props {
@@ -32,6 +33,7 @@ export function EcraConta({ cena, voltar, fixo, etapas, icone, titulo, texto, ch
               {icone && <span aria-hidden className="mb-5 flex size-14 items-center justify-center rounded-lg bg-secondary text-primary [&_svg]:size-7">{icone}</span>}
               <h1 ref={cabeca} tabIndex={-1} className="text-3xl font-bold tracking-tight text-balance outline-none md:text-4xl">{titulo}</h1>
               <p className="mt-3 text-lg text-muted-foreground">{texto}</p>
+              <ConsultaGuardada />
               {children}
             </div>
           </div>

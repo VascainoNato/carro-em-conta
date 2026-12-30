@@ -8,9 +8,11 @@ import { NOMES_FERRAMENTA } from "@/lib/ferramentas";
 import { caminhoDe } from "@/lib/percurso";
 import { POR_PAGINA, type PorPagina } from "@/lib/paginas";
 import { lerFiltros } from "@/lib/filtros";
+import { pode } from "@/lib/permissoes";
+import { MEUS_PEDIDOS } from "@/lib/solicitacoes";
 import { obterConsultas, obterResumo, type PedidoLista } from "@/services/consulta.service";
 import { reporConsultas } from "@/stores/painel.store";
-import type { Consulta, ConsultaAvaliacao, ConsultaCancelada, ConsultaCalculadora, ConsultaComparacao, EstadoConsulta, FiltrosAvancados, ResumoConsultas, TipoConsulta, VistaConsulta } from "@/types/consulta.types";
+import type { Consulta, ConsultaAnuncio, ConsultaAvaliacao, ConsultaCancelada, ConsultaCalculadora, ConsultaComparacao, EstadoConsulta, FiltrosAvancados, ResumoConsultas, TipoConsulta, VistaConsulta } from "@/types/consulta.types";
 import type { NumeroPainel, Opcao, Tom, VistaNumeros } from "@/types/ecra.types";
 import { estadoDe } from "@/lib/processos";
 import { TONS } from "@/lib/tons";
@@ -19,14 +21,16 @@ import { chaveConsultas, COMUM_CONSULTAS, pedidoResumo } from "./useConsultaGuar
 import { usePaginacao, useRecuarPagina } from "./usePaginacao";
 
 const TIPOS = Object.keys(NOMES_FERRAMENTA) as TipoConsulta[];
-const tipoDe = (c: Consulta): TipoConsulta => (c.tipo === "avaliacao" ? c.entrada.operacao : c.tipo === "comparacao" ? "comparar" : "calculadora");
+const tipoDe = (c: Consulta): TipoConsulta => (c.tipo === "avaliacao" ? c.entrada.operacao : c.tipo === "comparacao" ? "comparar" : c.tipo);
 
 const juntar = (partes: string[]) => new Intl.ListFormat("pt-PT").format(partes);
 
+type DeCarro = ConsultaAvaliacao | ConsultaCalculadora | ConsultaAnuncio;
 /** O preço de que a pessoa partiu, dito como no formulário. */
-function precoDe({ entrada: e, contas }: ConsultaAvaliacao | ConsultaCalculadora): string | null {
+function precoDe({ tipo, entrada: e, contas }: DeCarro): string | null {
   if (contas) return contas.preco ? `${contas.operacao === "vender" ? "Pagou" : "Preço pedido:"} ${formatarValor(contas.preco)}` : null;
   if (e.precoMin || e.precoMax) return `${e.operacao === "comprar" ? "Orçamento:" : "Pretende"} ${textoPrecos(e.precoMin, e.precoMax)}`;
+  if (tipo === "anuncio") return e.preco ? `Preço do anúncio: ${formatarValor(e.preco)}` : null;
   return e.preco ? `${e.operacao === "comprar" ? "Preço pedido:" : "Tinha em mente"} ${formatarValor(e.preco)}` : null;
 }
 
@@ -34,33 +38,33 @@ function montarDaComparacao(c: ConsultaComparacao) {
   const precos = c.resultados.map((r) => r.mediana), conhecidos = precos.filter((p) => p !== null);
   return {
     carro: juntar(c.modelos.map((m) => comAno(nomeModelo(m), m))),
-    detalhe: c.modelos.map((m, i) => `${[comAno(soModelo(m), m), m.km ? `cerca de ${textoKm(m)}` : textoKm(m), m.combustivel && capitalizar(m.combustivel)].filter(Boolean).join(", ")}: ${precos[i] == null ? "sem carros" : formatarEuros(precos[i])}`).join(" · "),
-    rotulo: "Preço mais baixo", valor: conhecidos.length ? formatarEuros(Math.min(...conhecidos)) : "Sem carros suficientes",
+    detalhe: c.modelos.map((m, i) => `${[comAno(soModelo(m), m), m.km ? `cerca de ${textoKm(m)}` : textoKm(m), m.combustivel && capitalizar(m.combustivel)].filter(Boolean).join(", ")}: ${precos[i] == null ? "sem veículos" : formatarEuros(precos[i])}`).join(" · "),
+    rotulo: "Preço mais baixo", valor: conhecidos.length ? formatarEuros(Math.min(...conhecidos)) : "Sem veículos suficientes",
     veredicto: null, href: `/comparar?passo=resultado&consulta=${c.id}`,
   };
 }
 
-function montarDoCarro(c: ConsultaAvaliacao | ConsultaCalculadora) {
+function montarDoCarro(c: DeCarro) {
   const { entrada: e, contas } = c;
   const doLucro = contas && c.valor !== null ? { rotulo: contas.operacao === "comprar" ? "Preço máximo a pagar" : "Preço a anunciar", valor: c.valor > 0 ? formatarEuros(c.valor) : "Não é possível" } : null;
   const negocio = c.tipo === "calculadora" && c.contas && `${c.contas.operacao === "comprar" ? "Para comprar" : "Para vender"}, como ${c.contas.perfil === "lojista" ? "profissional" : "particular"}`;
   return {
     carro: comAno(nomeModelo(e), e),
     detalhe: [textoKm(e), e.combustivel && capitalizar(e.combustivel), e.caixa && capitalizar(e.caixa), negocio, precoDe(c)].filter(Boolean).join(" · "),
-    ...(doLucro ?? { rotulo: "Preço de mercado", valor: c.mercado === null ? "Sem carros suficientes" : formatarEuros(c.mercado) }),
+    ...(doLucro ?? { rotulo: "Preço de mercado", valor: c.mercado === null ? "Sem veículos suficientes" : formatarEuros(c.mercado) }),
     veredicto: c.veredicto && { tom: TONS[c.veredicto.codigo], mensagem: c.veredicto.mensagem },
-    href: c.tipo === "calculadora" ? `/avancado?passo=contas&consulta=${c.id}` : `${caminhoDe(e.operacao, contas ? "lojista" : "particular")}?passo=resultado&consulta=${c.id}`,
+    href: c.tipo === "anuncio" ? `/comparar?ver=anuncio&passo=resultado&consulta=${c.id}` : c.tipo === "calculadora" ? `/avancado?passo=contas&consulta=${c.id}` : `${caminhoDe(e.operacao, contas ? "lojista" : "particular")}?passo=resultado&consulta=${c.id}`,
   };
 }
 
 export function montarConsulta(c: Consulta, agora: Date): VistaConsulta {
   const tipo = tipoDe(c), vista = c.tipo === "comparacao" ? montarDaComparacao(c) : montarDoCarro(c);
-  return { id: c.id, tipo, nome: NOMES_FERRAMENTA[tipo].nome, numero: c.numero, titulo: c.nome ?? vista.carro, quando: formatarQuando(c.feitaEm, agora), partilhada: c.partilhadaEm !== null, estado: c.estado ? estadoDe(c.estado, c.passo) : null, ...vista,
+  return { id: c.id, tipo, nome: NOMES_FERRAMENTA[tipo].nome, numero: c.numero, titulo: c.nome ?? vista.carro, quando: formatarQuando(c.feitaEm, agora), partilhada: c.partilhadaEm !== null, estado: c.simula ? { nome: "Simulação", tom: null } : c.estado ? estadoDe(c.estado, c.passo) : null, ...vista,
     // Com um nome próprio, o carro passa para a linha de baixo.
     ...(c.nome && { detalhe: `${vista.carro} · ${vista.detalhe}` }) };
 }
 export function montarCancelada(c: ConsultaCancelada, agora: Date) {
-  const tipo: TipoConsulta = c.tipo === "avaliacao" ? c.operacao ?? "comprar" : c.tipo === "comparacao" ? "comparar" : "calculadora";
+  const tipo: TipoConsulta = c.tipo === "avaliacao" ? c.operacao ?? "comprar" : c.tipo === "comparacao" ? "comparar" : c.tipo;
   const carro = juntar(c.carros.map((m) => comAno(nomeModelo(m), m)));
   return { id: c.id, tipo, nome: NOMES_FERRAMENTA[tipo].nome, numero: c.numero, titulo: c.nome ?? carro, carro: c.nome ? carro : null, detalhe: `Feita: ${formatarQuando(c.feitaEm, agora)}. Cancelada: ${formatarQuando(c.canceladaEm, agora)}.` };
 }
@@ -73,8 +77,8 @@ const ESTADOS: Record<EstadoConsulta, string> = {
 };
 const LISTA_ESTADOS = Object.keys(ESTADOS) as EstadoConsulta[];
 const RESPOSTAS: { id: EstadoConsulta; tom: Tom | null; detalhe: string }[] = [
-  { id: "boas", tom: "bom", detalhe: "Bom preço, compensa ou adequado ao mercado" }, { id: "medias", tom: "atencao", detalhe: "Preço normal, só se baixar, ou apertado" },
-  { id: "mas", tom: "mau", detalhe: "Caro, ou difícil de vender" }, { id: "sem-avaliacao", tom: null, detalhe: "Só viu preços ou comparou" },
+  { id: "boas", tom: "bom", detalhe: "Bom preço, abaixo do mercado, compensa ou adequado ao mercado" }, { id: "medias", tom: "atencao", detalhe: "Preço normal ou dentro do mercado, só se baixar, ou apertado" },
+  { id: "mas", tom: "mau", detalhe: "Caro, acima do mercado ou difícil de vender" }, { id: "sem-avaliacao", tom: null, detalhe: "Só viu preços ou comparou" },
 ];
 
 /** Os números do topo do painel. Só contam o que está guardado. */
@@ -113,6 +117,15 @@ function irPara({ ver, avancados, pagina }: Escolha) {
 function lerEscolha(p: URLSearchParams): Escolha {
   const pagina = Number(p.get("pagina"));
   return { ver: LISTA_ESTADOS.find((e) => e === p.get("ver")) ?? "todas", avancados: lerFiltros(p), pagina: Number.isInteger(pagina) && pagina > 0 && pagina <= 100_000 ? pagina : 1 };
+}
+
+/** O separador fica no endereço, para as notificações e os emails abrirem os pedidos. */
+export type SeparadorPagina = "consultas" | "pedidos";
+const SEPARADORES: Opcao<SeparadorPagina>[] = [{ valor: "consultas", rotulo: "Consultas" }, { valor: "pedidos", rotulo: "Os meus pedidos" }];
+/** Uma consulta pode dar um pedido a stands. Só os particulares os fazem: os outros não veem separadores. */
+export function useSeparadorPagina() {
+  const { conta } = useConta(), aba = useSearchParams().get("aba"), comPedidos = pode(conta, "solicitacoes:fazer");
+  return { separador: comPedidos && aba === "pedidos" ? "pedidos" as const : "consultas" as const, separadores: comPedidos ? SEPARADORES : null, mudar: (s: SeparadorPagina) => window.history.replaceState(null, "", s === "pedidos" ? MEUS_PEDIDOS : CONSULTAS) };
 }
 
 /** As últimas consultas, para o painel. */

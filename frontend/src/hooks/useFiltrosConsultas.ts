@@ -38,7 +38,7 @@ export function useFiltrosConsultas(emUso: FiltrosAvancados, filtrar: (f: Filtro
   const etiquetas = etiquetasDe(emUso);
   return {
     loja, aberto, alternar: () => verFiltros(!aberto),
-    gerais: [texto("nome", "Nome ou número", "O nome que lhe deu, ou TA-…"), texto("veiculo", "Carro", "Marca, modelo ou os dois"), { id: "resultado", rotulo: "Resultado", valor: escrito.resultado, opcoes: RESULTADOS, erro: erros.resultado }] satisfies (CampoTexto | CampoEscolha)[],
+    gerais: [texto("nome", "Nome ou número", "O nome que lhe deu, ou TA-…"), texto("veiculo", "Veículo", "Marca, modelo ou os dois"), { id: "resultado", rotulo: "Resultado", valor: escrito.resultado, opcoes: RESULTADOS, erro: erros.resultado }] satisfies (CampoTexto | CampoEscolha)[],
     intervalos: INTERVALOS.map((i) => ({ id: i, legenda: LEGENDAS[i], campos: [limite(i, "Min"), limite(i, "Max")] })),
     etiquetas, remover: (e: Etiqueta) => filtrar(tirar(emUso, e.campos)),
     /** Também limpa o que se escreveu e ainda não se aplicou. */ limpar: () => { setEscrito(SEM_FILTROS); setErros(SEM_ERROS); if (etiquetas.length) filtrar({}); },

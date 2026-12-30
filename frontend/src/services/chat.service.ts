@@ -15,8 +15,9 @@ export const guardarGrupo = ({ id, ...grupo }: { id: string | null; nome: string
   id ? enviar<{ id: string }>(`${conversa(id)}/grupo`, grupo, undefined, "PUT") : enviar<{ id: string }>("/chat/conversas/grupo", grupo);
 export const enviarMensagem = (id: string, m: { chave: string; texto: string; anexo?: string }) => enviar<Mensagem>(`${conversa(id)}/mensagens`, m);
 export const enviarConsulta = (id: string, m: { chave: string; consulta: string; texto: string; comContas: boolean }) => enviar<Mensagem>(`${conversa(id)}/consultas`, m);
-export const enviarAnexo = ({ tipo, ficheiro }: FicheiroEscolhido) =>
-  pedir<AnexoChat>(comParametros("/chat/anexos", { tipo, nome: ficheiro.name }), { method: "POST", headers: { "content-type": "application/octet-stream" }, body: ficheiro });
+/** A API precisa da conversa para saber de quem é o ficheiro. */
+export const enviarAnexo = (conversa: string, { tipo, ficheiro }: FicheiroEscolhido) =>
+  pedir<AnexoChat>(comParametros("/chat/anexos", { tipo, nome: ficheiro.name, conversa }), { method: "POST", headers: { "content-type": "application/octet-stream" }, body: ficheiro });
 export const marcarLida = (id: string, ate: number) => enviar<null>(`${conversa(id)}/lida`, { ate }, undefined, "PUT");
 export const apagarMensagem = (id: number) => pedir<null>(`/chat/mensagens/${id}`, { method: "DELETE" });
 

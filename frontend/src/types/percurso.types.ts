@@ -11,6 +11,8 @@ export type PassoCarro = "carro" | "valores" | "resultado";
 export type Passo = "objetivo" | "perfil" | PassoCarro;
 
 export type PassoComparar = "modelos" | "resultado";
+/** Avaliar um anúncio: colar o link, confirmar o carro e ver o resultado. */
+export type PassoAnuncio = "link" | "carro" | "resultado";
 export type PassoCalculadora = "carro" | "contas";
 
 /** O carro escolhido na página inicial ou no painel. O modelo e o ano podem ficar por escolher. */

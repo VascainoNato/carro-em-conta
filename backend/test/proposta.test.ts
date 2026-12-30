@@ -22,9 +22,9 @@ async function loja() {
 test('só de uma consulta aprovada, e nunca acima do máximo aprovado', async () => {
   const { m, dono, gil, rita, ze, consulta, aprovada, propor, agir } = await loja(), outro = await m.lojista('outro'), por = await consulta(rita);
   const pode = async (p: P, id: string) => (await m.pedir('GET', `/processos/${id}`, undefined, p.cookie)).json.dados.proposta;
-  assert.deepEqual(await pode(rita, por), { pode: 'por-aprovar', maximo: null, minimo: null, aprovado: null }); assert.equal((await propor(rita, por)).estado, 403);
+  assert.deepEqual(await pode(rita, por), { operacao: 'comprar', outrasContas: false, pode: 'por-aprovar', maximo: null, minimo: null, aprovado: null }); assert.equal((await propor(rita, por)).estado, 403);
   const id = await aprovada();
-  assert.deepEqual([await pode(rita, id), await pode(gil, id)], [{ pode: 'sim', maximo: 8500, minimo: null, aprovado: { de: null, ate: 8500 } }, { pode: 'nao', maximo: 8500, minimo: null, aprovado: { de: null, ate: 8500 } }]);
+  assert.deepEqual([await pode(rita, id), await pode(gil, id)], [{ operacao: 'comprar', outrasContas: false, pode: 'sim', maximo: 8500, minimo: null, aprovado: { de: null, ate: 8500 } }, { operacao: 'comprar', outrasContas: false, pode: 'nao', maximo: 8500, minimo: null, aprovado: { de: null, ate: 8500 } }]);
   const alta = await propor(rita, id, { preco: 8500.01 });
   assert.deepEqual([alta.estado, alta.json.erro.campos[0].campo], [400, 'preco']);
   for (const p of [ze, outro]) { assert.equal((await propor(p, id)).estado, 404); assert.equal((await m.pedir('GET', `/processos/${id}/propostas`, undefined, p.cookie)).estado, 404); }
@@ -44,6 +44,12 @@ test('ao vender, não desce do mínimo aprovado; acima do anunciado segue, e o c
   assert.equal((await propor(rita, id, { preco: 13000 })).estado, 200);
   const texto = JSON.stringify((await abrir((await propor(rita, id, { preco: 11500 })).json.dados[0].codigo)).json); for (const segredo of ['11222', '12345', '12420']) assert.ok(!texto.includes(segredo), segredo);
 });
+test('em intervalo, os dois valores ficam por ordem e dentro do que foi aprovado', async () => {
+  const { m, rita, aprovada, propor, abrir } = await loja(), id = await aprovada(), campo = async (mais: object) => { const r = await propor(rita, id, mais); return [r.estado, r.json.erro?.campos[0].campo]; };
+  assert.deepEqual([await campo({ precoDe: 8000, preco: 8000 }), await campo({ precoDe: 0 }), await campo({ precoDe: 8000, preco: 8600 })], [[400, 'preco'], [400, 'precoDe'], [400, 'preco']]);
+  const [p] = (await propor(rita, id, { precoDe: 7500, preco: 8500 })).json.dados; assert.deepEqual([p.precoDe, p.preco], [7500, 8500]); const v = (await abrir(p.codigo)).json.dados; assert.deepEqual([v.precoDe, v.preco, v.pedido], [7500, 8500, false]);
+  const visto = (await m.pedir('POST', `/processos/${id}/preco`, { preco: { de: 7500, ate: 8500 }, proposta: true }, rita.cookie)).json.dados; assert.ok(visto.de.lucro > visto.ate.lucro); assert.deepEqual([visto.de.margem, visto.ate.margem], [7500, 8500].map((x, i) => Math.round([visto.de, visto.ate][i].lucro / x * 1000) / 10));
+});
 test('uma loja sem a coluna da avaliação propõe sem aprovação', async () => {
   const { m, dono, rita, consulta, propor } = await loja(), id = await consulta(rita);
   assert.equal((await m.pedir('PUT', '/loja/quadro', { versao: 0, colunas: [{ id: 'consultas', nome: 'Consultas' }, { id: 'concluidas', nome: 'Concluídas' }], destinos: {} }, dono.cookie)).estado, 200);
@@ -53,7 +59,7 @@ test('uma loja sem a coluna da avaliação propõe sem aprovação', async () =>
 });
 test('o cliente só recebe o que é dele, e o link para quando deve', async () => {
   const { m, gil, rita, aprovada, propor, abrir } = await loja(), id = await aprovada(), [p] = (await propor(rita, id)).json.dados, r = await abrir(p.codigo);
-  assert.deepEqual(Object.keys(r.json.dados).sort(), ['cliente', 'carro', 'contacto', 'criadaEm', 'expirada', 'loja', 'mensagem', 'operacao', 'preco', 'validaAte', 'vendedor'].sort());
+  assert.deepEqual(Object.keys(r.json.dados).sort(), ['cliente', 'carro', 'contacto', 'criadaEm', 'expirada', 'loja', 'mensagem', 'operacao', 'pedido', 'precoDe', 'preco', 'validaAte', 'vendedor'].sort());
   assert.deepEqual([r.json.dados.preco, r.json.dados.loja, r.json.dados.vendedor, r.json.dados.expirada], [8000, 'Auto dono', 'rita', false]);
   const numero = (await m.pedir('GET', `/processos/${id}`, undefined, rita.cookie)).json.dados.consulta.numero, texto = JSON.stringify(r.json);
   for (const segredo of ['8500', '8940', '1500', '777', '12000', numero, id]) assert.ok(!texto.includes(segredo), segredo);

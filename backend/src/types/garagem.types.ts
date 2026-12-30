@@ -1,6 +1,9 @@
+import type { Avaliacao } from './avaliacao.types.ts';
+import type { Lembretes } from './lembrete.types.ts';
 import type { MetaPagina } from './pagina.types.ts';
 import type { Consulta } from './consulta.types.ts';
 import type { UnidadeObjetivo } from './simulacao.types.ts';
+import type { OfertaZona } from './zona.types.ts';
 
 export const FREQUENCIAS = ['semanal', 'mensal', 'trimestral'] as const;
 export type Frequencia = (typeof FREQUENCIAS)[number];
@@ -50,9 +53,13 @@ export interface Viatura extends PedidoViatura {
   primeiro: Preco | null; atual: Preco | null;
   /** Quando se tentou pela última vez. */
   medidoEm: string | null;
+  /** Avisar de subidas e descidas do mercado. Só numa conta particular. */
+  tendencia: boolean;
   contas: ContasGaragem | null;
 }
-export interface ViaturaAberta extends Viatura { valores: ValorDia[] }
+export interface ViaturaAberta extends Viatura { valores: ValorDia[]; lembretes: Lembretes }
+/** O que é preciso para o PDF de um carro. */
+export interface RelatorioViatura { viatura: ViaturaAberta; avaliacao: Avaliacao; /** Todas as versões e anos do modelo: na zona da pessoa, no Continente e em Portugal inteiro. */ oferta: { modelo: string; zonas: OfertaZona[] } }
 
 export const ORDENS = ['recentes', 'parados', 'valor'] as const;
 export interface FiltroGaragem { /** Só os que estão há pelo menos estes dias. */ dias?: number; ordem: (typeof ORDENS)[number] }
@@ -66,6 +73,9 @@ export interface ResumoGaragem {
 export type MetaGaragem = MetaPagina & { resumo: ResumoGaragem };
 
 export interface ValorAvisado { id: string; carro: string; mercado: number | null; /** O valor do aviso anterior. */ antes: number | null }
+export interface Mudanca { antes: number; agora: number }
+/** Só traz o que mudou o suficiente. */
+export interface TendenciaCarro { id: string; carro: string; mercado: Mudanca | null; anuncios: Mudanca | null }
 export interface CarroParado { id: string; carro: string; dias: number; mercado: number | null; precoComLucro: number | null }
 
 export type OrigemGaragem = Pick<Consulta, 'id'>;

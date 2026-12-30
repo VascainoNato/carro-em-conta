@@ -18,19 +18,20 @@ export function usePdf(corpo: CorpoPdf) {
   return { descarregar: () => mutate(corpo), aPreparar: isPending, erro: error?.message ?? null };
 }
 
-export const DESTINOS: Opcao<DestinoPartilha>[] = [{ valor: "pessoas", rotulo: "Pessoas da loja" }, { valor: "link", rotulo: "Link público" }];
+type ComQuem = "loja" | "stands" | null;
+export const destinosDe = (comQuem: ComQuem): Opcao<DestinoPartilha>[] => [{ valor: "pessoas", rotulo: comQuem === "stands" ? "Stand com quem fala" : "Pessoas da loja" }, { valor: "link", rotulo: "Link público" }];
 /** Para fora, o lucro só segue se a pessoa o escolher. */
-const HABITUAL: Record<DestinoPartilha, ModoPartilha> = { pessoas: "tudo", link: "mercado" };
+const HABITUAL: Record<DestinoPartilha, ModoPartilha> = { pessoas: "tudo", link: "mercado" }, PARA_STANDS: typeof HABITUAL = { pessoas: "mercado", link: "mercado" };
 
 /** O link só se cria quando se escolhe partilhar por link: qualquer pessoa que o tenha abre o resultado. O mesmo resultado, aberto outra vez, usa o mesmo link. */
-export function usePartilha(completo: PedidoPartilha, consulta: string | null = null, /** Quem é de uma loja pode enviar só a alguns colegas. */ comEquipa = false) {
+export function usePartilha(completo: PedidoPartilha, consulta: string | null = null, /** Quem é de uma loja pode enviar só a alguns colegas, e um particular aos stands com quem fala. */ comQuem: ComQuem = null) {
   const cliente = useQueryClient();
   const [aberta, setAberta] = useState(false);
-  const [escolhido, setDestino] = useState<DestinoPartilha>("pessoas"), destino = comEquipa ? escolhido : "link";
-  const [modos, setModos] = useState(HABITUAL), modo = modos[destino];
+  const [escolhido, setDestino] = useState<DestinoPartilha | null>(null), destino = comQuem ? escolhido ?? (comQuem === "loja" ? "pessoas" : "link") : "link";
+  const [mudados, setModos] = useState<Partial<typeof HABITUAL>>({}), modo = mudados[destino] ?? (comQuem === "stands" ? PARA_STANDS : HABITUAL)[destino];
   const [copiado, setCopiado] = useState<string | null>(null);
   // O Next guarda o estado das páginas de onde se sai.
-  useEffect(() => () => { setAberta(false); setDestino("pessoas"); setModos(HABITUAL); setCopiado(null); }, []);
+  useEffect(() => () => { setAberta(false); setDestino(null); setModos({}); setCopiado(null); }, []);
   const pedido = modo === "mercado" ? semContas(completo) : completo;
   const { data, error, isFetching, refetch } = useQuery({
     queryKey: ["partilha", pedido], queryFn: ({ signal }) => criarPartilha(pedido, signal),
@@ -45,9 +46,9 @@ export function usePartilha(completo: PedidoPartilha, consulta: string | null = 
   }, [comLink, consulta, cliente]);
   const texto = textoPartilha(pedido), mensagem = encodeURIComponent(`${texto}\n${url}`);
   return {
-    aberta, abrir: () => setAberta(true), fechar: () => { setAberta(false); setDestino("pessoas"); setModos(HABITUAL); setCopiado(null); },
+    aberta, abrir: () => setAberta(true), fechar: () => { setAberta(false); setDestino(null); setModos({}); setCopiado(null); },
     pedido, modo, mudarModo: (m: ModoPartilha) => { setModos((x) => ({ ...x, [destino]: m })); setCopiado(null); },
-    destino, mudarDestino: comEquipa ? (d: DestinoPartilha) => { setDestino(d); setCopiado(null); } : null,
+    destino, mudarDestino: comQuem ? (d: DestinoPartilha) => { setDestino(d); setCopiado(null); } : null,
     temContas: completo.tipo === "avaliacao" && completo.contas !== null,
     estado: url ? "pronto" as const : error && !isFetching ? "erro" as const : "a-preparar" as const,
     erro: error?.message ?? null, tentar: () => { void refetch(); },

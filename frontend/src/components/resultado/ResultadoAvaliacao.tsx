@@ -1,3 +1,4 @@
+import { ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
 import { Avisos } from "@/components/resultado/Avisos";
 import { CarrosSemelhantes } from "@/components/resultado/CarrosSemelhantes";
@@ -35,6 +36,7 @@ export function ResultadoAvaliacao({ vista: v, acoes, notaCarros = "Anúncios vi
       {v.avisos.length > 0 && <div className="flex flex-col gap-2 rounded-xl border border-atencao bg-atencao/10 p-4"><Avisos mensagens={v.avisos} /></div>}
       <ResumoFactos conclusao={v.resumo.conclusao} factos={v.resumo.factos} base={v.resumo.base} />
       <ReguaPreco regua={v.resumo.regua} />
+      {v.anuncio && (v.anuncio.linhas.length > 0 || v.anuncio.url) && <Cartao titulo="Este anúncio">{v.anuncio.linhas.length > 0 ? <ListaValores linhas={v.anuncio.linhas} /> : <p className="text-muted-foreground">Ainda não temos o histórico deste anúncio.</p>}{v.anuncio.url && <a href={v.anuncio.url} target="_blank" rel="noopener noreferrer" className="foco mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-sm font-medium text-primary hover:underline">Ver o anúncio<ExternalLink aria-hidden className="size-4" /></a>}</Cartao>}
       <div className="grid gap-6 empty:hidden md:grid-cols-2 md:[&>*:last-child:nth-child(odd)]:col-span-2">
         {v.contas.length > 0 && <Cartao titulo="As contas"><ListaValores linhas={v.contas} />{v.lucro && <p className="mt-3 border-t pt-4 text-muted-foreground">{v.lucro}</p>}</Cartao>}
         {v.venda.length > 0 && <Cartao titulo="Quanto pode receber"><ListaPrecos precos={v.venda} /></Cartao>}

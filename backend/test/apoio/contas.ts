@@ -31,7 +31,7 @@ export async function comContas({ sinal, ...opcoes }: Partial<Contas> & { /** Se
   const pasta = await mkdtemp(path.join(tmpdir(), 'qc-chat-')), central = criarCentral();
   pastas.push(pasta);
   const siteUrl = 'http://localhost:3100', s = criarApp(db, 'real', {
-    correio: { enviar: async m => { emails.push(m as Email & { para: string }); } }, moradas: { procurar: async () => null }, relatorios: { proposta: async () => null, criar: async () => null }, fila: SEM_FILA,
+    correio: { enviar: async m => { emails.push(m as Email & { para: string }); } }, moradas: { procurar: async () => null, centroDe: async () => null }, relatorios: { proposta: async () => null, criar: async () => null }, fila: SEM_FILA,
     segredo: 's'.repeat(32), siteUrl, avisos: central.avisos, ficheiros: criarFicheiros(pasta), recuperacaoPara: 'equipa@exemplo.pt', stockPara: 'stock@exemplo.pt', partilhaStands: true, cookieSeguro: false, proxyIndicaIp: false, ...opcoes,
   }).listen(0);
   servidores.push(s);

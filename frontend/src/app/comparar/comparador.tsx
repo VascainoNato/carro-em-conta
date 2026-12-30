@@ -2,11 +2,13 @@
 
 import { ArrowLeft, Plus } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { AbrirConsulta, ConsultaAberta } from "@/components/consultas/ConsultaAberta";
 import { ConfirmarIntervalo } from "@/components/formularios/ConfirmarIntervalo";
 import { ConsultaRecusada } from "@/components/consultas/ConsultaRecusada";
 import { EcraPasso } from "@/components/ecras/EcraPasso";
 import { FormularioPasso } from "@/components/formularios/FormularioPasso";
+import { JanelaGuardada } from "@/components/formularios/JanelaGuardada";
 import { PesquisaRapida } from "@/components/formularios/PesquisaRapida";
 import { ResultadoComparacao } from "@/components/resultado/ResultadoComparacao";
 import { ResumoPercurso } from "@/components/formularios/ResumoPercurso";
@@ -18,17 +20,17 @@ import { etapasComparar } from "@/lib/percurso";
 import { Partilhar } from "../partilhar";
 
 const CABECAS = {
-  modelos: { titulo: "Que carros quer comparar?", texto: "Escolha dois ou três modelos e veja o preço de cada um no mercado." },
-  resultado: { titulo: NOMES_FERRAMENTA.comparar.resultado, texto: "Preços dos carros à venda em Portugal." },
+  modelos: { titulo: "Que veículos quer comparar?", texto: "Escolha dois ou três modelos e veja o preço de cada um no mercado." },
+  resultado: { titulo: NOMES_FERRAMENTA.comparar.resultado, texto: "Preços dos veículos à venda em Portugal." },
 };
 const RECEBE = ["Qual é o mais barato, e por quanto", "Quanto muda o preço de um ano para o outro", "Os preços de cada ano, lado a lado"];
 
-export function Comparador() {
-  const { passo, aAbrir, consulta, atual, numero, recusa, visto, partilha, vista, ir, recomecar, resumo, juntar, pesquisa, confirmacao, ...formulario } = useComparacao();
+export function Comparador({ separadores }: { separadores: ReactNode }) {
+  const { passo, aAbrir, consulta, atual, numero, recusa, visto, partilha, vista, ir, recomecar, resumo, juntar, pesquisa, confirmacao, guardada, ...formulario } = useComparacao();
   const inicio = useInicio();
   if (recusa) return <ConsultaRecusada {...recusa} />;
   return (
-    <EcraPasso etapas={etapasComparar(passo)} passo={passo} ferramenta={{ tipo: "comparar" }} numero={passo === "resultado" ? numero : null} {...CABECAS[passo]} lado={passo === "resultado" && partilha && <Partilhar pedido={partilha} consulta={atual} />}>
+    <EcraPasso etapas={etapasComparar(passo)} passo={passo} ferramenta={{ tipo: "comparar" }} numero={passo === "resultado" ? numero : null} {...CABECAS[passo]} acima={passo === "modelos" && separadores} lado={passo === "resultado" && partilha && <Partilhar pedido={partilha} consulta={atual} />}>
       {passo === "resultado" && !aAbrir && <ConsultaAberta consulta={consulta} visto={visto} />}
       {aAbrir ? <AbrirConsulta /> : passo === "resultado" && vista ? (
         <ResultadoComparacao vista={vista} acoes={
@@ -43,12 +45,13 @@ export function Comparador() {
             depois={juntar && <Button type="button" variant="outline" className="h-12 w-full border-dashed text-base text-primary" onClick={juntar}><Plus aria-hidden />Adicionar um 3.º modelo</Button>}
             voltar={<Link href={inicio} className={buttonVariants({ variant: "ghost", className: "h-12 px-4 text-base" })}><ArrowLeft aria-hidden />Voltar</Link>} />
           <div className="flex flex-col gap-6">
-            <ResumoPercurso percurso="Comparar carros" linhas={resumo} recebe={RECEBE} />
+            <ResumoPercurso percurso="Comparar veículos" linhas={resumo} recebe={RECEBE} />
             <PesquisaRapida {...pesquisa} />
           </div>
         </div>
       )}
       <ConfirmarIntervalo {...confirmacao} />
+      <JanelaGuardada {...guardada} />
     </EcraPasso>
   );
 }

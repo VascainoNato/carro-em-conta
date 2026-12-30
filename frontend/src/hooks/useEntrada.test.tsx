@@ -89,7 +89,7 @@ test("um email sem conta não pede código e diz porquê", async () => {
   expect([v.result.current.passo, api.pedirCodigo.mock.calls.length]).toEqual(["email", 0]);
 });
 
-test("com o código certo, o carro sai e só depois muda de página", async () => {
+test("com o código certo, o veículo sai e só depois muda de página", async () => {
   api.abrirSessao.mockResolvedValue(CONTA);
   const v = montar(), { result, cliente } = v;
   await chegarAoCodigo(v);

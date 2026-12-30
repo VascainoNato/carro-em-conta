@@ -1,5 +1,5 @@
 import { Popover } from "@base-ui/react/popover";
-import { ArrowRightLeft, Bell, CalendarDays, CarFront, Check, ClipboardCheck, FileSpreadsheet, Info, Mail, MessageCircle, Tag, Trash2, UserCheck, UserCog, X } from "lucide-react";
+import { ArrowRightLeft, Bell, CalendarClock, CalendarDays, CarFront, Check, ClipboardCheck, FileSpreadsheet, Info, Mail, MessageCircle, Store, Tag, TrendingUpDown, Trash2, UserCheck, UserCog, X } from "lucide-react";
 import Link from "next/link";
 import { useRef, type ReactNode } from "react";
 import { SinalAviso, PlacaSino } from "@/components/base/SinalAviso";
@@ -10,7 +10,7 @@ import type { Sinal, TipoAviso } from "@/types/notificacao.types";
 
 const ICONES: Partial<Record<Sinal, ReactNode>> = { obrigacao: <ClipboardCheck />, livre: <Check />, perigo: <strong className="font-heading text-2xl leading-none">!</strong>, proibicao: <X /> };
 /** Os de informação dizem do que se trata. */
-const ICONES_INFORMACAO: Partial<Record<TipoAviso, ReactNode>> = { "convite-aceite": <UserCheck />, funcao: <UserCog />, "mercado-aviso": <CarFront />, "resumo-semanal": <CalendarDays />, "garagem-valor": <Tag />, "stock-estado": <FileSpreadsheet />, "processo-mudou": <ArrowRightLeft />, mensagem: <MessageCircle /> };
+const ICONES_INFORMACAO: Partial<Record<TipoAviso, ReactNode>> = { "convite-aceite": <UserCheck />, funcao: <UserCog />, "mercado-aviso": <CarFront />, "resumo-semanal": <CalendarDays />, "garagem-valor": <Tag />, "garagem-tendencia": <TrendingUpDown />, "garagem-lembrete": <CalendarClock />, "solicitacao-fase": <Store />, "stock-estado": <FileSpreadsheet />, "processo-mudou": <ArrowRightLeft />, mensagem: <MessageCircle /> };
 
 /** As notificações, no cabeçalho: um sino numa placa, que fica amarela quando há avisos por ler. Abrir marca os avisos como lidos, mas os novos continuam assinalados até fechar. */
 export function Sino() {
@@ -40,7 +40,7 @@ export function Sino() {
                   {avisos.map((a) => (
                     <li key={a.id} className={`flex items-start transition-colors hover:bg-secondary/60 ${a.porLer ? "bg-secondary/40" : ""}`}>
                       <Link href={a.href} onClick={() => mudar(false)} className="foco flex min-w-0 flex-1 gap-3 py-4 pl-4 -outline-offset-2">
-                        <SinalAviso sinal={a.sinal}>{(a.tipo === "pedido-cliente" && <Mail />) || ICONES[a.sinal] || ICONES_INFORMACAO[a.tipo] || <Info />}</SinalAviso>
+                        <SinalAviso sinal={a.sinal}>{((a.tipo === "pedido-cliente" || a.tipo === "solicitacao-nova" || a.tipo === "solicitacao-pergunta" || a.tipo === "pedido-atribuido") && <Mail />) || ICONES[a.sinal] || ICONES_INFORMACAO[a.tipo] || <Info />}</SinalAviso>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-2 font-semibold">{a.titulo}{a.porLer && <span className="size-2.5 shrink-0 rounded-full bg-primary"><span className="sr-only">Por ler</span></span>}</span>
                           <span className="block wrap-anywhere">{a.texto}</span>

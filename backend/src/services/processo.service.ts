@@ -16,6 +16,7 @@ import { COLUNAS } from '../types/processo.types.ts';
 import type { Cartao, Coluna, ContasRefeitas, CorrecaoContas, Decisao, DetalheProcesso, EventoProcesso, PedidoAcao, Ponto, Preco, PrecosVistos, PrecoVisto } from '../types/processo.types.ts';
 import type { ContextoContas } from '../types/sessao.types.ts';
 import type { Veredicto } from '../types/simulacao.types.ts';
+import { seguirQuadro } from './atendimento.service.ts';
 import { comAvisos } from './notificacao.service.ts';
 import { colunasDa, estadoNa, type ColunaLida } from './quadro.service.ts';
 import { avaliarCompra, lucroDoNegocio, simular } from './simulacao.service.ts';
@@ -27,9 +28,9 @@ const decide = (conta: Conta) => pode(conta.tipo, 'processos:decidir');
 type Colunas = { id: string; origem: Coluna | null }[];
 /** Só as que a loja usa. */
 const colunasAtivas = async (db: Db, conta: Conta): Promise<Colunas> => (await colunasDa(db, conta.loja!.id)).filter(c => c.ativa).map(c => ({ id: c.id, origem: c.chave }));
-function cartao(conta: Conta, { consulta, autor, processo }: LinhaProcesso, colunas: Colunas): Cartao {
+function cartao(conta: Conta, { consulta, autor, processo, pedido }: LinhaProcesso, colunas: Colunas): Cartao {
   const quem = { autor: autor.id === conta.id, gerente: decide(conta), completo: podeAceitar(processo.pedido) }, destinos = destinosDe(processo, quem, colunas);
-  return { consulta, autor, processo: { ...processo, acoes: [...acoesPara(processo.estado, quem, colunas.map(c => c.id)), ...(destinos.length ? ['mover' as const] : [])], destinos } };
+  return { consulta, autor, pedido, processo: { ...processo, acoes: [...acoesPara(processo.estado, quem, colunas.map(c => c.id)), ...(destinos.length ? ['mover' as const] : [])], destinos } };
 }
 
 /** Uma coluna do quadro. Quem não decide só vê as suas, peça o que pedir. */
@@ -53,11 +54,15 @@ export async function detalhe(db: Db, conta: Conta, id: string): Promise<Detalhe
   return { ...cartao(conta, l, colunas), proposta, propria: l.autor.id === conta.id, valorInicial: l.valorInicial, contas: contasDe(l.consulta), profissional: profissional(l.consulta), eventos: await listarEventos(db, id) };
 }
 
+/** A quem pediu para comprar, a loja vende, mesmo que as contas sejam as de o ir comprar a outro. */
+const ladoDaProposta = ({ consulta: c, pedido }: { consulta: ConsultaDeCarro; pedido: string | null }) => (pedido ? c.entrada.operacao : operacaoDe(c));
 /** Só para o que é pior para a loja: acima do máximo ao comprar, abaixo do mínimo ao vender. */
-const quantoPropor = (conta: Conta, { autor, consulta: c, processo: p }: LinhaProcesso & { consulta: ConsultaDeCarro }, colunas: Colunas): DetalheProcesso['proposta'] => ({
-  pode: podePropor(p, { autor: autor.id === conta.id, gerente: decide(conta) }, colunas.map(x => x.id)),
-  maximo: p.aprovada && operacaoDe(c) === 'comprar' ? c.valor : null, minimo: p.aprovada && operacaoDe(c) === 'vender' ? p.minimo : null, aprovado: p.aprovada && c.valor !== null ? { de: p.minimo, ate: c.valor } : null,
-});
+const quantoPropor = (conta: Conta, { autor, consulta: c, processo: p, pedido }: LinhaProcesso & { consulta: ConsultaDeCarro }, colunas: Colunas): DetalheProcesso['proposta'] => {
+  const operacao = ladoDaProposta({ consulta: c, pedido }), outrasContas = operacao !== operacaoDe(c), limites = p.aprovada && !outrasContas;
+  return { operacao, outrasContas, pode: podePropor(p, { autor: autor.id === conta.id, gerente: decide(conta) }, colunas.map(x => x.id)),
+    maximo: limites && operacao === 'comprar' ? c.valor : null, minimo: limites && operacao === 'vender' ? p.minimo : null, aprovado: limites && c.valor !== null ? { de: p.minimo, ate: c.valor } : null,
+  };
+};
 /** A consulta, se quem pede a puder ver, e se dela pode sair uma proposta. */
 export async function paraPropor(db: Db, conta: Conta, id: string) {
   const linha = await ler(db, conta, id);
@@ -68,6 +73,7 @@ export async function passarAProposta(t: Db, avisar: Avisar, conta: Conta, l: Li
   if (!cartao(conta, l, await colunasAtivas(t, conta)).processo.acoes.includes('propor')) return;
   const pedido = { acao: 'propor', versao: l.processo.versao } as const, { novo, dados } = aplicar(l, pedido);
   await gravarProcesso(t, conta.loja!.id, l.consulta.id, novo);
+  // O particular só sabe da proposta quando ela segue: ver criarProposta.
   await gravarEvento(t, l.consulta.id, { conta: conta.id, acao: 'propor', mensagem: null, dados });
   await avisarDaLoja(t, avisar, conta, l, pedido, novo, await colunasDa(t, conta.loja!.id));
 }
@@ -90,10 +96,12 @@ export async function experimentar(db: Db, conta: Conta, id: string, correcao: C
   return { valor, rotulo, veredicto, lucro };
 }
 /** O que um preço dá à loja, com as contas de agora ou com as que se está a experimentar. Não grava nada. */
-export async function verPreco(db: Db, conta: Conta, id: string, { preco, contas: novas }: { preco: Preco; contas: CorrecaoContas | null }): Promise<PrecosVistos> {
-  const { consulta: c } = await ler(db, conta, id), r = novas && corrigir(c, novas), comprar = operacaoDe(c) === 'comprar', mediana = medianaDe(c), contas = novas ?? (c.contas && contasDe(c)), limite = r ? r.simulacao.valor : c.valor;
-  const ver = (v: number): PrecoVisto => ({
-    preco: v, lucro: contas && profissional(c) ? lucroDoNegocio({ operacao: operacaoDe(c), reparacao: contas.reparacao, iva: contas.iva, pago: precoDe(c), mediana }, v) : null,
+export async function verPreco(db: Db, conta: Conta, id: string, { preco, contas: novas, proposta }: { preco: Preco; contas: CorrecaoContas | null; proposta: boolean }): Promise<PrecosVistos> {
+  const l = await ler(db, conta, id), { consulta: c } = l, r = novas && corrigir(c, novas), operacao = proposta ? ladoDaProposta(l) : operacaoDe(c), trocadas = operacao !== operacaoDe(c), comprar = operacao === 'comprar', mediana = medianaDe(c), contas = novas ?? (c.contas && contasDe(c)), limite = trocadas ? null : r ? r.simulacao.valor : c.valor;
+  // Se ainda vai comprar o veículo que propõe vender, conta que paga o máximo das contas.
+  const pago = trocadas && !comprar ? c.valor : precoDe(c), lucroA = (v: number) => (contas && profissional(c) ? lucroDoNegocio({ operacao, reparacao: contas.reparacao, iva: contas.iva, pago, mediana }, v) : null);
+  const ver = (v: number, lucro = lucroA(v)): PrecoVisto => ({
+    preco: v, lucro, margem: lucro === null ? null : Math.round(lucro / v * 1000) / 10,
     mercado: mediana ? { diferenca: Math.round(v - mediana), percentagem: Math.round((v - mediana) / mediana * 1000) / 10 } : null,
     veredicto: comprar ? limite === null ? null : avaliarCompra(v, limite) : mediana ? avaliarVenda(v, mediana) : null,
   });
@@ -182,6 +190,7 @@ export async function agir(ctx: ContextoContas, conta: Conta, id: string, a: Ped
     await gravarProcesso(t, loja, id, novo);
     await gravarEvento(t, id, { conta: conta.id, acao: a.acao, mensagem: 'mensagem' in a ? a.mensagem : null, dados });
     await avisarDaLoja(t, avisar, conta, l, a, novo, colunas);
+    await seguirQuadro(t, avisar, id, novo.estado);
     return l.autor.id;
   });
   await avisarQuadro(ctx, conta, id, autor);

@@ -38,6 +38,16 @@ create table if not exists anuncio (
 );
 create index if not exists anuncio_mercado on anuncio (lower(marca), modelo, ano, estado);
 create index if not exists anuncio_chave on anuncio (chave);
+-- O que identifica um anúncio em qualquer forma do link, para o encontrar quando alguém o cola: o site e o código dele, ou o caminho quando não há código.
+-- O índice usa a função, por isso não há coluna para preencher: o coletor não muda, e um anúncio novo encontra-se logo. Se a regra mudar, fazer "reindex index anuncio_link".
+create or replace function link_anuncio(url text) returns text language sql immutable strict parallel safe as $$
+  select site || '|' || coalesce(
+    substring(caminho from '-(ID[0-9A-Za-z]+)(?:\.html?)?$'),
+    substring(lower(caminho) from '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'),
+    case when site in ('custojusto.pt', 'spoticar.pt', 'hatudo.pt') then substring(caminho from '-([0-9]+)$') end,
+    caminho)
+  from (select regexp_replace(lower(substring(url from '^[A-Za-z]+://([^/?#]+)')), '^(www|m)\.', '') site, rtrim(substring(url from '^[A-Za-z]+://[^/?#]+([^?#]*)'), '/') caminho) x $$;
+create index if not exists anuncio_link on anuncio (link_anuncio(url));
 create table if not exists historico_preco (
   anuncio_id bigint not null references anuncio on delete cascade,
   data date not null,
@@ -154,6 +164,18 @@ alter table consulta add column if not exists numero text not null default numer
 create unique index if not exists consulta_numero on consulta (numero);
 alter table consulta add column if not exists nome text;                  -- o que a pessoa lhe deu; nunca sai no PDF nem no link
 alter table consulta add column if not exists cancelada_em timestamptz;   -- não abre para ninguém, mas pode ser reativada
+-- O que um particular pretende. Não faz parte do pedido: mudá-lo não cria outra consulta.
+alter table consulta add column if not exists intencao text;
+alter table consulta add column if not exists prazo text;
+alter table consulta drop constraint if exists consulta_interesse;
+alter table consulta add constraint consulta_interesse check (case when intencao is null or intencao = 'valor' then prazo is null else intencao = 'negocio' and prazo is not null and prazo in ('imediato', '1-mes', '3-meses', 'sem-data') end);
+-- O que alguém sem sessão preencheu, à espera de criar conta ou de entrar. Só abre com o segredo que ficou no browser dessa pessoa.
+create table if not exists consulta_pendente (
+  token_hash text primary key,
+  pedido jsonb not null,
+  criada_em timestamptz not null default now()
+);
+create index if not exists consulta_pendente_criada on consulta_pendente (criada_em);
 
 -- Região. "Distrito" é um dos 18 do continente, "Madeira" ou "Açores": é o detalhe que os anúncios trazem.
 alter table anuncio add column if not exists distrito text;
@@ -168,6 +190,14 @@ create table if not exists codigo_postal (
   ruas text[] not null,
   criado_em timestamptz not null default now()
 );
+-- Onde fica: o centro do código ou, se a fonte não o tiver, o dos 4 primeiros dígitos, e as portas que se conhecem. Vazio em "local_em": ainda não se perguntou.
+alter table codigo_postal add column if not exists latitude double precision;
+alter table codigo_postal add column if not exists longitude double precision;
+alter table codigo_postal add column if not exists centro_de text;
+alter table codigo_postal drop constraint if exists codigo_postal_centro;
+alter table codigo_postal add constraint codigo_postal_centro check (centro_de in ('postal', 'zona'));
+alter table codigo_postal add column if not exists portas jsonb not null default '[]';
+alter table codigo_postal add column if not exists local_em timestamptz;
 
 -- "320d", dentro da Série 3. É lida do título (ver config/versoes.ts); os anúncios já gravados acertam-se em "npm run bd".
 alter table anuncio add column if not exists variante text;
@@ -287,9 +317,16 @@ create table if not exists anexo (
 create index if not exists anexo_loja on anexo (loja_id);
 
 -- Listas: a página, os filtros, as contagens e a pesquisa fazem-se aqui, e não com todas as consultas no navegador.
--- Por onde se fez: comprar, vender, comparar ou calculadora.
+-- Por onde se fez: comprar, vender, comparar, calculadora ou anuncio.
 alter table consulta add column if not exists tipo_lista text generated always as (case coalesce(pedido->>'tipo', 'avaliacao')
-  when 'comparacao' then 'comparar' when 'calculadora' then 'calculadora' else coalesce(pedido->'entrada'->>'operacao', 'comprar') end) stored;
+  when 'comparacao' then 'comparar' when 'calculadora' then 'calculadora' when 'anuncio' then 'anuncio' else coalesce(pedido->'entrada'->>'operacao', 'comprar') end) stored;
+-- Bancos de antes de se avaliar um anúncio: muda-se só a regra, uma vez.
+do $$ begin
+  if exists (select 1 from information_schema.columns where table_schema = current_schema() and table_name = 'consulta' and column_name = 'tipo_lista' and generation_expression not like '%anuncio%') then
+    alter table consulta alter column tipo_lista set expression as (case coalesce(pedido->>'tipo', 'avaliacao')
+      when 'comparacao' then 'comparar' when 'calculadora' then 'calculadora' when 'anuncio' then 'anuncio' else coalesce(pedido->'entrada'->>'operacao', 'comprar') end);
+  end if;
+end $$;
 -- O que respondeu. Os códigos são os de CodigoPreco e CodigoVeredicto; sem preço para avaliar, fica "sem-avaliacao".
 alter table consulta add column if not exists resposta text generated always as (case resultado->'veredicto'->>'codigo'
   when 'bom-preco' then 'boas' when 'preco-normal' then 'boas' when 'cabe-no-mercado' then 'boas' when 'compensa' then 'boas'
@@ -331,7 +368,7 @@ begin
     else coalesce(case when jsonb_typeof(new.pedido->'contas') = 'object' then (new.resultado->>'valor')::numeric end, (new.resultado->>'mercado')::numeric) end;
   new.procura := ' ' || so_palavras(concat_ws(' ', new.nome, (select string_agg(concat_ws(' ', c->>'marca', c->>'modelo', case when jsonb_typeof(c->'modelo') = 'null' then 'todos os modelos' end, c->>'ano', c->>'anoMin', c->>'anoMax'), ' ') from jsonb_array_elements(carros) c))) || ' | '
     || so_palavras(concat_ws(' ', new.numero, replace(new.numero, '-', ''), replace(substr(new.numero, 4), '-', ''),
-      case when new.pedido->>'tipo' = 'comparacao' then 'comparar comparacao' when new.pedido->>'tipo' = 'calculadora' then 'calculadora contas' when new.pedido->'entrada'->>'operacao' = 'vender' then 'vender venda' else 'comprar compra' end,
+      case when new.pedido->>'tipo' = 'comparacao' then 'comparar comparacao' when new.pedido->>'tipo' = 'calculadora' then 'calculadora contas' when new.pedido->>'tipo' = 'anuncio' then 'avaliar anuncio' when new.pedido->'entrada'->>'operacao' = 'vender' then 'vender venda' else 'comprar compra' end,
       (select string_agg(concat_ws(' ', c->>'km', c->>'kmMin', c->>'kmMax', c->>'combustivel', c->>'caixa', c->>'preco', c->>'precoMin', c->>'precoMax'), ' ') from jsonb_array_elements(carros) c),
       new.pedido->'contas'->>'preco', new.resultado->>'valor', new.resultado->>'mercado', new.resultado->'veredicto'->>'mensagem',
       (select string_agg(r->>'mediana', ' ') from jsonb_array_elements(coalesce(new.resultado->'resultados', '[]')) r))) || ' ';
@@ -365,7 +402,7 @@ create table if not exists notificacao (
   lida_em timestamptz
 );
 alter table notificacao drop constraint if exists notificacao_tipo;
-alter table notificacao add constraint notificacao_tipo check (tipo in ('convite-aceite', 'funcao', 'avaliacao-pedida', 'avaliacao-decidida', 'alteracoes-aceites', 'garagem-valor', 'garagem-parado', 'stock-estado', 'pedido-cliente', 'mercado-aviso', 'resumo-semanal', 'mensagem', 'processo-mudou'));
+alter table notificacao add constraint notificacao_tipo check (tipo in ('convite-aceite', 'funcao', 'avaliacao-pedida', 'avaliacao-decidida', 'alteracoes-aceites', 'garagem-valor', 'garagem-parado', 'stock-estado', 'pedido-cliente', 'mercado-aviso', 'resumo-semanal', 'mensagem', 'processo-mudou', 'solicitacao-nova', 'solicitacao-pergunta', 'solicitacao-fase', 'pedido-atribuido', 'pedido-encerrado', 'pedido-resposta', 'solicitacao-enviada', 'garagem-tendencia', 'garagem-lembrete'));
 create index if not exists notificacao_conta on notificacao (conta_id, id desc);
 create index if not exists notificacao_sobre on notificacao (sobre_id) where sobre_id is not null;
 create index if not exists notificacao_loja on notificacao (loja_id) where loja_id is not null;
@@ -443,6 +480,9 @@ create table if not exists proposta (
   desativada_em timestamptz
 );
 create index if not exists proposta_consulta on proposta (consulta_id, criada_em desc);
+alter table proposta add column if not exists preco_de numeric;   -- só num intervalo: vai deste valor até "preco"
+alter table proposta drop constraint if exists proposta_preco_de;
+alter table proposta add constraint proposta_preco_de check (preco_de is null or (preco_de > 0 and preco_de < preco));
 
 -- Minha Garagem: os carros de uma pessoa ou de uma loja, para seguir quanto valem. Ou é de uma, ou é da outra. Sem matrículas nem fotografias.
 create table if not exists viatura (
@@ -480,6 +520,18 @@ create index if not exists viatura_conta on viatura (conta_id) where conta_id is
 create index if not exists viatura_da_loja on viatura (loja_id) where loja_id is not null;
 create unique index if not exists viatura_referencia on viatura (loja_id, referencia) where referencia is not null;
 create unique index if not exists viatura_consulta on viatura (consulta_id, coalesce(loja_id, conta_id)) where consulta_id is not null;
+-- Avisar quando o preço de mercado ou o número de anúncios mudam muito. "tendencia_desde" é o dia a partir do qual se compara: o do último aviso, ou o da última vez que se mudou o carro.
+alter table viatura add column if not exists tendencia boolean not null default false, add column if not exists tendencia_desde date;
+-- Os lembretes do IUC, da inspeção e do seguro. Só há linha se a pessoa escolheu algum. Guarda-se a data da matrícula, nunca o número. "avisados" tem o último aviso de cada um: {"iuc": "2027-10-31:30"}.
+create table if not exists viatura_lembrete (
+  viatura_id uuid primary key references viatura on delete cascade,
+  iuc text check (iuc in ('ate-100', 'ate-500', 'mais-500', 'nao-sei')),
+  matricula date,
+  inspecao date,                             -- a da próxima, se a pessoa a corrigiu
+  seguro date,
+  avisados jsonb not null default '{}',
+  constraint viatura_lembrete_algum check (coalesce(iuc, matricula::text, inspecao::text, seguro::text) is not null)
+);
 -- O preço de mercado de cada carro, dia a dia. A null: nesse dia não havia carros suficientes para dar um preço.
 create table if not exists viatura_valor (
   viatura_id uuid not null references viatura on delete cascade,
@@ -502,7 +554,7 @@ create table if not exists stock_envio (
 );
 create index if not exists stock_envio_loja on stock_envio (loja_id, criado_em desc);
 
--- Partilhar com stands da zona. É a pessoa que decide: consulta a consulta, sempre ou nunca.
+-- Se um particular quer poder pedir propostas a stands. "sempre" é de quando os pedidos seguiam sozinhos, e hoje vale "perguntar".
 alter table conta add column if not exists partilha_stands text not null default 'perguntar';
 alter table conta add column if not exists partilha_stands_em timestamptz;   -- quando escolheu
 alter table conta drop constraint if exists conta_partilha_stands;
@@ -518,6 +570,67 @@ create table if not exists pedido_stand (     -- a que loja seguiu o contacto de
 );
 create index if not exists pedido_stand_conta on pedido_stand (conta_id, criado_em desc);
 create index if not exists pedido_stand_loja on pedido_stand (loja_id);
+
+-- Pedidos de propostas de um particular aos stands. Tomam o lugar de pedido_stand, que fica só com o que já lá estava.
+create table if not exists solicitacao (
+  id uuid primary key default gen_random_uuid(),
+  conta_id uuid not null references conta on delete cascade,
+  consulta_id uuid not null references consulta on delete cascade,
+  operacao text not null check (operacao in ('comprar', 'vender')),   -- o que a pessoa quer fazer
+  carro jsonb not null,                      -- só o carro, sem preços nem contas
+  zonas text[],                              -- os distritos que escolheu. Vazio: Portugal inteiro
+  concelho_codigo text not null references concelho,   -- o da pessoa, no dia do pedido
+  estado text not null default 'aberta' check (estado in ('aberta', 'pausada', 'encerrada')),
+  criada_em timestamptz not null default now(),        -- é também quando autorizou o envio
+  mudou_em timestamptz not null default now(),
+  confirmada_em timestamptz not null default now(),    -- a última vez que mostrou interesse
+  perguntada_em timestamptz                            -- quando se perguntou se ainda o tem
+);
+create index if not exists solicitacao_conta on solicitacao (conta_id, criada_em desc);
+create index if not exists solicitacao_abertas on solicitacao (concelho_codigo) where estado = 'aberta';
+create unique index if not exists solicitacao_consulta on solicitacao (consulta_id) where estado <> 'encerrada';
+-- Onde fica a morada da pessoa, no dia do pedido. "precisao" vazia: pedido de antes de se autorizar o local e o primeiro nome. Os stands só veem o concelho.
+alter table solicitacao add column if not exists latitude double precision;
+alter table solicitacao add column if not exists longitude double precision;
+alter table solicitacao add column if not exists precisao text;
+alter table solicitacao drop constraint if exists solicitacao_local;
+alter table solicitacao add constraint solicitacao_local check (case when precisao is null or precisao = 'concelho' then latitude is null and longitude is null else precisao in ('porta', 'rua', 'postal', 'zona') and latitude is not null and longitude is not null end);
+-- A que lojas chegou cada pedido. Sem linha aqui, a loja não o vê.
+create table if not exists atendimento (
+  id uuid primary key default gen_random_uuid(),
+  solicitacao_id uuid not null references solicitacao on delete cascade,
+  loja_id uuid not null references loja on delete cascade,
+  estado text not null default 'enviada',
+  criado_em timestamptz not null default now(),
+  mudou_em timestamptz not null default now(),
+  unique (solicitacao_id, loja_id)
+);
+alter table atendimento drop constraint if exists atendimento_estado;
+alter table atendimento add constraint atendimento_estado check (estado in ('enviada', 'ignorada', 'aceite', 'avaliar', 'preparar', 'proposta', 'conversa', 'confirmar', 'feito', 'recusada', 'desistiu'));   -- ignorada: a loja escolheu não atender. A pessoa não é avisada
+alter table atendimento add column if not exists responsavel_id uuid references conta on delete set null;   -- quem trata do pedido na loja
+alter table atendimento add column if not exists consulta_id uuid references consulta on delete set null;    -- a consulta que a loja fez para responder
+create unique index if not exists atendimento_consulta on atendimento (consulta_id) where consulta_id is not null;
+create index if not exists atendimento_responsavel on atendimento (responsavel_id) where responsavel_id is not null;
+create index if not exists atendimento_loja on atendimento (loja_id, criado_em desc);
+-- Uma simulação: a loja fê-la para este pedido, mas ainda não respondeu com ela. Fica vazia quando passa a ser a resposta (ver atendimento.consulta_id).
+alter table consulta add column if not exists atendimento_id uuid references atendimento on delete set null;
+create index if not exists consulta_atendimento on consulta (atendimento_id) where atendimento_id is not null;
+-- Os distritos de que uma loja quer receber pedidos. Sem nenhum, é o da morada do stand.
+create table if not exists loja_distrito (
+  loja_id uuid not null references loja on delete cascade,
+  zona text not null,
+  primary key (loja_id, zona)
+);
+alter table conta add column if not exists emails_pedidos boolean not null default true;
+
+-- A conversa de um particular com o stand que lhe enviou uma proposta. É uma por pedido e loja, e acaba com o pedido.
+alter table conversa add column if not exists atendimento_id uuid unique references atendimento on delete cascade;
+alter table conversa drop constraint if exists conversa_tipo_check;
+alter table conversa add constraint conversa_tipo_check check (tipo in ('geral', 'grupo', 'direta', 'cliente'));
+alter table conversa drop constraint if exists conversa_cliente;
+alter table conversa add constraint conversa_cliente check ((tipo = 'cliente') = (atendimento_id is not null));
+alter table mensagem add column if not exists proposta_id uuid references proposta on delete set null;   -- uma proposta que o stand enviou nesta conversa
+create index if not exists mensagem_proposta on mensagem (proposta_id) where proposta_id is not null;
 
 -- Mercado da zona: as contas por modelo em cada distrito, no Continente e em Portugal inteiro, refeitas no fim de cada recolha.
 create table if not exists mercado_zona (
@@ -540,6 +653,14 @@ create table if not exists mercado_aviso (
   criado_em timestamptz not null default now()
 );
 create index if not exists mercado_aviso_conta on mercado_aviso (conta_id);
+-- A evolução do que cada aviso segue, dia a dia: o preço mediano e quantos anúncios havia. Só guarda o que alguém segue, e acaba com o aviso.
+create table if not exists mercado_valor (
+  aviso_id uuid not null references mercado_aviso on delete cascade,
+  dia date not null,
+  mediana int,                               -- a null, nesse dia havia poucos anúncios para dar um preço
+  anuncios int not null,
+  primary key (aviso_id, dia)
+);
 -- O resumo de segunda-feira, para quem gere uma loja.
 alter table conta add column if not exists resumo_semanal boolean not null default true;
 alter table conta add column if not exists resumo_em date;

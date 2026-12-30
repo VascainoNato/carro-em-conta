@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Placa } from "@/components/base/Placa";
 
 const GRUPOS = [
-  { titulo: "Particulares", ligacoes: [{ href: "/comprar/particular", nome: "Comprar um carro" }, { href: "/vender/particular", nome: "Vender o meu carro" }] },
+  { titulo: "Particulares", ligacoes: [{ href: "/comprar/particular", nome: "Comprar um veículo" }, { href: "/vender/particular", nome: "Vender o meu veículo" }] },
   { titulo: "Profissionais", ligacoes: [{ href: "/comprar/profissional", nome: "Comprar para revender" }, { href: "/vender/profissional", nome: "Vender a um cliente" }] },
   { titulo: "Ferramentas", ligacoes: [{ href: "/comparar", nome: "Comparar modelos" }, { href: "/avancado", nome: "Calculadora de lucro" }] },
   { titulo: "Sobre o site", ligacoes: [{ href: "/#como-funciona", nome: "Como funciona" }, { href: "/#o-que-recebe", nome: "O que recebe" }, { href: "/#planos", nome: "Planos e preços" }, { href: "/estado", nome: "Estado do serviço" }] },
@@ -17,7 +17,7 @@ export function Rodape() {
         <div className="grid gap-10 lg:grid-cols-[1fr_2.2fr] lg:gap-16">
           <div>
             <Link href="/" aria-label="TabelAuto, página inicial" className="foco block w-fit rounded-md text-xl"><Placa /></Link>
-            <p className="mt-4 max-w-xs">Saiba quanto custa um carro usado em Portugal antes de comprar ou vender.</p>
+            <p className="mt-4 max-w-xs">Saiba quanto custa um veículo usado em Portugal antes de comprar ou vender.</p>
           </div>
           <nav aria-label="Rodapé" className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4">
             {GRUPOS.map((g) => (
@@ -30,7 +30,7 @@ export function Rodape() {
         </div>
         <div className="mt-10 border-t border-white/15 pt-6 lg:mt-12">
         <p className="max-w-[95ch]">
-          O TabelAuto é uma ferramenta de comparação e não faz recomendações. Os preços vêm de anúncios e não são preços de venda. O site não vende carros, não é intermediário e não verifica o histórico do carro. Os resultados são
+          O TabelAuto é uma ferramenta de comparação e não faz recomendações. Os preços vêm de anúncios e não são preços de venda. O site não vende veículos, não é intermediário e não verifica o histórico do veículo. Os resultados são
           estimativas e não substituem uma inspeção nem aconselhamento fiscal.
         </p>
         </div>

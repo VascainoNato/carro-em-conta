@@ -11,6 +11,7 @@ import { IconeComprar, IconeVender } from "@/components/base/IconesFerramenta";
 import { CartaoMercado } from "@/components/mercado/CartaoMercado";
 import { NumerosPainel } from "@/components/painel/NumerosPainel";
 import { PanoramaMercado } from "@/components/painel/PanoramaMercado";
+import { PedidosPainel } from "@/components/solicitacoes/PedidosPainel";
 import { SemSessao } from "@/components/ecras/SemSessao";
 import { buttonVariants } from "@/components/ui/button";
 import { useConta } from "@/hooks/useConta";
@@ -43,6 +44,7 @@ export function Painel() {
           <FaixaEstrada veiculos={["mota", "camiao"]} tempo={57} inicio={0.62} />
           <ConsultasRecentes />
         </div>
+        <PedidosPainel />
         <div className="relative not-has-[section]:hidden">
           <FaixaEstrada tras veiculos={["carrinha", "carro"]} tempo={56} inicio={0.45} />
           <PanoramaMercado />

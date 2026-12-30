@@ -27,7 +27,7 @@ test('intervalo largo: 8 anos avisam, 7 não', () => {
   assert.deepEqual([larguraAnos(2014, 2021, 2026), larguraAnos(2020, null, 2026), larguraAnos(null, 2000, 2026)], [8, 7, 51]);
   assert.equal(avisoLargo(2015, 2021, 2026), null); assert.equal(avisoLargo(2020, null, 2026), null); assert.equal(avisoLargo(null, null, 2026), null);
   assert.match(avisoLargo(2014, 2021, 2026)!, /de 2014 a 2021 \(8 anos\)\. .*discrepâncias/);
-  assert.match(avisoLargo(2019, null, 2026)!, /carros desde 2019\./); assert.match(avisoLargo(null, 2015, 2026)!, /carros até 2015\./);
+  assert.match(avisoLargo(2019, null, 2026)!, /veículos desde 2019\./); assert.match(avisoLargo(null, 2015, 2026)!, /veículos até 2015\./);
 });
 test('intervalo de preço: dentro, abaixo e acima, a vender e a comprar', () => {
   const p = { baixo: 9000, mercado: 10_000, alto: 11_000, media: 10_000 }, valores = [8000, 9000, 10_000, 11_000, 12_000];

@@ -3,8 +3,8 @@ export type FuncaoEquipa = "vendedor" | "gerente";
 /** O lojista criou a loja; os outros dois entraram nela por convite. */
 export type TipoConta = "particular" | "lojista" | FuncaoEquipa;
 /** O que cada função pode fazer. É a API que decide (backend/src/config/permissoes.ts): aqui só se escolhe o que mostrar. */
-export type Permissao = "consultas:proprias" | "conta:editar" | "conta:tipo" | "loja:editar" | "colaboradores:gerir" | "colaboradores:funcoes" | "consultas:loja" | "chat:usar" | "chat:grupos"
-  | "processos:usar" | "processos:decidir" | "quadro:editar" | "garagem:usar" | "mercado:ver" | "stock:gerir";
+export type Permissao = "consultas:proprias" | "conta:editar" | "conta:tipo" | "loja:editar" | "colaboradores:gerir" | "colaboradores:funcoes" | "consultas:loja" | "chat:usar" | "chat:conversar" | "chat:grupos"
+  | "processos:usar" | "processos:decidir" | "quadro:editar" | "garagem:usar" | "mercado:ver" | "resumo:receber" | "stock:gerir" | "solicitacoes:fazer" | "solicitacoes:gerir" | "solicitacoes:atender";
 
 export interface Concelho { codigo: string; nome: string; distrito: string }
 /** O que se sabe a partir do código postal. Pode ter várias ruas, ou nenhuma, e nunca traz o número da porta. */

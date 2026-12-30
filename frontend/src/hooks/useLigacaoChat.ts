@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { conversasCom, conversasLidas, juntarMensagem, tirarMensagem, totalPorLer } from "@/lib/chat";
 import { pode } from "@/lib/permissoes";
 import { abrirLigacao, obterConversas, obterPessoas } from "@/services/chat.service";
-import { abrirChat, mostrarQueEscreve, mudarLigada, pararDeEscrever, useChatStore } from "@/stores/chat.store";
+import { abrirChat, mostrarQueEscreve, mudarLigada, pararDeEscrever, tirarEnvio, useChatStore } from "@/stores/chat.store";
 import type { Conversa, Evento, Mensagem, PaginaMensagens, Pessoa } from "@/types/chat.types";
 import type { Conta } from "@/types/conta.types";
 import type { TipoAviso } from "@/types/notificacao.types";
@@ -20,7 +20,8 @@ const abertaAgora = () => new URLSearchParams(window.location.search).get("conve
 /** Está à frente da pessoa: vai ficar já lida, e o aviso dela não chega a ser preciso. */
 const aLer = (conversa: string | undefined) => !!conversa && conversa === abertaAgora() && document.visibilityState === "visible";
 /** As mais recentes. Quantas são não vai na chave: ao pedir mais, a lista cresce no mesmo sítio, e os avisos da ligação continuam a acertar nela. */
-export const pedidoConversas = (conta: Conta | null) => ({ queryKey: chavesChat(conta?.id).conversas, queryFn: ({ signal }: { signal: AbortSignal }) => obterConversas({ quantas: useChatStore.getState().quantas, aberta: abertaAgora() }, signal), enabled: pode(conta, "chat:usar"), retry: false, staleTime: 60_000, meta: { discreto: true } });
+export const pedidoConversas = (conta: Conta | null) => ({ queryKey: chavesChat(conta?.id).conversas, queryFn: ({ signal }: { signal: AbortSignal }) => obterConversas({ quantas: useChatStore.getState().quantas, aberta: abertaAgora() }, signal), enabled: pode(conta, "chat:conversar"), retry: false, staleTime: 60_000, meta: { discreto: true } });
+/** Só a equipa de uma loja. Um particular nunca vê quem lá trabalha. */
 export const pedidoPessoas = (conta: Conta | null) => ({ queryKey: chavesChat(conta?.id).pessoas, queryFn: ({ signal }: { signal: AbortSignal }) => obterPessoas(signal), enabled: pode(conta, "chat:usar"), retry: false, staleTime: 60_000, meta: { discreto: true } });
 
 type Paginas = InfiniteData<PaginaMensagens, number | null>;
@@ -56,12 +57,15 @@ function aplicarConsulta(cliente: QueryClient, eu: string, conversa: string) {
 function aplicarAviso(cliente: QueryClient, eu: string, assunto: TipoAviso) {
   pedirSino(cliente, eu);
   if (assunto === "funcao") for (const queryKey of [PEDIDO_CONTA.queryKey, ["consulta", eu], chavesChat(eu).pessoas]) void cliente.invalidateQueries({ queryKey });
+  if (assunto === "solicitacao-fase") void cliente.invalidateQueries({ queryKey: ["solicitacoes", eu] });
+  if (assunto === "solicitacao-nova" || assunto === "pedido-atribuido" || assunto === "pedido-resposta" || assunto === "pedido-encerrado") acertarProcessos(cliente, eu);
   if (assunto === "convite-aceite") void cliente.invalidateQueries({ queryKey: ["loja", eu] });
 }
 
 export function aplicarEvento(cliente: QueryClient, eu: string, e: Evento) {
   const chaves = chavesChat(eu);
-  if (e.tipo === "mensagem") { pararDeEscrever(e.mensagem.conversa); aplicarMensagem(cliente, eu, e.mensagem); }
+  // A própria mensagem pode chegar por aqui antes da resposta ao envio: sai da espera, para não se ver duas vezes.
+  if (e.tipo === "mensagem") { tirarEnvio(e.mensagem.chave); pararDeEscrever(e.mensagem.conversa); aplicarMensagem(cliente, eu, e.mensagem); }
   else if (e.tipo === "apagada") { aplicarApagada(cliente, eu, e.conversa, e.id); pedirSino(cliente, eu); }
   else if (e.tipo === "consulta") aplicarConsulta(cliente, eu, e.conversa);
   else if (e.tipo === "lida") { aplicarLida(cliente, eu, e.conversa, e.pessoa, e.ate); if (e.pessoa === eu) pedirSino(cliente, eu); }
@@ -80,14 +84,14 @@ export function aplicarEvento(cliente: QueryClient, eu: string, e: Evento) {
 export function useLigacaoChat(ativa: boolean) {
   const cliente = useQueryClient();
   const { conta } = useConta();
-  const eu = ativa && conta && pode(conta, "chat:usar") ? conta.id : null;
+  const eu = ativa && conta && pode(conta, "chat:conversar") ? conta.id : null;
   useEffect(() => {
     if (!eu) return;
     let relogio: ReturnType<typeof setTimeout> | undefined;
     abrirChat(eu);
     const fechar = abrirLigacao({
       // O que chegou enquanto não havia ligação está no servidor.
-      ligou: () => { mudarLigada(true); void cliente.invalidateQueries({ queryKey: chavesChat(eu).tudo }); void cliente.invalidateQueries({ queryKey: chaveSino(eu) }); void cliente.invalidateQueries({ queryKey: chaveProcessos(eu) }); },
+      ligou: () => { mudarLigada(true); void cliente.invalidateQueries({ queryKey: chavesChat(eu).tudo }); void cliente.invalidateQueries({ queryKey: chaveSino(eu) }); void cliente.invalidateQueries({ queryKey: chaveProcessos(eu) }); void cliente.invalidateQueries({ queryKey: ["solicitacoes", eu] }); },
       desligou: () => mudarLigada(false),
       recebeu: (e) => aplicarEvento(cliente, eu, e),
       // Perdeu o acesso, ou saiu noutra janela. Quem acabou de sair nesta já não está aqui quando o relógio toca.

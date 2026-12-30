@@ -1,16 +1,22 @@
 import { z } from 'zod';
-import { RESULTADOS, VER } from '../types/consulta.types.ts';
+import { PRAZOS, RESULTADOS, VER } from '../types/consulta.types.ts';
 import type { FiltroMercado } from '../types/mercado.types.ts';
 import { entradaSchema as entrada } from './avaliacao.schema.ts';
+import { linkSchema } from './anuncioColado.schema.ts';
 import { intervalosCertos as conferir, semLimitesVazios } from './intervalo.schema.ts';
 import { comparacaoSchema } from './mercado.schema.ts';
 import { paginacao } from './pagina.schema.ts';
 import { FALHA_OBJETIVO, objetivoCerto, simulacaoSchema } from './simulacao.schema.ts';
 
 const { perfil, operacao, objetivo, objetivoEm, reparacao, preco, iva, desconto, mediana } = simulacaoSchema.shape;
-const FALTA_PRECO = 'Indique quanto pagou pelo carro', OBJETIVO = { path: ['objetivo'], error: FALHA_OBJETIVO };
+const FALTA_PRECO = 'Indique quanto pagou pelo veículo', OBJETIVO = { path: ['objetivo'], error: FALHA_OBJETIVO };
 
-const avaliacao = z.object({ tipo: z.literal('avaliacao'), entrada, contas: z.object({ operacao, objetivo, objetivoEm, reparacao, preco, iva }).refine(objetivoCerto, OBJETIVO).nullable().default(null) })
+/** Quem vai mesmo comprar ou vender diz quando. */
+export const interesseSchema = z.discriminatedUnion('intencao', [
+  z.object({ intencao: z.literal('negocio'), prazo: z.enum(PRAZOS, 'Indique quando.') }),
+  z.object({ intencao: z.literal('valor'), prazo: z.null().default(null) }),
+], 'Indique o que pretende.');
+const avaliacao = z.object({ tipo: z.literal('avaliacao'), entrada, interesse: interesseSchema.nullable().default(null), solicitacao: z.uuid('Este pedido já não está disponível.').nullable().default(null), contas: z.object({ operacao, objetivo, objetivoEm, reparacao, preco, iva }).refine(objetivoCerto, OBJETIVO).nullable().default(null) })
   .refine(p => p.contas?.operacao !== 'vender' || (p.entrada.operacao === 'vender' && p.contas.preco !== null), { path: ['contas', 'preco'], error: FALTA_PRECO });
 
 const calculadora = z.object({
@@ -24,10 +30,18 @@ const calculadora = z.object({
 const completar = (f: FiltroMercado) => ({ marca: f.marca, modelo: f.modelo, ano: f.ano ?? null, ...(f.anoMin && { anoMin: f.anoMin }), ...(f.anoMax && { anoMax: f.anoMax }), ...(typeof f.km === 'number' && { km: f.km }), kmMin: f.kmMin ?? null, kmMax: f.kmMax ?? null, combustivel: f.combustivel ?? null, caixa: f.caixa ?? null, versao: f.versao ?? null });
 const comparacao = z.object({ tipo: z.literal('comparacao'), modelos: comparacaoSchema.shape.modelos.transform(l => l.map(completar)) });
 
+/** Um anúncio é um só carro, à venda por um preço. */
+const anuncio = z.object({ tipo: z.literal('anuncio'), entrada, link: linkSchema }).superRefine(({ entrada: e }, ctx) => {
+  const falta = (campo: string, message: string) => ctx.addIssue({ code: 'custom', path: ['entrada', campo], message });
+  if (e.modelo === null) falta('modelo', 'Indique o modelo.');
+  if (e.ano === null) falta('ano', 'Indique o ano.');
+  if (e.preco === null) falta('preco', 'Indique o preço do anúncio.');
+}).transform(p => ({ ...p, entrada: { ...p.entrada, operacao: 'comprar' as const, reparacao: 0 }, contas: null }));
+
 /** Sem "tipo" é uma avaliação, como antes de haver outros. */
 export const consultaSchema = z.preprocess(
   c => (c && typeof c === 'object' && !('tipo' in c) ? { ...c, tipo: 'avaliacao' } : c),
-  z.discriminatedUnion('tipo', [avaliacao, calculadora, comparacao], 'Tipo de consulta desconhecido.'),
+  z.discriminatedUnion('tipo', [avaliacao, calculadora, anuncio, comparacao], 'Tipo de consulta desconhecido.'),
 );
 const id = z.uuid('Consulta desconhecida.');
 export const consultaIdSchema = z.object({ id });
@@ -40,7 +54,7 @@ const intervalosCertos = conferir(['data', 'ano', 'km', 'preco', 'valor']);
 export const resumoSchema = z.object(avancado).superRefine(intervalosCertos);
 export const listaSchema = z.object({
   estado: z.enum(['ativas', 'canceladas'], 'Estado desconhecido.').default('ativas'),
-  tipo: z.enum(['comprar', 'vender', 'comparar', 'calculadora'], 'Tipo desconhecido.').optional(),
+  tipo: z.enum(['comprar', 'vender', 'comparar', 'calculadora', 'anuncio'], 'Tipo desconhecido.').optional(),
   ver: z.enum(VER, 'Filtro desconhecido.').optional(),
   ...avancado, ...paginacao(20),
 }).superRefine(intervalosCertos);

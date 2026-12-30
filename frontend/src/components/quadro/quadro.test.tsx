@@ -20,15 +20,15 @@ const consulta = (id: string, valor = 5400) => ({
   entrada: { operacao: "comprar", marca: "MINI", modelo: "Cooper", ano: 2009, km: 90000, combustivel: null, caixa: null, preco: null }, contas: { operacao: "comprar", objetivo: 1000, reparacao: 0, iva: false },
 }) as unknown as Cartao["consulta"];
 const processo = (p: Partial<Processo> = {}): Processo => ({ estado: "consulta", versao: 0, desde: new Date().toISOString(), aprovada: false, precoFinal: null, motivo: null, acimaDoLimite: null, posicao: null, minimo: null, pedido: null, acoes: ["aprovar", "devolver", "recusar"], destinos: [], coluna: null, ...p });
-const cartao = (id: string, p?: Partial<Processo>): Cartao => ({ consulta: consulta(id), autor: { id: "v1", nome: "Vera Vendedora" }, processo: processo(p) });
-const detalhe = (p?: Partial<Processo>, resto: Partial<DetalheProcesso> = {}): DetalheProcesso => ({ ...cartao("X", p), propria: false, valorInicial: 5400, profissional: true, contas: { objetivo: 1000, reparacao: 0, iva: false, valor: 5400 }, proposta: { pode: "nao", maximo: null, minimo: null, aprovado: null }, eventos: [], ...resto });
+const cartao = (id: string, p?: Partial<Processo>): Cartao => ({ consulta: consulta(id), autor: { id: "v1", nome: "Vera Vendedora" }, processo: processo(p), pedido: null });
+const detalhe = (p?: Partial<Processo>, resto: Partial<DetalheProcesso> = {}): DetalheProcesso => ({ ...cartao("X", p), propria: false, valorInicial: 5400, profissional: true, contas: { objetivo: 1000, reparacao: 0, iva: false, valor: 5400 }, proposta: { pode: "nao", operacao: "comprar", outrasContas: false, maximo: null, minimo: null, aprovado: null }, eventos: [], ...resto });
 const DE_ORIGEM: [Coluna, string][] = [["consultas", "Consultas"], ["avaliacao", "Em avaliação"], ["alteracoes", "Alterações pedidas"], ["aprovadas", "Aprovadas"], ["proposta", "Proposta ao cliente"], ["concluidas", "Concluídas"]];
 const doQuadro = (mais: Partial<ColunaQuadro>[] = []): QuadroLoja => { const c = DE_ORIGEM.map(([id, nome]) => ({ id, origem: id, nome, ativa: true, total: 0 }) as ColunaQuadro); return { versao: 3, colunas: [...c.slice(0, 5), ...(mais as ColunaQuadro[]), c[5]] }; };
 const comColunas = (c: Record<string, Cartao[]>) => api.obterColuna.mockImplementation(async ({ coluna }) => ({ itens: c[coluna] ?? [], total: c[coluna]?.length ?? 0, paginas: 1 }));
 const mostrar = (ui: React.ReactNode) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>);
 const coluna = (nome: string) => screen.getByRole("region", { name: new RegExp(`^${nome}`) });
 
-beforeEach(() => { jest.clearAllMocks(); api.obterQuadro.mockResolvedValue(doQuadro()); api.obterPropostas.mockResolvedValue([]); api.experimentarPreco.mockResolvedValue({ de: null, ate: { preco: 5000, lucro: 1200, mercado: { diferenca: -2000, percentagem: -28.6 }, veredicto: { codigo: "compensa", mensagem: "Compensa" } } }); aContas.obterConta.mockResolvedValue(GERENTE); aLoja.obterEquipa.mockResolvedValue({ colaboradores: [], convites: [] }); });
+beforeEach(() => { jest.clearAllMocks(); api.obterQuadro.mockResolvedValue(doQuadro()); api.obterPropostas.mockResolvedValue([]); api.experimentarPreco.mockResolvedValue({ de: null, ate: { preco: 5000, lucro: 1200, margem: 10, mercado: { diferenca: -2000, percentagem: -28.6 }, veredicto: { codigo: "compensa", mensagem: "Compensa" } } }); aContas.obterConta.mockResolvedValue(GERENTE); aLoja.obterEquipa.mockResolvedValue({ colaboradores: [], convites: [] }); });
 
 test("os nomes e os tempos leem-se bem", () => {
   const agora = new Date("2026-12-28T12:00:00Z");

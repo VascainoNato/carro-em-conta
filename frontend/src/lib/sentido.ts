@@ -1,6 +1,6 @@
 /** As partes do site pela ordem em que aparecem no cabeçalho e no rodapé. O carro anda para a direita ao avançar nesta ordem. */
 const ZONAS = ["", "painel", "comprar", "vender", "comparar", "avancado", "partilha", "entrar", "recuperar", "criar-conta", "convite", "termos", "privacidade", "estado"];
-const PASSOS = ["valores", "contas", "resultado", "morada", "codigo", "caso"];
+const PASSOS = ["carro", "valores", "contas", "resultado", "morada", "codigo", "caso"];
 
 const zonaDe = (caminho: string) => caminho.split("/")[1];
 
@@ -15,8 +15,8 @@ export const noPainel = (caminho: string) => !ocupaEcra(caminho) && ["painel", "
 
 /** O chat tem a altura do ecrã e desliza por dentro. */
 export const encheEcra = (caminho: string) => caminho === "/painel/chat";
-/** O quadro só o faz no computador. No telemóvel, vê-se uma coluna de cada vez e a página desliza. */
-export const encheNoComputador = (caminho: string) => caminho === "/painel/quadro";
+/** O quadro da loja e o dos pedidos, que é um separador das consultas, só o fazem no computador. No telemóvel, vê-se uma coluna de cada vez e a página desliza. */
+export const encheNoComputador = (caminho: string) => caminho === "/painel/quadro" || caminho === "/painel/consultas";
 
 /** O rodapé aparece na página inicial e nas consultas: comprar, vender, comparar e calculadora. */
 export const temRodape = (caminho: string) => ["", "comprar", "vender", "comparar", "avancado"].includes(zonaDe(caminho));

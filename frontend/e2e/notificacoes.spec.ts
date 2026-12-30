@@ -21,7 +21,7 @@ test("o vendedor pede avaliação e escreve: o responsável vê, abre, elimina e
   await page.getByRole("link", { name: /2 mensagens novas/ }).click(); await expect(page).toHaveURL(new RegExp(conversa));
   await expect.poll(async () => (await dados<{ tipo: string }[]>(dono.api.get("/api/notificacoes"))).map((n) => n.tipo)).toEqual(["avaliacao-pedida"]);
   await page.goto("/painel"); await sino.click(); await page.getByRole("button", { name: /^Eliminar: Avaliação pedida/ }).click();
-  await expect(page.getByText("Estrada livre.")).toBeVisible(); expect(await dados(dono.api.get("/api/notificacoes"))).toEqual([]);
+  await expect(page.getByText("Estrada livre.")).toBeVisible(); await expect.poll(() => dados(dono.api.get("/api/notificacoes"))).toEqual([]);
 });
 
 test("com sessão, uma página que não existe não tem menu lateral e volta-se pela placa", async ({ browser, contextOptions, viewport }) => {

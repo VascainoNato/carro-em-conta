@@ -19,7 +19,7 @@ export async function comAvisos<T>({ db, fila, avisos }: ContextoAvisos, { email
   const pedirEmail = email ? await fila.abrirAvisos() : null, feitos: NovoAviso[] = [];
   const r = await emTransacao(db, t => fazer(t, async a => {
     const ids = await gravarNotificacoes(t, a);
-    if (a.email) for (const id of ids) await pedirEmail!(t, id);
+    if (a.email) for (const id of ids) await pedirEmail!(t, id, a.tipo === 'solicitacao-nova');
     feitos.push(a);
   }));
   for (const { para, tipo } of feitos) avisos.enviar(para, { tipo: 'notificacao', assunto: tipo });
@@ -59,8 +59,7 @@ export const criarEnvioAviso = ({ db, correio, siteUrl }: { db: Db; correio: Cor
   const n = await notificacaoPorEnviar(db, id), email = n && emailAviso(n.aviso, siteUrl);
   if (!email) return;
   try {
-    // A resposta da loja vai logo para o cliente.
-    await correio.enviar({ para: n.email, ...(n.aviso.tipo === 'pedido-cliente' && { responderPara: n.aviso.dados.contacto }), ...email });
+    await correio.enviar({ para: n.email, ...email });
   } catch (e: any) {
     const codigo = e?.code ?? 'desconhecida', recusado = e?.responseCode >= 500;
     console.error(`Falha ao enviar o aviso ${id}${recusado || ultima ? ', sem mais tentativas' : ''}:`, codigo, e?.responseCode ?? '');

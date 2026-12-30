@@ -48,14 +48,17 @@ function ligar(m: M, cookie: string, { origin = m.siteUrl, caminho = '/chat/liga
   return { ws, recebidos, ate, fechou, estado: recusada };
 }
 
-test('RBAC: nenhuma rota do chat abre sem sessão ou a particular, e só o lojista mexe em grupos', async () => {
+test('RBAC: nenhuma rota do chat abre sem sessão, o particular não chega às da equipa, e só o lojista mexe em grupos', async () => {
   const m = await equipa(), ana = await m.conta('ana');
   const rotas = (chatRoutes({} as never) as Router).stack.filter(l => l.route).flatMap(l => Object.keys((l.route as any).methods).map(x => ({ metodo: x.toUpperCase(), caminho: l.route!.path.replace(/:\w+/g, UM) })));
   assert.ok(rotas.length >= 12);
+  const DA_EQUIPA = ['/pessoas', '/conversas/direta', '/conversas/grupo', `/conversas/${UM}/grupo`]; for (const c of DA_EQUIPA) assert.ok(rotas.some(r => r.caminho === c), c);
   for (const { metodo, caminho } of rotas) {
     const corpo = metodo === 'GET' ? undefined : {};
     assert.equal((await m.pedir(metodo, `/chat${caminho}`, corpo)).estado, 401, caminho);
-    assert.equal((await m.pedir(metodo, `/chat${caminho}`, corpo, ana.cookie)).json.erro.codigo, 'SEM_PERMISSAO', caminho);
+    // Sem nenhuma conversa com um stand, o resto responde como se não existisse nada.
+    const { estado, json } = await m.pedir(metodo, `/chat${caminho}`, corpo, ana.cookie);
+    if (DA_EQUIPA.includes(caminho)) assert.equal(json.erro.codigo, 'SEM_PERMISSAO', caminho); else if (caminho === '/conversas') assert.deepEqual(json.dados, []); else assert.ok(estado === 400 || estado === 404, `${metodo} ${caminho}: ${estado}`);
   }
   assert.equal((await m.pedir('POST', '/chat/conversas/grupo', { nome: 'Vendas', pessoas: [m.rui.id] }, m.rita.cookie)).json.erro.codigo, 'SEM_PERMISSAO');
 });
@@ -209,7 +212,7 @@ test('partilhar sem as contas: o lucro não chega a quem recebe, nem no cartão,
   const contas = { operacao: 'comprar', objetivo: 1234, reparacao: 567, preco: 8901, iva: true };
   const consulta = (await m.pedir('POST', '/conta/consultas', { entrada: { ...entrada, preco: null }, contas }, m.rita.cookie)).json.dados.id, id = await m.direta(m.rita, m.rui);
   const partilhar = async (comContas?: boolean) => (await m.pedir('POST', `/chat/conversas/${id}/consultas`, { chave: randomUUID(), consulta, ...(comContas !== undefined && { comContas }) }, m.rita.cookie)).json;
-  const abrir = async (p: P) => (await m.pedir('GET', `/conta/consultas/${consulta}`, undefined, p.cookie)).json, escondido = /1234|567|8901|objetivo|"contas":\{|"simulacao":\{/;
+  const abrir = async (p: P) => (await m.pedir('GET', `/conta/consultas/${consulta}`, undefined, p.cookie)).json, escondido = /(?<![\w-])(?:1234|567|8901)(?![\w-])|objetivo|"contas":\{|"simulacao":\{/;
   const msg = (await partilhar(false)).dados;
   assert.doesNotMatch(JSON.stringify(msg), escondido); assert.deepEqual([msg.consulta.resumo.contas, msg.consulta.resumo.valor, msg.consulta.resumo.veredicto], [null, null, null]);
   const recebida = await abrir(m.rui); assert.equal(recebida.dados.id, consulta); assert.doesNotMatch(JSON.stringify(recebida), escondido);
@@ -232,10 +235,12 @@ test('apagar a conta: também quando se partilharam consultas no chat', async ()
   assert.equal((await m.pedir('DELETE', '/conta?fecharLoja=sim', undefined, m.dono.cookie)).estado, 200);
   assert.equal((await m.db.query('select 1 from conversa where loja_id = $1', [m.dono.loja])).rows.length, 0);
 });
-test('ligação: recusa outro site, quem não tem sessão, o particular e outro caminho', async () => {
+test('ligação: recusa outro site, quem não tem sessão e outro caminho, e não diz a um particular quem está ligado', async () => {
   const m = await equipa(), ana = await m.conta('ana'), ver = (c: string, o = {}) => ligar(m, c, o).estado;
   assert.equal(await ver(m.rita.cookie, { origin: 'https://mau.exemplo' }), 403); assert.equal(await ver(''), 401); assert.equal(await ver('sessao=inventada'), 403);
-  assert.equal(await ver(ana.cookie), 403); assert.equal(await ver(m.rita.cookie, { caminho: '/outro' }), 404); assert.equal(await ver(m.rita.cookie), 101);
+  assert.equal(await ver(m.rita.cookie, { caminho: '/outro' }), 404); assert.equal(await ver(m.rita.cookie), 101);
+  const bia = await m.conta('bia'), [a, b, dono] = [ana, bia, m.dono].map(p => ligar(m, p.cookie)) as [ReturnType<typeof ligar>, ReturnType<typeof ligar>, ReturnType<typeof ligar>];
+  assert.deepEqual([await a.estado, await b.estado], [101, 101]); await dono.ate(e => e.tipo === 'presenca'); assert.deepEqual([a.recebidos, b.recebidos], [[], []]); assert.doesNotMatch(JSON.stringify(dono.recebidos), new RegExp(`${ana.id}|${bia.id}`));
 });
 test('ligação: a mensagem chega a quem está na conversa e a mais ninguém', async () => {
   const m = await equipa(), id = await m.direta(m.rita, m.rui), geral = (await m.conversas(m.dono)).find(c => c.tipo === 'geral').id;

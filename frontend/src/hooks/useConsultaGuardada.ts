@@ -7,7 +7,7 @@ import { ErroHttp } from "@/lib/http";
 import { limitesDe } from "@/lib/intervalo";
 import { guardarConsulta, obterConsulta, obterResumo } from "@/services/consulta.service";
 import type { Conta } from "@/types/conta.types";
-import type { Consulta, PedidoConsulta } from "@/types/consulta.types";
+import type { Consulta, NovaConsulta, PedidoConsulta } from "@/types/consulta.types";
 import { PEDIDO_CONTA } from "./useConta";
 import { referenciaDe } from "./useErro";
 
@@ -47,7 +47,7 @@ export function useConsultaGuardada<T extends Consulta["tipo"]>(tipo: T, { pront
   const caiu = recusada && (!data || motivoDe(recusada) !== "avaria") ? recusada : null, encontrada = caiu ? undefined : data?.consulta, escolhida = encontrada?.tipo === tipo ? (encontrada as Aberta<T>) : undefined;
 
   /** A que se acabou de guardar neste ecrã. */
-  const [feita, setFeita] = useState<string | null>(null), [numero, setNumero] = useState<string | null>(null), pedida = useRef<PedidoConsulta | null>(null);
+  const [feita, setFeita] = useState<string | null>(null), [numero, setNumero] = useState<string | null>(null), [falhou, setFalhou] = useState<string | null>(null), pedida = useRef<PedidoConsulta | null>(null);
 
   // Escolher outra consulta na pesquisa do cabeçalho, já neste ecrã, troca o que cá estava.
   const aberta = useRef<string | null>(null), idEscolhida = pronto ? escolhida?.id ?? null : null;
@@ -68,23 +68,25 @@ export function useConsultaGuardada<T extends Consulta["tipo"]>(tipo: T, { pront
     /** O número da que está no ecrã. */
     numero: escolhida?.numero ?? numero,
     escolhida,
+    /** Uma consulta que responde a um cliente tem de ficar guardada: se não ficou, diz-se. */ falhou,
     /** A consulta do resultado que está no ecrã: a que se abriu ou a que se acabou de fazer. A de um colega não conta: só o dono a partilha. */
     atual: escolhida ? (data?.propria ? escolhida.id : null) : feita,
     /** Ainda não se sabe se a consulta do endereço existe. */
     aProcurar: id !== null && (semConta || (!!conta && (aPerguntar || (escolhida !== undefined && !pronto)))),
     /** Se falhar, o resultado que a pessoa pediu não é afetado. */
-    guardar: (pedido: PedidoConsulta) => {
+    guardar: (pedido: NovaConsulta) => {
       const atual = cliente.getQueryData<Conta | null>(PEDIDO_CONTA.queryKey);
       if (!atual) return;
       if (!mesmoCarro(pedida.current, pedido)) setNumero(null);
-      pedida.current = pedido; setFeita(null);
+      pedida.current = pedido; setFeita(null); setFalhou(null);
       guardarConsulta(pedido).then(
         (nova) => {
           void cliente.invalidateQueries({ queryKey: chaveConsultas(atual.id) });
+          if (pedido.solicitacao) void cliente.invalidateQueries({ queryKey: ["pedidos", atual.id] });
           // Uma resposta atrasada não troca a consulta que já está no ecrã.
           if (pedida.current === pedido) { setFeita(nova.id); setNumero(nova.numero); }
         },
-        () => {},
+        (e: Error) => { if (pedido.solicitacao && pedida.current === pedido) setFalhou(e.message); },
       );
     },
   };

@@ -1,5 +1,5 @@
 import { comParametros, enviar, pedir, pedirComMeta, pedirPagina } from "@/lib/http";
-import type { AcessosConsulta, Consulta, ConsultaCancelada, EstadoConsulta, FiltrosAvancados, PedidoConsulta, ResumoConsultas, TipoConsulta, Vistos } from "@/types/consulta.types";
+import type { AcessosConsulta, Consulta, ConsultaCancelada, EstadoConsulta, FiltrosAvancados, Interesse, NovaConsulta, ResumoConsultas, TipoConsulta, Vistos } from "@/types/consulta.types";
 
 export interface PedidoLista extends FiltrosAvancados { tipo?: TipoConsulta; ver?: EstadoConsulta; pagina: number; porPagina: number }
 export const obterConsultas = (p: PedidoLista, signal?: AbortSignal) => pedirPagina<Consulta>("/conta/consultas", p, signal);
@@ -15,7 +15,12 @@ export async function obterConsulta(id: string, signal?: AbortSignal): Promise<{
   const { dados, meta } = await pedirComMeta<Consulta>(`/conta/consultas/${id}`, { signal });
   return { consulta: dados, propria: meta?.propria === true };
 }
-export const guardarConsulta = (pedido: PedidoConsulta) => enviar<Consulta>("/conta/consultas", pedido);
+export const guardarConsulta = (pedido: NovaConsulta) => enviar<Consulta>("/conta/consultas", pedido);
+/** Sem sessão: fica à espera de quem a fez criar conta ou entrar, neste browser. */
+export const guardarPendente = (pedido: NovaConsulta) => enviar<null>("/consultas-pendentes", pedido);
+/** Já com sessão. Null se não havia nenhuma à espera. */
+export const abrirPendente = () => pedir<Consulta | null>("/consultas-pendentes/abrir", { method: "POST" });
+export const mudarInteresse = (id: string, interesse: Interesse) => enviar<Consulta>(`/conta/consultas/${id}/interesse`, interesse, undefined, "PUT");
 export const marcarPartilhada = (id: string) => pedir<Consulta>(`/conta/consultas/${id}/partilha`, { method: "POST" });
 export const obterPorNumero = (numero: string, signal?: AbortSignal) => pedir<Consulta>(`/conta/consultas/numero/${encodeURIComponent(numero)}`, { signal });
 /** Deixa de abrir para toda a gente, mas fica guardada. */

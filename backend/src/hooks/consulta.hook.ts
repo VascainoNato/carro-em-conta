@@ -12,7 +12,8 @@ export function quemAbre(conta: Conta) {
 
 /** Só o preço do mercado: sem o que se paga, as despesas, o lucro nem a resposta a essas contas. */
 export function semContas(c: ConsultaVista): ConsultaVista {
-  if (c.tipo === 'comparacao') return c;
+  // O preço de um anúncio está à vista de todos: só as contas da loja é que não.
+  if (c.tipo === 'comparacao' || (c.tipo === 'anuncio' && !c.contas)) return c;
   const visto = c.visto && 'avaliacao' in c.visto ? { ...c.visto, simulacao: null, avaliacao: { ...c.visto.avaliacao, analise: null, intervalo: null } } : c.visto;
   const entrada = { ...c.entrada, preco: null, reparacao: 0 };
   delete entrada.precoMin; delete entrada.precoMax;

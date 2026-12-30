@@ -13,7 +13,7 @@ import { FormularioAtual } from "@/stores/formulario.store";
 export function JanelaAviso({ zonas }: { zonas: Opcao[] | null }) {
   const j = useNovoAviso();
   return (
-    <Janela aberta={j.aberta} fechar={j.fechar} titulo="Criar um aviso" texto="Dizemos-lhe quando aparecerem anúncios novos deste carro.">
+    <Janela aberta={j.aberta} fechar={j.fechar} titulo="Criar um aviso" texto="Dizemos-lhe quando aparecerem anúncios novos deste veículo.">
       <form noValidate className="flex flex-col gap-6" onSubmit={(e) => { e.preventDefault(); j.submeter(); }}>
         {!j.pronto ? <p role="status" className="text-muted-foreground">A carregar…</p> : (
           <>

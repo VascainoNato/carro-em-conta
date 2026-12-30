@@ -32,22 +32,22 @@ export interface ColunaQuadro { id: string; origem: Coluna | null; nome: string;
 export interface QuadroLoja { versao: number; colunas: ColunaQuadro[] }
 /** As colunas que ficam, pela ordem. "destinos" diz para onde vão as consultas das que saem. */
 export interface PedidoQuadro { versao: number; colunas: { id: string | null; nome: string }[]; destinos: Record<string, string> }
-export interface Cartao { consulta: Consulta; autor: { id: string; nome: string }; processo: Processo }
+export interface Cartao { consulta: Consulta; autor: { id: string; nome: string }; processo: Processo; /** O pedido de cliente a que responde. */ pedido: string | null }
 export interface EventoProcesso { id: number; acao: Acao; quem: string | null; quando: string; mensagem: string | null; dados: { preco?: Preco; pedido?: Pontos; agora?: Agora; antes?: ContasEmUso; depois?: ContasEmUso; precoFinal?: number; motivo?: MotivoPerda; /** Os nomes das colunas nesse dia. */ de?: string; para?: string; eliminada?: boolean } }
-export interface DetalheProcesso extends Cartao { propria: boolean; valorInicial: number | null; contas: ContasEmUso | null; profissional: boolean; /** Se dela pode sair uma proposta ao cliente, e dentro de que preços. */ proposta: { pode: "sim" | "por-aprovar" | "nao"; maximo: number | null; minimo: number | null; aprovado: Preco | null }; eventos: EventoProcesso[] }
+export interface DetalheProcesso extends Cartao { propria: boolean; valorInicial: number | null; contas: ContasEmUso | null; profissional: boolean; /** Se dela pode sair uma proposta ao cliente, e dentro de que preços. */ proposta: { pode: "sim" | "por-aprovar" | "nao"; /** O que a loja faz com este cliente. */ operacao: "comprar" | "vender"; /** As contas são do outro lado do negócio, como as de comprar o veículo que depois lhe vende: não dão limites à proposta. */ outrasContas: boolean; maximo: number | null; minimo: number | null; aprovado: Preco | null }; eventos: EventoProcesso[] }
 export type ContasRefeitas = Pick<Simulacao, "valor" | "rotulo" | "veredicto" | "lucro">;
 
 /** "coluna" é o destino, ao mover. */
 export interface AcaoVista { acao: Acao; nome: string; coluna?: string }
 export interface VistaCartao {
   id: string; numero: string; titulo: string; href: string; tipo: import("./consulta.types").TipoConsulta; autor: string; quando: string;
-  rotulo: string; valor: string; veredicto: { tom: import("./ecra.types").Tom; mensagem: string } | null; /** O que convém saber antes de abrir. */ notas: { texto: string; tom: import("./ecra.types").Tom | null }[];
+  rotulo: string; valor: string; /** Responde a um pedido de cliente. */ deCliente: boolean; veredicto: { tom: import("./ecra.types").Tom; mensagem: string } | null; /** O que convém saber antes de abrir. */ notas: { texto: string; tom: import("./ecra.types").Tom | null }[];
   /** Como terminou. */ desfecho: { tom: import("./ecra.types").Tom; mensagem: string } | null; acoes: AcaoVista[];
 }
 export interface VistaEvento { id: number; titulo: string; quem: string; quando: string; mensagem: string | null; mudancas: VistaMudanca[] }
 /** "antes" a null: não há valor anterior para comparar. */
 export interface VistaMudanca { rotulo: string; antes: string | null; depois: string }
 /** Um preço visto pela loja. Null no que não deu para calcular. */
-export interface PrecoVisto { preco: number; lucro: number | null; mercado: { diferenca: number; percentagem: number } | null; veredicto: Simulacao["veredicto"] }
+export interface PrecoVisto { preco: number; lucro: number | null; /** O lucro em percentagem deste preço. */ margem: number | null; mercado: { diferenca: number; percentagem: number } | null; veredicto: Simulacao["veredicto"] }
 export interface PrecosVistos { de: PrecoVisto | null; ate: PrecoVisto }
 export interface VistaPreco { preco: string; lucro: string | null; mercado: string | null; veredicto: { tom: import("./ecra.types").Tom; mensagem: string } | null }

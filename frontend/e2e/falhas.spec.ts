@@ -1,13 +1,15 @@
 import { expect, test } from "@playwright/test";
-import { escolherClio } from "./apoio/pagina";
+import { comConta } from "./apoio/contas";
+import { dizerIntencao, escolherClio } from "./apoio/pagina";
 
 const parada = { status: 502, json: { sucesso: false, erro: { codigo: "API_INDISPONIVEL", mensagem: "Não conseguimos ligar ao servidor." } } };
 
-test("com a API parada, aparece o aviso e dá para tentar de novo sem perder o formulário", async ({ page }) => {
+test("com a API parada, aparece o aviso e dá para tentar de novo sem perder o formulário", async ({ browser, contextOptions, viewport }) => {
+  const page = await comConta({ browser, contextOptions, viewport }, "particular");
   await page.goto("/comprar/particular");
   await escolherClio(page);
   await page.getByRole("button", { name: "Continuar" }).click();
-  await page.getByLabel("Preço pedido", { exact: true }).fill("9000");
+  await page.getByLabel("Preço pedido", { exact: true }).fill("9000"); await dizerIntencao(page);
   await page.route("**/api/**", (r) => r.fulfill(parada));
   await page.getByRole("button", { name: "Ver se é bom preço" }).click();
   const aviso = page.getByRole("dialog", { name: "Ocorreu um erro" });

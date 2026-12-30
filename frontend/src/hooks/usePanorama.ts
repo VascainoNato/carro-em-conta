@@ -10,7 +10,6 @@ import { caminhoDe, comCarro } from "@/lib/percurso";
 import { pontosAno, pontosKm, textoFaixa } from "@/lib/vistaMercado";
 import { obterEvolucao, obterMercado } from "@/services/mercado.service";
 import { useAcoes, useFormulario } from "@/stores/formulario.store";
-import { usePainelStore } from "@/stores/painel.store";
 import type { MarcaCatalogo } from "@/types/avaliacao.types";
 import type { CampoEscolha, VistaModelo } from "@/types/ecra.types";
 import type { Evolucao, Filtro, Mercado, PontoAno } from "@/types/mercado.types";
@@ -24,7 +23,7 @@ type Modelo = Pick<Filtro, "marca" | "modelo" | "ano">;
 const idDe = (m: Modelo) => `${m.marca}|${m.modelo}`;
 const semRepetir = (lista: Modelo[]) => [...new Map(lista.map((m) => [idDe(m), { marca: m.marca, modelo: m.modelo }])).values()];
 
-const NO_ECRA = 6, CONSULTADOS = 3, SUGESTOES = 4;
+const NO_ECRA = 6, CONSULTADOS = 3;
 /** Os que cabem lado a lado num telemóvel, e quantos carros cada barra tem de ter para dizer alguma coisa. */
 const ANOS = 7, MINIMO_POR_BARRA = 3;
 
@@ -68,13 +67,13 @@ export function montarModelo(m: Modelo, { resumo: r, meta }: Mercado, e: Evoluca
     nome: m.ano ? `${nomeModelo(m)} de ${m.ano}` : nomeModelo(m),
     dados: [
       { id: "preco", rotulo: "Preço mediano", valor: r.mediana === null ? "Sem dados" : formatarEuros(r.mediana), detalhe: "Metade custa menos, metade custa mais" },
-      { id: "faixa", rotulo: "Preços mais comuns", valor: textoFaixa(r), detalhe: "Metade dos carros está aqui" },
+      { id: "faixa", rotulo: "Preços mais comuns", valor: textoFaixa(r), detalhe: "Metade dos veículos está aqui" },
       { id: "venda", rotulo: "À venda", valor: formatarNumero(r.anuncios), detalhe: r.baixaram ? `${plural(r.baixaram, "baixou", "baixaram")} de preço` : m.ano ? `Anúncios de ${m.ano}` : "Anúncios de todos os anos" },
     ],
     // Uma só barra não compara nada.
     anos: anos.length < 2 ? null : { titulo: "Preço por ano", legenda: destaque ? `Preço mediano de cada ano. A barra mais escura é a de ${destaque}.` : "Preço mediano dos anos mais recentes.", barras: montarBarras(pontosAno(anos), destaque) },
-    km: km.length < 2 ? null : { titulo: "Preço por quilómetros", legenda: m.ano ? `Preço mediano, só com carros de ${m.ano}.` : "Preço mediano, com carros de todos os anos.", barras: montarBarras(pontosKm(km)) },
-    aviso: r.anuncios === 0 ? `Não há carros destes à venda${m.ano ? ` de ${m.ano}. Escolha outro ano` : ""}.` : meta.qualidade === "suficiente" ? null : "Há poucos carros destes à venda. Os preços são só uma indicação.",
+    km: km.length < 2 ? null : { titulo: "Preço por quilómetros", legenda: m.ano ? `Preço mediano, só com veículos de ${m.ano}.` : "Preço mediano, com veículos de todos os anos.", barras: montarBarras(pontosKm(km)) },
+    aviso: r.anuncios === 0 ? `Não há veículos destes à venda${m.ano ? ` de ${m.ano}. Escolha outro ano` : ""}.` : meta.qualidade === "suficiente" ? null : "Há poucos veículos destes à venda. Os preços são só uma indicação.",
   };
 }
 
@@ -98,21 +97,14 @@ function useModelos() {
   };
 }
 
-/** Para começar com um clique quando ainda não há consultas. Quem escolhe "Vou vender" segue para a venda desse carro. */
-export function useSugestoes() {
-  const { catalogo, modelos, href } = useModelos();
-  const operacao = usePainelStore((s) => s.operacao);
-  return { operacao, sugestoes: modelos.slice(0, SUGESTOES).map((m) => ({ id: idDe(m), nome: nomeModelo(m), href: href(operacao, preencherCom(m, catalogo.data ?? [])) })) };
-}
-
 /** O mercado no painel: um carro de cada vez, a começar pelo último que a pessoa consultou. */
 export function usePanorama() {
   const { catalogo: pedido, modelos, primeiro, href } = useModelos();
   const catalogo = pedido.data ?? [];
-  const { loja, escrito, setEscrito, limpar } = useFormulario(VAZIO, SEM_ERROS);
+  const { loja, escrito, setEscrito, limpar, intacto } = useFormulario(VAZIO, SEM_ERROS);
   // Ao sair do painel, volta ao último consultado.
   useEffect(() => limpar, [limpar]);
-  const v = escrito === VAZIO ? primeiro : escrito;
+  const v = intacto(escrito) ? primeiro : escrito;
   useAcoes(loja, { alterar: (id, valor) => setEscrito(escolherCarro(v, id, valor, catalogo)) });
 
   const atual: Modelo | null = v.modelo ? { marca: v.marca, modelo: v.modelo, ano: v.ano ? Number(v.ano) : null } : null;
@@ -130,7 +122,7 @@ export function usePanorama() {
     campos: [...montarEscolhas(v, catalogo, SEM_ERROS), montarAnos(v.ano, dados?.id === (atual && idDe(atual)) ? dados?.anos ?? [] : [], !atual)],
     atalhos: modelos.map((m) => ({ valor: idDe(m), rotulo: nomeModelo(m) })), atalho: atual ? idDe(atual) : "",
     usarAtalho: (id: string) => { const m = modelos.find((x) => idDe(x) === id); if (m) setEscrito({ ...preencherCom(m, catalogo), ano: v.ano }); },
-    /** Falta escolher o modelo. */ incompleto: escrito !== VAZIO && !atual,
+    /** Falta escolher o modelo. */ incompleto: !intacto(escrito) && !atual,
     vista: dados?.vista ?? null, /** Já se escolheu outro carro e ainda se vê o anterior. */ aAtualizar: mercado.isPlaceholderData,
     tabela, paginacao, aMudar,
     recolha: dados?.recolha ? `Dados de ${formatarData(dados.recolha)}` : null,

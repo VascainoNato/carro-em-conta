@@ -29,6 +29,7 @@ export function formatarQuando(iso: string, agora: Date): string {
   const d = formatarDia(iso, agora);
   return d === "Hoje" || d === "Ontem" ? `${d}, ${formatarHora(iso)}` : d;
 }
+export const eHoje = (iso: string, agora = new Date()) => new Date(iso).toDateString() === agora.toDateString();
 export const formatarHora = (iso: string) => hora.format(new Date(iso));
 export function formatarDia(iso: string, agora: Date): string {
   const d = new Date(iso), ontem = new Date(agora);

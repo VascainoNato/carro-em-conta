@@ -18,7 +18,7 @@ export function GaragemEntrada({ nome, estado, falhas = 0 }: { nome: string; est
   return (
     <Patio estado={estado}>
       <div className="relative px-4 pt-18 pb-6 sm:px-6 lg:px-8 lg:pt-24 lg:pb-8">
-        <p className="patio-titulo mb-5 font-heading text-3xl font-bold tracking-tight text-balance max-lg:hidden xl:text-4xl">Compre e venda o seu carro ao preço certo</p>
+        <p className="patio-titulo mb-5 font-heading text-3xl font-bold tracking-tight text-balance max-lg:hidden xl:text-4xl">Compre e venda o seu veículo ao preço certo</p>
         <ul className="grid grid-cols-2 gap-2.5 lg:gap-4">
           {AJUDAS.map((a) => (
             <li key={a.nome} className={`patio-ajuda ${a.classe}`}>

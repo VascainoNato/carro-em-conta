@@ -56,7 +56,7 @@ test("quem não foi escolhido vê o aviso, e cancelar fecha a consulta a todos a
   const abrem = async () => {
     await Promise.all([pBruno, pDono].map(async (p) => { await p.goto(endereco(consulta.id)); await expect(p.getByRole("heading", { name: /^Resultado da (compra|venda)$/ })).toBeVisible(); }));
     await visitante.goto(link);
-    await expect(visitante.getByText("O preço deste carro", { exact: true })).toBeVisible();
+    await expect(visitante.getByText("O preço deste veículo", { exact: true })).toBeVisible();
   };
   await abrem();
 
@@ -77,7 +77,7 @@ test("quem não foi escolhido vê o aviso, e cancelar fecha a consulta a todos a
   await pBruno.getByRole("link", { name: "Voltar ao painel" }).click();
   await expect(pBruno).toHaveURL(/\/painel$/);
   await visitante.goto(link);
-  await expect(visitante.getByText("O preço deste carro", { exact: true })).toHaveCount(0);
+  await expect(visitante.getByText("O preço deste veículo", { exact: true })).toHaveCount(0);
   await pAna.goto(endereco(consulta.id));
   await expect(pAna.getByRole("heading", { name: "Esta consulta está cancelada" })).toBeVisible();
   await expect(pAna.getByRole("main")).not.toContainText("€");
@@ -123,16 +123,16 @@ test("o número é o mesmo na lista, no resultado, no PDF e na pesquisa, e o nom
   await expect(page.getByText("Use até 60 caracteres.")).toBeVisible();
   await expect(campo).toHaveAttribute("aria-invalid", "true");
   await semScrollHorizontal(page);
-  await campo.fill("Carro do João");
+  await campo.fill("Veículo do João");
   await campo.press("Enter");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Carro do João" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Veículo do João" })).toBeVisible();
   await expect(botao).toBeFocused();
 
   const procurar = page.getByRole("combobox", { name: "Procurar nas suas consultas" });
   for (const texto of ["joao", numero, numero.replaceAll("-", "").toLowerCase()]) {
     await procurar.fill(texto);
-    await expect(page.getByRole("option", { name: /Carro do João/ })).toBeVisible();
+    await expect(page.getByRole("option", { name: /Veículo do João/ })).toBeVisible();
   }
   await page.goto(endereco(consulta.id));
   await expect(page.getByRole("main")).toContainText(numero);

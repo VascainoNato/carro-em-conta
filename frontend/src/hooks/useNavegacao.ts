@@ -14,5 +14,5 @@ export function useNavegacao() {
   const conta = caminho === "/" ? null : daSessao;
   /** A conta, quando se está dentro do painel. Os avisos que ocupam o ecrã todo ficam de fora (ver SemMenu.tsx). */
   const painel = conta && noPainel(caminho) && !semMenu ? conta : null;
-  return { caminho, comSessao: conta !== null, painel, lateral: painel !== null, semMenu, /** Mensagens do chat por ler. */ porLer: usePorLer() };
+  return { caminho, conta, comSessao: conta !== null, painel, lateral: painel !== null, semMenu, /** Mensagens do chat por ler. */ porLer: usePorLer() };
 }

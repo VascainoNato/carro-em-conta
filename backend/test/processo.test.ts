@@ -108,7 +108,7 @@ test('o preço a apresentar: quem pede indica-o, o gerente pede pontos com valor
   assert.equal((await agir(id, gil, { acao: 'aceitar', versao: 2 })).estado, 403); assert.equal((await agir(id, rita, { acao: 'aceitar', versao: 1 })).estado, 409);
   // Valores enviados com a resposta não contam: valem os do gerente.
   const aceite = (await agir(id, rita, { acao: 'aceitar', versao: 2, valor: 99999, minimo: 1 })).json.dados;
-  assert.deepEqual([aceite.processo.estado, aceite.processo.aprovada, aceite.consulta.valor, aceite.processo.minimo, aceite.consulta.contas.reparacao, aceite.processo.pedido, aceite.proposta], ['aprovada', true, 8200, 7500, 800, null, { pode: 'sim', maximo: 8200, minimo: null, aprovado: { de: 7500, ate: 8200 } }]);
+  assert.deepEqual([aceite.processo.estado, aceite.processo.aprovada, aceite.consulta.valor, aceite.processo.minimo, aceite.consulta.contas.reparacao, aceite.processo.pedido, aceite.proposta], ['aprovada', true, 8200, 7500, 800, null, { operacao: 'comprar', outrasContas: false, pode: 'sim', maximo: 8200, minimo: null, aprovado: { de: 7500, ate: 8200 } }]);
   assert.deepEqual([await aceites(gil), await aceites(dono)], [1, 0]);
   assert.equal((await m.pedir('GET', '/loja/desempenho?dias=30', undefined, dono.cookie)).json.dados.totais.aprovadas, 1);
 });

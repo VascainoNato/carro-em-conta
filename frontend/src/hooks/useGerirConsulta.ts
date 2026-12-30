@@ -47,7 +47,7 @@ export function useRenomearConsulta(c: Consulta, fechar: () => void) {
   };
 }
 
-const nomeDe = (v: AcessosConsulta["conversas"][number]) => (v.tipo === "geral" ? "Toda a loja" : v.tipo === "grupo" ? v.nome ?? "Grupo" : v.pessoas[0] ?? "Pessoa que já saiu");
+const nomeDe = (v: AcessosConsulta["conversas"][number]) => (v.tipo === "geral" ? "Toda a loja" : v.tipo === "cliente" ? juntar(v.pessoas) || "Conversa com um cliente" : v.tipo === "grupo" ? v.nome ?? "Grupo" : v.pessoas[0] ?? "Pessoa que já saiu");
 const usePedidoAcessos = (id: string) => { const contaId = useConta().conta?.id; return { queryKey: chaveAcessos(contaId, id), queryFn: ({ signal }: { signal: AbortSignal }) => obterAcessos(id, signal), enabled: contaId !== undefined, retry: false, meta: { discreto: true } }; };
 
 /** Quem pode ver a consulta: colegas, grupos e links. */
@@ -73,8 +73,8 @@ export function useAcessosConsulta(id: string) {
     responsavel: data?.responsavel ?? null, comEquipa: pode(conta, "chat:usar"),
     paginasConversas: conversas.paginacao, paginasLinks: links.paginacao,
     conversas: conversas.linhas.map((v) => ({
-      id: v.id, nome: nomeDe(v), grupo: v.tipo !== "direta",
-      detalhe: [v.tipo !== "direta" && (v.pessoas.length ? juntar(v.pessoas) : "Ninguém com acesso"), `Enviada: ${formatarQuando(v.enviadaEm, agora)}`].filter(Boolean).join(" · "), ve: v.comContas ? "Vê tudo" : "Só o preço de mercado",
+      id: v.id, nome: nomeDe(v), grupo: v.tipo === "grupo" || v.tipo === "geral",
+      detalhe: [v.tipo === "cliente" && "Conversa entre um stand e um cliente", v.tipo !== "direta" && v.tipo !== "cliente" && (v.pessoas.length ? juntar(v.pessoas) : "Ninguém com acesso"), `Enviada: ${formatarQuando(v.enviadaEm, agora)}`].filter(Boolean).join(" · "), ve: v.comContas ? "Vê tudo" : "Só o preço de mercado",
     })),
     links: links.linhas.map((l) => ({ id: l.id, titulo: l.titulo, detalhe: `Criado a ${formatarData(l.criadaEm.slice(0, 10))}. Funciona até ${formatarData(l.expiraEm.slice(0, 10))}.` })),
     aConfirmar, perguntar: (qual: string | null) => { tirar.reset(); setAConfirmar(qual); },

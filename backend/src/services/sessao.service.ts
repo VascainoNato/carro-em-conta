@@ -1,5 +1,5 @@
 import { setTimeout } from 'node:timers/promises';
-import { CODIGO_ESPERA, CODIGO_MINUTOS, CODIGO_TENTATIVAS, CODIGOS_POR_DIA, CODIGOS_POR_HORA, PAUSA_ERROS, PAUSA_JANELA_MINUTOS, PAUSA_MINUTOS, SESSAO_DIAS } from '../config/conta.ts';
+import { CODIGO_ESPERA, CODIGO_MINUTOS, CODIGO_TENTATIVAS, CODIGOS_POR_DIA, CODIGOS_POR_HORA, PAUSA_ERROS, PAUSA_JANELA_MINUTOS, PAUSA_MINUTOS, PENDENTE_DIAS, SESSAO_DIAS } from '../config/conta.ts';
 import { hashCodigo, hashToken, iguais, novoCodigo, novoToken, tratarConta } from '../hooks/conta.hook.ts';
 import { emailCodigo } from '../hooks/email.hook.ts';
 import { demasiadosPedidos, ErroApi } from '../middlewares/erroApi.ts';
@@ -7,6 +7,7 @@ import { contaPorEmail, contaPorId, inserirConta } from '../models/conta.model.t
 import { contarFalha, devolverFalha, segundosDeEspera, segundosDePausa } from '../models/limite.model.ts';
 import { apagarExpirados, apagarSessao, contaDaSessao, gastarTentativa, inserirEntrada, inserirSessao, lerEntrada, usarEntrada } from '../models/sessao.model.ts';
 import { apagarEmailsDeClientes } from '../models/proposta.model.ts';
+import { apagarPendentesAntigas } from '../models/pendente.model.ts';
 import { apagarPedidosAntigos } from '../models/stands.model.ts';
 import type { Conta, NovaConta, PedidoCodigo } from '../types/conta.types.ts';
 import type { Db } from '../types/db.types.ts';
@@ -104,4 +105,5 @@ export async function limparExpirados(db: Db) {
   await apagarExpirados(db);
   await apagarEmailsDeClientes(db);
   await apagarPedidosAntigos(db);
+  await apagarPendentesAntigas(db, PENDENTE_DIAS);
 }

@@ -20,3 +20,11 @@ test("as ações são sempre as mesmas funções, mas chamam a versão mais rece
   expect(vistos).toEqual(["um:nome", "dois:nome"]);
   expect(result.current.getState().alterar).toBe(alterar);
 });
+
+test("sabe que ninguém mexeu, mesmo que o código se atualize e a constante passe a ser outra", () => {
+  const { result, rerender } = renderHook(({ vazio }) => useFormulario(vazio, SEM_ERROS), { initialProps: { vazio: { ...VAZIO } } });
+  rerender({ vazio: { ...VAZIO } });
+  expect(result.current.intacto(result.current.escrito)).toBe(true);
+  act(() => result.current.setEscrito((x) => ({ ...x }))); expect(result.current.intacto(result.current.escrito)).toBe(false);
+  act(() => result.current.limpar()); expect(result.current.intacto(result.current.escrito)).toBe(true);
+});

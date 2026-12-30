@@ -69,9 +69,9 @@ export function modelosProximos(modelos: ModeloProximo[], e: Pick<EntradaAvaliac
 }
 
 const EXPLICACOES: Record<NivelBase, string> = {
-  alta: `${BASE_ALTA.carros} ou mais carros, com ano e quilómetros próximos e preços pouco dispersos.`,
-  media: 'Carros suficientes para comparar, mas em menor número ou com preços mais dispersos.',
-  baixa: `Menos de ${MINIMO_ANUNCIOS} carros, preços muito dispersos, ou anos e quilómetros menos próximos.`,
+  alta: `${BASE_ALTA.carros} ou mais veículos, com ano e quilómetros próximos e preços pouco dispersos.`,
+  media: 'Veículos suficientes para comparar, mas em menor número ou com preços mais dispersos.',
+  baixa: `Menos de ${MINIMO_ANUNCIOS} veículos, preços muito dispersos, ou anos e quilómetros menos próximos.`,
 };
 export function avaliarBase(carros: number, p: Precos, passo: number, umModelo: boolean): { nivel: NivelBase; explicacao: string } {
   const dispersao = p.baixo > 0 ? p.alto / p.baixo : Infinity;

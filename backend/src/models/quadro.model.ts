@@ -21,7 +21,7 @@ export async function subirVersao(db: Db, lojaId: string) {
 /** Quantas consultas há em cada sítio. Com "canceladas", conta também essas, que têm de mudar de coluna como as outras. */
 export async function contarNasColunas(db: Db, lojaId: string, { canceladas }: { canceladas: boolean }): Promise<{ estado: EstadoNoQuadro; coluna: string | null; total: number }[]> {
   return (await db.query(`select coalesce(p.estado, 'consulta') estado, p.coluna_id coluna, count(*)::int total from consulta q left join processo p on p.consulta_id = q.id
-    where q.loja_id = $1 and q.tipo_lista <> 'comparar' and ($2::boolean or q.cancelada_em is null) group by 1, 2`, [lojaId, canceladas])).rows;
+    where q.loja_id = $1 and q.tipo_lista <> 'comparar' and q.atendimento_id is null and ($2::boolean or q.cancelada_em is null) group by 1, 2`, [lojaId, canceladas])).rows;
 }
 
 export async function gravarColuna(db: Db, lojaId: string, c: { uuid: string | null; chave: Coluna | null; nome: string; ordem: number; ativa: boolean }) {

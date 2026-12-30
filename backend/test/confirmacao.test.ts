@@ -25,13 +25,13 @@ test('criar um aviso do mercado envia a quem o criou o que escolheu', async () =
 });
 test('um aviso só com a marca não inventa linhas', async () => {
   const m = await montar(), dono = await m.lojista('dono'); await m.pedir('POST', '/zona/avisos', { marca: 'Renault' }, dono.cookie); await m.enviar(m.pedidos[0]!, false);
-  const { texto } = m.enviados[0]!; assert.match(texto, /Carro: Renault, todos os modelos\nZona: Porto\n\n/); assert.doesNotMatch(texto, /null|undefined/);
+  const { texto } = m.enviados[0]!; assert.match(texto, /Veículo: Renault, todos os modelos\nZona: Porto\n\n/); assert.doesNotMatch(texto, /null|undefined/);
 });
 test('pôr um carro na garagem envia a quem o juntou, sem o que o stand pagou nem o lucro', async () => {
   const m = await montar(), dono = await m.lojista('dono'), gil = await m.gerente('gil', dono), v = (await m.pedir('POST', '/garagem', { ...carro, loja }, gil.cookie)).json.dados;
   assert.deepEqual(m.pedidos, [{ tipo: 'na-garagem', id: v.id, conta: gil.id }]); await m.enviar(m.pedidos[0]!, false);
   const [e] = m.enviados; assert.deepEqual([e!.para, e!.assunto], [gil.email, 'Na garagem: BMW Série 3 de 2020']); assert.ok(e!.html.includes('cid:garagem"'));
-  for (const linha of ['Ano: 2020', 'Preço de mercado hoje: Ainda sem carros suficientes', 'na garagem da loja Auto dono', 'todos os meses', `${m.siteUrl}/painel/garagem?carro=${v.id}`]) assert.ok(e!.texto.includes(linha), linha);
+  for (const linha of ['Ano: 2020', 'Preço de mercado hoje: Ainda sem veículos suficientes', 'na garagem da loja Auto dono', 'todos os meses', `${m.siteUrl}/painel/garagem?carro=${v.id}`]) assert.ok(e!.texto.includes(linha), linha);
   assert.doesNotMatch(e!.texto + e!.html, /15\.?432|1\.?234|321/); assert.doesNotMatch(e!.texto, /null|undefined|Quilómetros/);
   // Quem saiu da loja já não recebe os dados dela.
   await m.db.query("update conta set tipo = 'particular', loja_id = null where id = $1", [gil.id]); await m.enviar(m.pedidos[0]!, false); assert.equal(m.enviados.length, 1);

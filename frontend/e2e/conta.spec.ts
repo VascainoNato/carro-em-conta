@@ -130,7 +130,7 @@ test("editar a conta: valida, guarda e continua guardado", async ({ browser, con
 test("os separadores da conta não perdem o que está escrito, e o link das preferências abre no certo", async ({ browser, contextOptions, viewport }) => {
   const p = await criarConta("particular", "Sara Separa"), page = await (await abrirComo(browser, p, { ...contextOptions, viewport })).newPage(), nome = page.getByLabel("O seu nome");
   await page.goto("/painel/conta#preferencias");
-  await expect(page.getByText("Partilhar com stands da zona")).toBeVisible(); await expect(nome).toBeHidden();
+  await expect(page.getByText("Pedir propostas a stands")).toBeVisible(); await expect(nome).toBeHidden();
   await page.getByText("Dados da conta", { exact: true }).click(); await nome.fill("Sara Nova");
   await page.getByText("Preferências", { exact: true }).click(); await expect(nome).toBeHidden();
   await page.getByText("Dados da conta", { exact: true }).click(); await expect(nome).toHaveValue("Sara Nova"); await semScrollHorizontal(page);

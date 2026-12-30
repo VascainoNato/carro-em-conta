@@ -29,13 +29,18 @@ export const NOTIFICACOES_DIAS = 90;
 /** Com o dono e os convites por aceitar. */
 export const PESSOAS_POR_LOJA = 50;
 /** Data da versão dos termos que a pessoa aceita. Mudar quando os termos do site mudarem. */
-export const TERMOS_VERSAO = '2026-12-28';
+export const TERMOS_VERSAO = '2026-12-30';
 /** Pedidos por hora de cada IP, quando o proxy o indica. */
 export const PEDIDOS_CODIGO_POR_IP = 20;
 /** Sem IP fiável, o limite é um só para todos: este número de vezes o de um IP. */
 export const SEM_IP_VEZES = 20;
 export const TENTATIVAS_ENTRAR_POR_IP = 60;
 export const MORADAS_POR_IP = 60;
+/** Quanto tempo uma consulta feita sem sessão espera por quem a fez, e quantas pode guardar cada IP por hora. */
+export const PENDENTE_DIAS = 7;
+export const PENDENTES_POR_IP = 60;
+/** Anúncios que se podem ler por hora, com ou sem sessão. */
+export const ANUNCIOS_POR_IP = 60;
 /** Baixo de propósito: a resposta diz se um email ou NIF tem conta. */
 export const DISPONIBILIDADE_POR_IP = 30;
 export const CONVITES_POR_IP = 60;

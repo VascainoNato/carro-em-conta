@@ -5,10 +5,10 @@ import { Etapas } from "@/components/formularios/Etapas";
 import type { TipoConsulta } from "@/types/consulta.types";
 import type { Etapa } from "@/types/percurso.types";
 
-interface Props { etapas: Etapa[]; passo: string; titulo: string; texto: string; /** À direita do título. No telemóvel, por baixo. */ lado?: ReactNode; /** O da consulta que está no ecrã. */ numero?: string | null; /** Que consulta é. Só se mostra no resultado. */ ferramenta?: { tipo: TipoConsulta; detalhe?: string }; children: ReactNode }
+interface Props { etapas: Etapa[]; passo: string; titulo: string; texto: string; /** Por cima do título, como os separadores. */ acima?: ReactNode; /** À direita do título. No telemóvel, por baixo. */ lado?: ReactNode; /** O da consulta que está no ecrã. */ numero?: string | null; /** Que consulta é. Só se mostra no resultado. */ ferramenta?: { tipo: TipoConsulta; detalhe?: string }; children: ReactNode }
 
 /** Um passo de um percurso: a barra dos passos, o título e o conteúdo. No resultado, a consulta está feita e a barra sai. */
-export function EcraPasso({ etapas, passo, titulo, texto, lado, numero, ferramenta, children }: Props) {
+export function EcraPasso({ etapas, passo, titulo, texto, acima, lado, numero, ferramenta, children }: Props) {
   const cabeca = useRef<HTMLHeadingElement>(null);
   const anterior = useRef(passo);
   const noFim = etapas.at(-1)?.estado === "atual";
@@ -23,6 +23,7 @@ export function EcraPasso({ etapas, passo, titulo, texto, lado, numero, ferramen
     <>
       {!noFim && <Etapas etapas={etapas} />}
       <div className="contentor pt-8 md:pt-10">
+        {acima && <div className="mb-6">{acima}</div>}
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between md:mb-8">
           <div className="sobre-estrada min-w-0">
             {noFim && ferramenta && <EtiquetaConsulta {...ferramenta} className="mb-3" />}

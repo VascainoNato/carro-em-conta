@@ -97,7 +97,7 @@ test("recusa pedidos sem forma e passa o erro da API tal como veio", async () =>
 });
 test("a API pede o PDF só com o número da consulta, e sem sessão não o recebe", async () => {
   const consulta = "7f1f9a52-6a1c-4c0e-9a59-0d4a3ce0b111", r = await enviar("responderPdf", { consulta }, { cookie: "sessao=1" });
-  expect([r.status, r.headers.get("x-relatorio-nome"), decodeURIComponent(r.headers.get("x-relatorio-titulo")!), decodeURIComponent(r.headers.get("x-relatorio-carro")!)]).toEqual([200, "tabelauto-citroen-c3-de-2018-85-000-km.pdf", "Quanto vale este carro", expect.stringContaining("Citroën C3")]);
+  expect([r.status, r.headers.get("x-relatorio-nome"), decodeURIComponent(r.headers.get("x-relatorio-titulo")!), decodeURIComponent(r.headers.get("x-relatorio-carro")!)]).toEqual([200, "tabelauto-citroen-c3-de-2018-85-000-km.pdf", "Quanto vale este veículo", expect.stringContaining("Citroën C3")]);
   expect(pedidos.some((p) => p.url.endsWith("/avaliacoes"))).toBe(false);
   expect(pedidos.every((p) => p.cookie === "sessao=1")).toBe(true);
   global.fetch = jest.fn(async () => Response.json({ sucesso: false, erro: { codigo: "SEM_SESSAO", mensagem: "Entre na sua conta.", pedidoId: "x" } })) as unknown as typeof fetch;
@@ -167,4 +167,10 @@ test("os limites travam pedidos a mais e só deixam alguns PDF ao mesmo tempo", 
   expect(soltar).toHaveLength(1);
   soltar[0](); await um; await new Promise((r) => setTimeout(r)); soltar[1]();
   expect(await dois).toBe(1);
+});
+test("o link do anúncio segue para a API, para ele ficar fora da média, e fica no que se partilha", async () => {
+  const anuncio = "https://www.olx.pt/d/anuncio/citroen-c3-IDx1.html", { codigo } = (await (await enviar("responderPartilha", { pedido: { tipo: "avaliacao", entrada, contas: null, anuncio } }, { cookie: "s=1" })).json()).dados;
+  expect(pedidos.find((p) => p.url.endsWith("/avaliacoes"))?.corpo).toEqual({ ...entrada, anuncio });
+  expect((await (await import("./relatorio")).lerPartilha(codigo))?.pedido).toMatchObject({ anuncio });
+  await enviar("responderPdf", { codigo }); expect(desenharPdf).toHaveBeenLastCalledWith(expect.objectContaining({ tema: "anuncio", titulo: "O preço deste anúncio" }), "Ana", expect.anything(), undefined);
 });

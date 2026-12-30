@@ -11,22 +11,26 @@ const entrada = { operacao: 'comprar', marca: 'Renault', modelo: 'clio', ano: 20
 const rotas = (r: Router) => r.stack.filter(l => l.route).flatMap(l => Object.keys((l.route as any).methods).map(m => ({ metodo: m.toUpperCase(), caminho: l.route!.path.replace(/:\w+/g, UM) })));
 
 test('RBAC: a tabela é a combinada, e o que não se conhece é recusado', () => {
-  assert.deepEqual([...PERMISSOES.particular].sort(), ['consultas:proprias', 'conta:editar', 'conta:tipo', 'garagem:usar']);
-  const vendedor = ['chat:usar', 'consultas:proprias', 'conta:editar', 'garagem:usar', 'processos:usar'], gerente = [...vendedor, 'chat:grupos', 'colaboradores:gerir', 'consultas:loja', 'mercado:ver', 'processos:decidir', 'stock:gerir'];
+  assert.deepEqual([...PERMISSOES.particular].sort(), ['chat:conversar', 'consultas:proprias', 'conta:editar', 'conta:tipo', 'garagem:usar', 'mercado:ver', 'solicitacoes:fazer']);
+  const vendedor = ['chat:conversar', 'chat:usar', 'consultas:proprias', 'conta:editar', 'garagem:usar', 'processos:usar', 'solicitacoes:atender'], gerente = [...vendedor, 'chat:grupos', 'colaboradores:gerir', 'consultas:loja', 'mercado:ver', 'processos:decidir', 'resumo:receber', 'stock:gerir', 'solicitacoes:gerir'];
   assert.deepEqual([...PERMISSOES.vendedor].sort(), vendedor); assert.deepEqual([...PERMISSOES.gerente].sort(), gerente.sort());
   assert.deepEqual([...PERMISSOES.lojista].sort(), [...gerente, 'colaboradores:funcoes', 'conta:tipo', 'loja:editar', 'quadro:editar'].sort());
   assert.deepEqual([funcoesGeridas('lojista'), funcoesGeridas('gerente')], [['vendedor', 'gerente'], ['vendedor']]);
   assert.equal(pode('diretor' as never, 'chat:usar'), false); assert.equal(pode('lojista', 'tudo' as never), false);
 });
-test('RBAC: nenhuma rota da loja abre sem sessão, a particular ou a vendedor, salvo ler o quadro', async () => {
+test('RBAC: nenhuma rota da loja abre sem sessão, a particular ou a vendedor, salvo ler o quadro e tratar dos pedidos que lhe dão', async () => {
   const m = await comContas(), dono = await m.lojista('dono'), rita = await m.vendedor('rita', dono), ana = await m.conta('ana');
   const lista = rotas(lojaRoutes({} as never));
   assert.ok(lista.length >= 5);
+  const DO_VENDEDOR = ['GET /quadro', 'GET /solicitacoes/por-avaliar', `GET /solicitacoes/${UM}`, `POST /solicitacoes/${UM}/consulta`, `POST /solicitacoes/${UM}/desistir`];
+  for (const r of DO_VENDEDOR) assert.ok(lista.some(l => `${l.metodo} ${l.caminho}` === r), r);
+  for (const l of lista.filter(l => l.caminho.includes(UM) && DO_VENDEDOR.includes(`${l.metodo} ${l.caminho}`))) assert.equal((await m.pedir(l.metodo, `/loja${l.caminho}`, l.metodo === 'GET' ? undefined : { consulta: UM }, rita.cookie)).estado, 404, l.caminho);
   for (const { metodo, caminho } of lista) {
     const corpo = metodo === 'GET' ? undefined : {};
     assert.equal((await m.pedir(metodo, `/loja${caminho}`, corpo)).estado, 401, caminho);
-    // As colunas do quadro são a única coisa da loja que o vendedor lê.
-    for (const c of metodo === 'GET' && caminho === '/quadro' ? [ana.cookie] : [ana.cookie, rita.cookie]) assert.equal((await m.pedir(metodo, `/loja${caminho}`, corpo, c)).json.erro.codigo, 'SEM_PERMISSAO', `${metodo} ${caminho}`);
+    // O vendedor só lê as colunas do quadro e trata dos pedidos de clientes que lhe derem.
+    const aberta = DO_VENDEDOR.includes(`${metodo} ${caminho}`);
+    for (const c of aberta ? [ana.cookie] : [ana.cookie, rita.cookie]) assert.equal((await m.pedir(metodo, `/loja${caminho}`, corpo, c)).json.erro.codigo, 'SEM_PERMISSAO', `${metodo} ${caminho}`);
   }
   // O vendedor também não muda o tipo de conta nem os dados do stand.
   assert.equal((await m.pedir('PUT', '/conta/tipo', { tipo: 'particular' }, rita.cookie)).estado, 403);

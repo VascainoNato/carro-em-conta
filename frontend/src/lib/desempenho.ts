@@ -26,7 +26,7 @@ const deFora = (m: Margem) => (m.foraDasContas ? `${plural(m.foraDasContas, "neg
 const ORDEM = Object.keys(ESTADOS) as EstadoNoQuadro[];
 
 export function montarDesempenho({ totais: t, passo, serie, pessoas, estados, motivos }: Desempenho): VistaDesempenho {
-  const taxa = (v: number | null) => (v === null ? "Sem dados" : `${v}%`), margem = (m: Margem) => (m.negocios ? formatarEuros(m.total) : "Sem dados"), carros = (n: number) => plural(n, "carro", "carros");
+  const taxa = (v: number | null) => (v === null ? "Sem dados" : `${v}%`), margem = (m: Margem) => (m.negocios ? formatarEuros(m.total) : "Sem dados"), carros = (n: number) => plural(n, "veículo", "veículos");
   const porOrdem = [...estados].sort((a, b) => ORDEM.indexOf(a.estado) - ORDEM.indexOf(b.estado)), total = estados.reduce((n, e) => n + e.total, 0);
   return {
     mostradores: { taxa: mostradorTaxa(t.taxa), resposta: mostradorResposta(t.resposta) },

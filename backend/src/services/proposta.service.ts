@@ -1,6 +1,5 @@
 import { randomBytes } from 'node:crypto';
 import { emailProposta } from '../hooks/email.hook.ts';
-import { operacaoDe } from '../hooks/processo.hook.ts';
 import { ErroApi } from '../middlewares/erroApi.ts';
 import { trancarConsulta } from '../models/processo.model.ts';
 import { desativarProposta, inserirProposta, lerProposta, listarPropostas, marcarEnviada, propostaPorEnviar } from '../models/proposta.model.ts';
@@ -11,6 +10,8 @@ import type { Correio } from '../types/email.types.ts';
 import type { PedidoProposta, Proposta, PropostaPublica } from '../types/proposta.types.ts';
 import type { Relatorios } from '../types/relatorio.types.ts';
 import type { ContextoContas } from '../types/sessao.types.ts';
+import { seguirProposta } from './atendimento.service.ts';
+import { avisarConversa } from './conversaCliente.service.ts';
 import { comAvisos } from './notificacao.service.ts';
 import { avisarQuadro, paraPropor, passarAProposta } from './processo.service.ts';
 
@@ -25,16 +26,19 @@ export async function propostas(db: Db, conta: Conta, id: string): Promise<Propo
 /** Cria a proposta e leva a consulta para a coluna das propostas. O email segue à parte, e só se tudo ficar gravado. */
 export async function criarProposta(ctx: ContextoContas, conta: Conta, id: string, pedido: PedidoProposta): Promise<Proposta[]> {
   const pedirEmail = pedido.email ? await ctx.fila.abrirEmails() : null;
-  await comAvisos(ctx, { email: false }, async (t, avisar) => {
+  const naConversa = await comAvisos(ctx, { email: true }, async (t, avisar) => {
     await trancarQuadro(t, conta.loja!.id, 'usar'); await trancarConsulta(t, id);
-    const { linha, pode, maximo, minimo } = await paraPropor(t, conta, id), { marca, modelo, ano, km, combustivel, caixa } = linha.consulta.entrada;
+    const { linha, pode, operacao, maximo, minimo } = await paraPropor(t, conta, id), { marca, modelo, ano, km, combustivel, caixa } = linha.consulta.entrada;
     if (pode !== 'sim') throw new ErroApi(403, 'SEM_PERMISSAO', pode === 'por-aprovar' ? 'Esta consulta ainda não foi aprovada.' : 'Não pode enviar uma proposta no estado em que a consulta está.');
     if (maximo !== null && pedido.preco > maximo) throw new ErroApi(400, 'PEDIDO_INVALIDO', 'Há campos por corrigir.', [{ campo: 'preco', mensagem: `O máximo aprovado é ${euros(maximo)}.` }]);
-    if (minimo !== null && pedido.preco < minimo) throw new ErroApi(400, 'PEDIDO_INVALIDO', 'Há campos por corrigir.', [{ campo: 'preco', mensagem: `O mínimo aprovado é ${euros(minimo)}.` }]);
-    const nova = await inserirProposta(t, id, randomBytes(16).toString('hex'), { ...pedido, operacao: operacaoDe(linha.consulta), carro: { marca, modelo, ano, km, combustivel, caixa } });
+    if (minimo !== null && (pedido.precoDe ?? pedido.preco) < minimo) throw new ErroApi(400, 'PEDIDO_INVALIDO', 'Há campos por corrigir.', [{ campo: pedido.precoDe === null ? 'preco' : 'precoDe', mensagem: `O mínimo aprovado é ${euros(minimo)}.` }]);
+    const codigo = randomBytes(16).toString('hex'), nova = await inserirProposta(t, id, codigo, { ...pedido, operacao, carro: { marca, modelo, ano, km, combustivel, caixa } });
     await passarAProposta(t, avisar, conta, linha);
+    const mexida = await seguirProposta(t, avisar, conta, id, { id: nova, codigo, email: pedido.email, mensagem: pedido.mensagem });
     await pedirEmail?.(t, { tipo: 'proposta', id: nova });
+    return mexida;
   });
+  avisarConversa(ctx, naConversa);
   await avisarQuadro(ctx, conta, id);
   return listarPropostas(ctx.db, id);
 }

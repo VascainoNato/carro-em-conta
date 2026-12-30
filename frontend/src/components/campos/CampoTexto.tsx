@@ -29,7 +29,7 @@ export function CampoTexto({ campo }: { campo: Texto }) {
           </Autocomplete.Portal>
         </Autocomplete.Root>
       ) : campo.area ? (
-        <textarea {...comum} rows={campo.linhas ?? 4} maxLength={1000} value={campo.valor} onChange={(e) => alterar(campo.id, e.target.value)}
+        <textarea {...comum} rows={campo.linhas ?? 4} maxLength={campo.maximo ?? 1000} value={campo.valor} onChange={(e) => alterar(campo.id, e.target.value)}
           className="w-full rounded-lg border border-input bg-card px-2.5 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:bg-destructive/5 aria-invalid:ring-3 aria-invalid:ring-destructive/20" />
       ) : (
         <Input {...comum} type={campo.tipo ?? "text"} autoComplete={campo.autoComplete} value={campo.valor} onChange={(e) => alterar(campo.id, e.target.value)}

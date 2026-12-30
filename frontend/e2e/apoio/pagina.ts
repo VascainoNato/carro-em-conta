@@ -41,3 +41,9 @@ export async function abrirMenu(page: Page) {
   const menu = page.getByRole("button", { name: "Abrir menu" });
   if (await menu.isVisible()) await menu.click();
 }
+
+/** O particular diz sempre o que pretende. */
+export async function dizerIntencao(page: Page, prazo?: string) {
+  await page.getByLabel("O que pretende?").selectOption(prazo ? "negocio" : "valor");
+  if (prazo) await page.getByLabel("Quando?").selectOption({ label: prazo });
+}

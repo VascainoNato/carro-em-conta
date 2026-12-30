@@ -3,8 +3,8 @@ import { persist } from "zustand/middleware";
 import { POR_PAGINA, type PorPagina } from "@/lib/paginas";
 
 /** Todas as listas com páginas. Cada uma lembra-se da sua quantidade. */
-export type Lista = "consultas" | "canceladas" | "links" | "loja" | "mercado" | "colaboradores" | "semelhantes" | "acessos-pessoas" | "acessos-links" | "garagem" | "avisos";
-export const HABITUAL: Record<Lista, PorPagina> = { consultas: 20, canceladas: 20, links: 10, loja: 20, mercado: 10, colaboradores: 10, semelhantes: 10, "acessos-pessoas": 10, "acessos-links": 10, garagem: 10, avisos: 10 };
+export type Lista = "consultas" | "canceladas" | "links" | "loja" | "mercado" | "colaboradores" | "semelhantes" | "acessos-pessoas" | "acessos-links" | "garagem" | "avisos" | "solicitacoes" | "pedidos";
+export const HABITUAL: Record<Lista, PorPagina> = { consultas: 20, canceladas: 20, links: 10, loja: 20, mercado: 10, colaboradores: 10, semelhantes: 10, "acessos-pessoas": 10, "acessos-links": 10, garagem: 10, avisos: 10, solicitacoes: 10, pedidos: 10 };
 
 interface EstadoPaginacao {
   porPagina: Partial<Record<Lista, PorPagina>>;

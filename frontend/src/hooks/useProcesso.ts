@@ -18,7 +18,7 @@ import { montarConsulta } from "./useConsultas";
 export const chaveDetalhe = (contaId: string | undefined, id: string | null) => [...chaveProcessos(contaId), "um", id];
 /** O estado também aparece nas listas de consultas. */
 export function acertarProcessos(cliente: QueryClient, contaId: string | undefined) {
-  for (const queryKey of [chaveProcessos(contaId), chaveConsultas(contaId), ["loja", contaId, "consultas"], ["loja", contaId, "desempenho"]]) void cliente.invalidateQueries({ queryKey });
+  for (const queryKey of [chaveProcessos(contaId), chaveConsultas(contaId), ["loja", contaId, "consultas"], ["loja", contaId, "desempenho"], ["pedidos", contaId]]) void cliente.invalidateQueries({ queryKey });
 }
 
 export function useDetalhe(id: string | null) {

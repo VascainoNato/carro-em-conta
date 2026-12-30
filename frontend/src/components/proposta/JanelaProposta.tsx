@@ -25,9 +25,9 @@ export function JanelaProposta({ consulta }: { consulta: string }) {
       ) : (
         <form noValidate className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); j.submeter(); }}>
           <FormularioAtual value={j.loja}><ListaCampos campos={j.campos} /></FormularioAtual>
-          {j.precos && <div><p className="mb-2 text-sm text-muted-foreground">Só para a loja:</p><APreco precos={j.precos} /></div>}
+          {j.precos && <div><p className="mb-2 text-sm text-muted-foreground">{j.nota}</p><APreco precos={j.precos} /></div>}
           <FormularioAtual value={j.loja}><ListaCampos campos={j.resto} /></FormularioAtual>
-          <p className="text-sm text-muted-foreground">O cliente vê o carro, o preço, a validade, a mensagem, o nome da loja e o nome e email de quem fez a consulta. As contas da loja ficam só para a equipa.</p>
+          <p className="text-sm text-muted-foreground">O cliente vê o veículo, o preço, a validade, a mensagem, o nome da loja e o nome e email de quem fez a consulta. As contas da loja ficam só para a equipa.</p>
           {j.erro && <p role="alert" className="text-destructive">{j.erro}</p>}
           <BotoesJanela>
             <Button variant="discreto" className="h-11 px-5 text-base" onClick={j.fechar}>Voltar</Button>

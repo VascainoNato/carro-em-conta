@@ -9,16 +9,16 @@ import type { PedidoPartilha, ResultadoPartilha, VistaPartilha } from "@/types/p
 export function montarPartilha(p: PedidoPartilha, r: ResultadoPartilha): VistaPartilha {
   if (p.tipo === "comparacao" && r.tipo === "comparacao") {
     const vista = montarComparacao(r.modelos);
-    return { tipo: "comparacao", tema: "comparar", titulo: "Comparação de carros", carro: vista.colunas.map((c) => c.nome).join(", "), vista, detalhe: detalharComparacao(r.modelos, nomesUnicos(r.modelos)) };
+    return { tipo: "comparacao", tema: "comparar", titulo: "Comparação de veículos", carro: vista.colunas.map((c) => c.nome).join(", "), vista, detalhe: detalharComparacao(r.modelos, nomesUnicos(r.modelos)) };
   }
   if (p.tipo === "comparacao" || r.tipo === "comparacao") throw new Error("O resultado não corresponde ao pedido.");
   const { entrada, contas } = p, { avaliacao, simulacao } = r;
-  const tema = p.ferramenta ?? contas?.operacao ?? entrada.operacao, detalhe = detalharCarro(entrada, avaliacao, contas, simulacao, precoMarcado(entrada, avaliacao, contas, simulacao), simulacao && montarResposta(simulacao).lucro);
+  const { anuncio = null } = p, tema = anuncio ? "anuncio" as const : p.ferramenta ?? contas?.operacao ?? entrada.operacao, detalhe = detalharCarro(entrada, avaliacao, contas, simulacao, precoMarcado(entrada, avaliacao, contas, simulacao, anuncio !== null), simulacao && montarResposta(simulacao).lucro);
   if (!contas) {
-    const vista = montarAvaliacao(entrada, avaliacao);
-    return { tipo: "avaliacao", tema, titulo: entrada.operacao === "vender" ? "Quanto vale este carro" : "O preço deste carro", carro: vista.carro, vista, detalhe };
+    const vista = montarAvaliacao(entrada, avaliacao, anuncio);
+    return { tipo: "avaliacao", tema, titulo: anuncio ? "O preço deste anúncio" : entrada.operacao === "vender" ? "Quanto vale este veículo" : "O preço deste veículo", carro: vista.carro, vista, detalhe };
   }
-  const base = montarLojista(entrada, avaliacao, contas, simulacao), stand = simulacao && montarResposta(simulacao).stand;
+  const base = montarLojista(entrada, avaliacao, contas, simulacao, anuncio), stand = simulacao && montarResposta(simulacao).stand;
   const vista = stand ? { ...base, venda: [{ rotulo: "Vender a um stand", valor: stand, detalhe: "Estimativa por regra prática: o stand paga menos porque ainda vai revender." }] } : base;
   return { tipo: "avaliacao", tema, titulo: "As contas do negócio", carro: vista.carro, vista, detalhe };
 }
@@ -31,7 +31,7 @@ export const semContas = (p: PedidoPartilha): PedidoPartilha => (p.tipo === "ava
 /** O texto que acompanha o link. Nunca diz valores: esses só se veem na página. */
 export function textoPartilha(p: PedidoPartilha): string {
   if (p.tipo === "comparacao") return `Comparação de preços: ${p.modelos.map((m) => comAno(nomeModelo(m), m)).join(", ")}`;
-  return `${p.contas ? "As contas do negócio" : "O preço de mercado"}: ${comAno(nomeModelo(p.entrada), p.entrada)}`;
+  return `${p.contas ? "As contas do negócio" : p.anuncio ? "O preço de um anúncio" : "O preço de mercado"}: ${comAno(nomeModelo(p.entrada), p.entrada)}`;
 }
 
 /** "tabelauto-bmw-serie-3-de-2020". Só letras sem acentos, algarismos e hífenes. */

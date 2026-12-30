@@ -1,5 +1,5 @@
 import type { Consulta, ContasLojista } from './consulta.types.ts';
-import type { Simulacao } from './simulacao.types.ts';
+import type { Operacao, Simulacao } from './simulacao.types.ts';
 
 /** "consulta" é estar na primeira coluna, com ou sem processo. "propria" é estar numa coluna criada pela loja. */
 export type EstadoProcesso = 'propria' | 'avaliacao' | 'alteracoes' | 'aprovada' | 'proposta' | 'feito' | 'perdido' | 'recusada';
@@ -41,7 +41,7 @@ export interface Processo {
   /** O nome que a loja deu à coluna, se não for o de origem. */ passo?: string; /** Só nas colunas da loja. */ coluna: string | null;
 }
 /** A consulta já traz os valores corrigidos, se os houver. */
-export interface Cartao { consulta: Consulta; autor: { id: string; nome: string }; processo: Processo }
+export interface Cartao { consulta: Consulta; autor: { id: string; nome: string }; processo: Processo; /** O pedido de cliente a que responde. Null se a loja a fez por si, ou se já não o trata. */ pedido: string | null }
 
 /** Os valores de que as contas partem. */
 export type ContasEmUso = CorrecaoContas & { valor: number | null };
@@ -53,10 +53,10 @@ export interface DetalheProcesso extends Cartao {
   /** O valor que o site deu no dia, antes de qualquer correção. */ valorInicial: number | null;
   /** Como as contas estão agora. Null se não der para as fazer: falta o preço de mercado ou o que se pagou. */ contas: ContasEmUso | null;
   /** Só o lojista escreve o lucro em percentagem e conta com o IVA. */ profissional: boolean;
-  /** Se dela pode sair uma proposta ao cliente, e dentro de que preços. O máximo só existe ao comprar e o mínimo ao vender: são os que param a proposta. */ proposta: { pode: 'sim' | 'por-aprovar' | 'nao'; maximo: number | null; minimo: number | null; /** Tudo o que foi aprovado. */ aprovado: Preco | null };
+  /** Se dela pode sair uma proposta ao cliente, e dentro de que preços. O máximo só existe ao comprar e o mínimo ao vender: são os que param a proposta. */ proposta: { pode: 'sim' | 'por-aprovar' | 'nao'; /** O que a loja faz com este cliente. */ operacao: Operacao; /** As contas são do outro lado do negócio, como as de comprar o veículo que depois lhe vende: não dão limites à proposta. */ outrasContas: boolean; maximo: number | null; minimo: number | null; /** Tudo o que foi aprovado. */ aprovado: Preco | null };
   eventos: EventoProcesso[];
 }
 export type ContasRefeitas = Pick<Simulacao, 'valor' | 'rotulo' | 'veredicto' | 'lucro'>;
 /** Um preço visto pelos olhos da loja. Null no que não der para calcular. */
-export interface PrecoVisto { preco: number; lucro: number | null; /** A diferença para o preço de mercado do dia da consulta. */ mercado: { diferenca: number; percentagem: number } | null; veredicto: Simulacao['veredicto'] }
+export interface PrecoVisto { preco: number; lucro: number | null; /** O lucro em percentagem deste preço. */ margem: number | null; /** A diferença para o preço de mercado do dia da consulta. */ mercado: { diferenca: number; percentagem: number } | null; veredicto: Simulacao['veredicto'] }
 export interface PrecosVistos { de: PrecoVisto | null; ate: PrecoVisto }

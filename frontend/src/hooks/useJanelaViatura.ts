@@ -29,8 +29,8 @@ const POR_SABER = ["km", "combustivel", "caixa", "anunciado", "preco", "reparaca
 type PorSaber = (typeof POR_SABER)[number];
 /** O que se pergunta em cada passo. O último é só das lojas. */
 const PASSOS: { titulo: string; texto: string; campos: (keyof Escrito)[] }[] = [
-  { titulo: "O carro", texto: "O que precisamos para encontrar o preço de mercado.", campos: ["marca", "grupo", "modelo", "ano", "anoMin", "anoMax"] },
-  { titulo: "Detalhes", texto: "Quanto mais souber, mais parecidos são os carros da comparação.", campos: ["km", "combustivel", "caixa", "nome", "aviso"] },
+  { titulo: "O veículo", texto: "O que precisamos para encontrar o preço de mercado.", campos: ["marca", "grupo", "modelo", "ano", "anoMin", "anoMax"] },
+  { titulo: "Detalhes", texto: "Quanto mais souber, mais parecidos são os veículos da comparação.", campos: ["km", "combustivel", "caixa", "nome", "aviso"] },
   { titulo: "No stand", texto: "Só contamos com o que indicar. Pode completar mais tarde.", campos: ["entradaEm", "anunciado", "preco", "reparacao", "objetivo", "custoDia"] },
 ];
 const passoDe = (erros: Erros<Escrito>) => Math.max(0, PASSOS.findIndex((p) => p.campos.some((c) => erros[c])));
@@ -38,7 +38,7 @@ const passoDe = (erros: Erros<Escrito>) => Math.max(0, PASSOS.findIndex((p) => p
 interface Escrito extends Valores { nome: string; aviso: string; entradaEm: string; custoDia: string; anunciado: string; iva: boolean; /** Os campos com a roda "Não sei" ligada. O que lá se escreveu fica guardado. */ naoSei: PorSaber[] }
 const VAZIO: Escrito = { ...CARRO_VAZIO, nome: "", aviso: "mensal", entradaEm: "", custoDia: "", anunciado: "", iva: true, naoSei: [] }, SEM_ERROS: Erros<Escrito> = {};
 const COMUM = CARRO.extend({ km: regras.kmOpcional, nome: regras.textoOpcional(60).transform((t) => t || null), aviso: z.string().transform((t) => (t || null) as Frequencia | null) });
-const LOJA = z.object({ entradaEm: regras.obrigatorio("Indique quando o carro entrou no stand.").pipe(z.iso.date("Indique uma data completa.")), preco: regras.eurosOpcional, reparacao: regras.eurosOpcional, custoDia: regras.eurosOpcional, anunciado: regras.eurosOpcional });
+const LOJA = z.object({ entradaEm: regras.obrigatorio("Indique quando o veículo entrou no stand.").pipe(z.iso.date("Indique uma data completa.")), preco: regras.eurosOpcional, reparacao: regras.eurosOpcional, custoDia: regras.eurosOpcional, anunciado: regras.eurosOpcional });
 /** Os nomes dos campos na API e aqui. */
 const DA_API: Record<string, keyof Escrito> = { "loja.entradaEm": "entradaEm", "loja.precoCompra": "preco", "loja.despesas": "reparacao", "loja.objetivo": "objetivo", "loja.custoDia": "custoDia", "loja.anunciado": "anunciado" };
 const camposDaApi = (e: unknown): Erros<Escrito> => (e instanceof ErroHttp ? Object.fromEntries(e.campos.map((c) => [DA_API[c.campo] ?? c.campo, c.mensagem])) : {});
@@ -80,7 +80,7 @@ export function useJanelaViatura() {
   const corrigir = (e: Erros<Escrito>) => { irParaPasso(passoDe(e)); falhar(e); };
   const { mutate, isPending, error, reset } = useMutation({
     mutationFn: (p: PedidoViatura) => (id ? mudarViatura(id, p) : juntarViatura(p)), meta: { discreto: true },
-    onSuccess: () => { abrirJanelaGaragem(null); avisarGaragem(id ? "Alterações guardadas." : "Carro adicionado à garagem."); void acertarGaragem(cliente, conta?.id); },
+    onSuccess: () => { abrirJanelaGaragem(null); avisarGaragem(id ? "Alterações guardadas." : "Veículo adicionado à garagem."); void acertarGaragem(cliente, conta?.id); },
     onError: (e) => { const campos = camposDaApi(e); if (Object.keys(campos).length) corrigir(campos); },
   });
   const pronto = !!lido && (id === null || !!antes);

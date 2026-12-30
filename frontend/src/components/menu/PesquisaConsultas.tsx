@@ -17,7 +17,7 @@ export function PesquisaConsultas() {
     <div role="search" className="relative w-full">
       <Autocomplete.Root mode="none" items={linhas} itemToStringValue={(c: VistaConsulta) => c.titulo} value={texto} open={aberta} onOpenChange={mudar} autoHighlight openOnInputClick onValueChange={escrever}>
         <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground" />
-        <Autocomplete.Input aria-label="Procurar nas suas consultas" render={<Input type="text" enterKeyHint="search" autoComplete="off" maxLength={100} placeholder="Carro, nome ou número" className="h-11 px-10 text-base" />} />
+        <Autocomplete.Input aria-label="Procurar nas suas consultas" render={<Input type="text" enterKeyHint="search" autoComplete="off" maxLength={100} placeholder="Veículo, nome ou número" className="h-11 px-10 text-base" />} />
         <Autocomplete.Clear aria-label="Limpar" className="foco absolute top-0 right-0 flex size-11 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"><X aria-hidden className="size-5" /></Autocomplete.Clear>
         <Autocomplete.Portal>
           <Autocomplete.Positioner sideOffset={6} collisionPadding={16} className="z-30 outline-none">

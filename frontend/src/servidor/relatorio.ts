@@ -1,11 +1,13 @@
 import { createHash, randomBytes } from "node:crypto";
 import { ErroHttp } from "@/lib/http";
 import { montarProposta } from "@/lib/vistaProposta";
+import { montarRelatorioViatura } from "@/lib/vistaViatura";
 import { montarPartilha, nomeFicheiro, semContas, semPretendido } from "@/lib/vistaPartilha";
 import type { Avaliacao } from "@/types/avaliacao.types";
 import type { Resposta, RespostaSucesso } from "@/types/api.types";
 import type { Consulta, Vistos } from "@/types/consulta.types";
 import type { Conta } from "@/types/conta.types";
+import type { RelatorioViatura } from "@/types/garagem.types";
 import type { ModeloComparado } from "@/types/mercado.types";
 import type { Partilha, PedidoPartilha, ResultadoPartilha } from "@/types/partilha.types";
 import type { PropostaPublica } from "@/types/proposta.types";
@@ -18,7 +20,7 @@ import { desenharPdf, desenharProposta } from "./pdf";
 /** Na Vercel é um binding, declarado em vercel.json. */
 const API = process.env.API_URL ?? "http://127.0.0.1:3333";
 /** Mudar quando o desenho mudar, para não se servirem ficheiros antigos. */
-const VERSAO = 16;
+const VERSAO = 17;
 
 /** Em nome de quem se pergunta à API: a sessão de quem está no site ou, nos PDF que a fila envia por email, um bilhete que só abre essa consulta. */
 export interface Quem { cookie?: string; bilhete?: string }
@@ -53,7 +55,7 @@ async function calcular({ consulta, ...p }: PedidoPartilha, quem: Quem): Promise
   const guardada = consulta ? await pedir<Guardada>(`/conta/consultas/${encodeURIComponent(consulta)}`, undefined, quem) : null;
   const visto = guardada?.visto, precosDe = visto ? guardada.feitaEm : undefined, numero = visto && mesmasContas(guardada, p) ? guardada.numero : undefined;
   if (p.tipo === "comparacao") {
-    const modelos = visto?.modelos ?? await pedir<ModeloComparado[]>("/comparacoes", { modelos: p.modelos });
+    const modelos = visto?.modelos ?? await pedir<ModeloComparado[]>("/comparacoes", { modelos: p.modelos }, quem);
     return { pedido: { ...p, modelos: modelos.map((m) => m.filtro) }, resultado: { tipo: "comparacao", modelos }, precosDe, numero };
   }
   const daConsulta = visto?.avaliacao && guardada?.tipo !== "comparacao" ? visto.avaliacao : null;
@@ -61,9 +63,11 @@ async function calcular({ consulta, ...p }: PedidoPartilha, quem: Quem): Promise
   // O intervalo que a pessoa pretende só vai se o pedido o trouxer: em "só o preço de mercado" não vem, e não pode sair da consulta guardada.
   const pretende = Boolean(p.entrada.precoMin || p.entrada.precoMax);
   const doCarro = daConsulta && guardada && guardada.tipo !== "comparacao" ? { ...guardada.entrada, operacao: p.entrada.operacao } : p.entrada, entrada = pretende ? doCarro : semPretendido(doCarro);
-  const avaliacao = daConsulta ? { ...daConsulta, ...(!pretende && daConsulta.intervalo && { intervalo: null }) } : await pedir<Avaliacao>("/avaliacoes", entrada);
+  // O link também: é ele que diz que anúncio fica de fora da média.
+  const anuncio = guardada?.tipo === "anuncio" ? guardada.link : p.anuncio;
+  const avaliacao = daConsulta ? { ...daConsulta, ...(!pretende && daConsulta.intervalo && { intervalo: null }) } : await pedir<Avaliacao>("/avaliacoes", { ...entrada, ...(anuncio && { anuncio }) }, quem);
   const mediana = p.contas?.mediana ?? avaliacao.precos?.mercado;
-  return { pedido: { ...p, entrada }, resultado: { tipo: "avaliacao", avaliacao, simulacao: p.contas && mediana ? await pedir<Simulacao>("/simulacoes", { ...p.contas, mediana }) : null }, precosDe, numero };
+  return { pedido: { ...p, entrada, ...(anuncio && { anuncio }) }, resultado: { tipo: "avaliacao", avaliacao, simulacao: p.contas && mediana ? await pedir<Simulacao>("/simulacoes", { ...p.contas, mediana }, quem) : null }, precosDe, numero };
 }
 
 /** O stand, ou só o primeiro nome. Quem não tem sessão recebe o mesmo relatório, sem nome. */
@@ -123,13 +127,13 @@ export async function lerProposta(codigo: string): Promise<PropostaPublica | nul
   return pedir<PropostaPublica>("/propostas/ler", { codigo }).catch((e) => { if (e instanceof ErroHttp && e.codigo === "NAO_ENCONTRADO") return null; throw e; });
 }
 
-export type PedidoRelatorio = { proposta: string } | { pedido: PedidoPartilha } | { codigo: string } | { consulta: string; /** Só o preço do mercado, para quem não pode ver o lucro. */ semContas?: boolean };
+export type PedidoRelatorio = { proposta: string } | { viatura: string } | { pedido: PedidoPartilha } | { codigo: string } | { consulta: string; /** Só o preço do mercado, para quem não pode ver o lucro. */ semContas?: boolean };
 
 /** O que a pessoa pediu numa consulta já feita, tal como ficou guardado. */
 async function pedidoDe({ consulta, semContas: esconder }: { consulta: string; semContas?: boolean }, quem: Quem): Promise<PedidoPartilha> {
   const c = await pedir<Consulta>(`/conta/consultas/${encodeURIComponent(consulta)}`, undefined, quem);
   if (c.tipo === "comparacao") return { tipo: c.tipo, consulta, modelos: c.modelos };
-  const pedido: PedidoPartilha = { tipo: "avaliacao", consulta, entrada: c.entrada, ...(c.tipo === "calculadora" && { ferramenta: c.tipo }), contas: c.contas && (c.tipo === "calculadora" ? c.contas : { perfil: "lojista", ...c.contas, mediana: null }) };
+  const pedido: PedidoPartilha = { tipo: "avaliacao", consulta, entrada: c.entrada, ...(c.tipo === "calculadora" && { ferramenta: c.tipo }), ...(c.tipo === "anuncio" && { anuncio: c.link }), contas: c.contas && (c.tipo === "calculadora" ? c.contas : { perfil: "lojista", ...c.contas, mediana: null }) };
   return esconder ? semContas(pedido) : pedido;
 }
 
@@ -141,6 +145,11 @@ export async function criarRelatorio(r: PedidoRelatorio, quem: Quem): Promise<{ 
     if (!p) throw new ErroHttp("NAO_ENCONTRADO", "Esta proposta já não está disponível.");
     const vista = montarProposta(p);
     return { nome: `${nomeFicheiro(vista, "proposta")}.pdf`, titulo: vista.titulo, carro: vista.carro, dados: await naFila(() => desenharProposta(vista)) };
+  }
+  // Também não se guarda: é de um carro da garagem, e o preço muda todas as semanas.
+  if ("viatura" in r) {
+    const [dados, autor] = await Promise.all([pedir<RelatorioViatura>(`/garagem/${encodeURIComponent(r.viatura)}/relatorio`, undefined, quem), nomeDe(quem)]), vista = montarRelatorioViatura(dados);
+    return { nome: `${nomeFicheiro(vista, "tabelauto-garagem")}.pdf`, titulo: vista.titulo, carro: vista.carro, dados: await naFila(() => desenharPdf(vista, autor, new Date().toISOString())) };
   }
   const partilha = "codigo" in r ? await lerPartilha(r.codigo) : null;
   if ("codigo" in r && !partilha) throw new ErroHttp("NAO_ENCONTRADO", "Este link já não existe.");

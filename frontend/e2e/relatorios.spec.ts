@@ -43,7 +43,7 @@ test("desativar um link no painel, e cancelar a consulta", async ({ browser, con
   await expect(page.getByRole("heading", { name: "Links partilhados" })).toHaveCount(0);
   const visitante = await contexto.newPage();
   await visitante.goto(endereco);
-  await expect(visitante.getByRole("heading", { name: "O preço deste carro" })).toHaveCount(0);
+  await expect(visitante.getByRole("heading", { name: "O preço deste veículo" })).toHaveCount(0);
 
   await page.getByRole("button", { name: /^Ações para/ }).click();
   await page.getByRole("menuitem", { name: "Cancelar consulta" }).click();

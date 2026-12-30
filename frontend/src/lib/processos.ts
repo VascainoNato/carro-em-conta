@@ -22,7 +22,7 @@ export const ESTADOS: Record<EstadoNoQuadro, { nome: string; tom: Tom | null }> 
 /** O estado com o nome que a loja lhe deu, se o mudou. */
 export const estadoDe = (estado: EstadoNoQuadro, passo?: string) => (passo ? { ...ESTADOS[estado], nome: passo } : ESTADOS[estado]);
 export const MOTIVOS: Record<MotivoPerda, string> = {
-  preco: "Preço", desistiu: "Cliente desistiu", "outro-lado": "Negócio feito noutro lado", "estado-carro": "Estado do carro", financiamento: "Financiamento", "sem-resposta": "Sem resposta do cliente", outro: "Outro motivo",
+  preco: "Preço", desistiu: "Cliente desistiu", "outro-lado": "Negócio feito noutro lado", "estado-carro": "Estado do veículo", financiamento: "Financiamento", "sem-resposta": "Sem resposta do cliente", outro: "Outro motivo",
 };
 export const OPCOES_MOTIVO: Opcao[] = [{ valor: "", rotulo: "Escolha o motivo" }, ...Object.entries(MOTIVOS).map(([valor, rotulo]) => ({ valor, rotulo }))];
 
@@ -58,10 +58,10 @@ export function haQuanto(iso: string, agora: Date): string {
 }
 
 /** "vista" é a da lista de consultas: título, valor e ligação já prontos. */
-export function montarCartao({ autor, processo: p }: Cartao, vista: Pick<VistaCartao, "id" | "numero" | "titulo" | "href" | "tipo" | "rotulo" | "valor" | "veredicto">, agora: Date, colunas: ColunaQuadro[]): VistaCartao {
+export function montarCartao({ autor, processo: p, pedido }: Cartao, vista: Pick<VistaCartao, "id" | "numero" | "titulo" | "href" | "tipo" | "rotulo" | "valor" | "veredicto">, agora: Date, colunas: ColunaQuadro[]): VistaCartao {
   const { id, numero, titulo, href, tipo, rotulo, valor, veredicto } = vista;
   return {
-    id, numero, titulo, href, tipo, rotulo, valor, veredicto, autor: autor.nome, quando: haQuanto(p.desde, agora),
+    id, numero, titulo, href, tipo, rotulo, valor, veredicto, deCliente: !!pedido, autor: autor.nome, quando: haQuanto(p.desde, agora),
     notas: [
       ...(["proposta", "feito"].includes(p.estado) && !p.aprovada ? [{ texto: "Sem avaliação do gerente", tom: null }] : []),
       ...(p.acimaDoLimite !== null && !["feito", "perdido", "recusada"].includes(p.estado) ? [{ texto: `Limite do vendedor: ${formatarEuros(p.acimaDoLimite)}`, tom: "atencao" as const }] : []),

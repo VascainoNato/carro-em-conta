@@ -8,11 +8,10 @@ import type { Opcao } from "@/types/ecra.types";
 import type { PartilhaStands, Preferencias } from "@/types/stands.types";
 import { useConta } from "./useConta";
 
-const STANDS: Opcao<PartilhaStands>[] = [{ valor: "perguntar", rotulo: "Perguntar" }, { valor: "sempre", rotulo: "Sempre" }, { valor: "nunca", rotulo: "Nunca" }];
+const STANDS: Opcao<PartilhaStands>[] = [{ valor: "perguntar", rotulo: "Perguntar" }, { valor: "nunca", rotulo: "Nunca" }];
 const EXPLICACAO: Record<PartilhaStands, string> = {
-  perguntar: "Só enviamos quando escolher os stands e confirmar, em cada resultado.",
-  sempre: "Cada compra ou venda que consultar segue logo para até três stands da zona. As comparações e a calculadora nunca seguem sozinhas.",
-  nunca: "Não enviamos nada, e a opção deixa de aparecer nos resultados.",
+  perguntar: "Em cada compra ou venda, pode pedir propostas. Só enviamos depois de escolher a zona e autorizar.",
+  nunca: "A opção deixa de aparecer nos resultados. Os pedidos que já fez continuam até os encerrar.",
 };
 
 /** As escolhas da conta. Guardam-se logo, uma a uma. */
@@ -22,12 +21,13 @@ export function usePreferencias() {
   const { data } = useQuery({ queryKey: [...chave, conta?.tipo], queryFn: ({ signal }) => obterPreferencias(signal), enabled: !!conta, retry: false, meta: { discreto: true } });
   const { mutate, isPending, isSuccess, error, variables } = useMutation({
     mutationFn: mudarPreferencias, meta: { discreto: true },
-    onSuccess: (novas) => { cliente.setQueryData([...chave, conta?.tipo], novas); void cliente.invalidateQueries({ queryKey: ["stands"] }); },
+    onSuccess: (novas) => { cliente.setQueryData([...chave, conta?.tipo], novas); void cliente.invalidateQueries({ queryKey: ["solicitacoes"] }); },
   });
   const v: Preferencias | undefined = data && { ...data, ...(isPending && variables) };
   return {
     stands: v?.stands ? { valor: v.stands, opcoes: STANDS, explicacao: EXPLICACAO[v.stands], mudar: (stands: PartilhaStands) => mutate({ stands }) } : null,
     resumo: v && v.resumo !== null ? { valor: v.resumo, mudar: (resumo: boolean) => mutate({ resumo }) } : null,
+    pedidos: v && v.pedidos !== null ? { valor: v.pedidos, mudar: (pedidos: boolean) => mutate({ pedidos }) } : null,
     guardado: isSuccess, erro: error?.message ?? null,
   };
 }
@@ -35,9 +35,9 @@ export function usePreferencias() {
 const SEPARADORES: Opcao<"dados" | "preferencias">[] = [{ valor: "dados", rotulo: "Dados da conta" }, { valor: "preferencias", rotulo: "Preferências" }];
 /** Os separadores de "Editar conta". Quem não tem nada para escolher não os vê. O link "#preferencias" abre logo no segundo. */
 export function useSeparadorConta() {
-  const { stands, resumo } = usePreferencias(), escolhido = usePainelStore((s) => s.separadorConta);
+  const { stands, resumo, pedidos } = usePreferencias(), escolhido = usePainelStore((s) => s.separadorConta);
   // Ao sair da página volta ao primeiro: quem carrega em "Editar conta" espera os dados.
   useEffect(() => { if (location.hash === "#preferencias") verSeparadorConta("preferencias"); return () => verSeparadorConta("dados"); }, []);
-  const ha = !!stands || !!resumo;
+  const ha = !!stands || !!resumo || !!pedidos;
   return { separador: ha ? escolhido : "dados", separadores: ha ? SEPARADORES : null, mudar: verSeparadorConta };
 }

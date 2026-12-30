@@ -24,7 +24,8 @@ export const viaturaSchema = z.object({
   aviso: z.enum(FREQUENCIAS, 'Escolha de quanto em quanto tempo quer o aviso.').nullable().default(null),
   loja: loja.nullable().default(null),
 }).superRefine(intervalosCertos(['ano'])).superRefine(semMisturar(['ano'])).superRefine(valorOuIntervalo({ ano: 'Indique o ano.' })).transform(semLimitesVazios);
-export const viaturaIdSchema = z.object({ id: z.uuid('Este carro já não está na garagem.') });
+export const viaturaIdSchema = z.object({ id: z.uuid('Este veículo já não está na garagem.') });
+export const tendenciaSchema = z.object({ ligada: z.boolean('Diga se quer o aviso.') });
 export const daConsultaSchema = z.object({ consulta: z.uuid('Consulta desconhecida.') });
 export const garagemSchema = z.object({ ...paginacao(10), dias: z.coerce.number().pipe(z.literal([30, 60, 90], 'Escolha 30, 60 ou 90 dias.')).optional(), ordem: z.enum(ORDENS).default('recentes') });
 export const ficheiroSchema = z.object({ nome: z.string().trim().min(1, 'O ficheiro não tem nome.').max(200, 'O nome do ficheiro é demasiado longo.') });

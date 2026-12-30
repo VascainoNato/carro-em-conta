@@ -21,7 +21,7 @@ export const OPERACOES: Opcao<Operacao>[] = [{ valor: "comprar", rotulo: "Vou co
 /** Rótulos de cada cenário. Sem "preco", o campo não aparece. */
 const TEXTOS: Record<Cenario, { objetivo: string; preco?: string; precoObrigatorio?: boolean; desconto: boolean }> = {
   "lojista-comprar": { objetivo: "Quanto quer ganhar", preco: "Preço pedido (opcional)", desconto: true },
-  "lojista-vender": { objetivo: "Quanto quer ganhar", preco: "Quanto pagou pelo carro", precoObrigatorio: true, desconto: true },
+  "lojista-vender": { objetivo: "Quanto quer ganhar", preco: "Quanto pagou pelo veículo", precoObrigatorio: true, desconto: true },
   "particular-comprar": { objetivo: "Quanto quer poupar (opcional)", preco: "Preço pedido (opcional)", desconto: false },
   "particular-vender": { objetivo: "Quanto quer receber", desconto: true },
 };
@@ -43,7 +43,7 @@ export function montarEntrada(quem: Perfil, operacao: Operacao, escritos: Valore
   const v = paraSi ? { ...SEM_VALORES, preco: escritos.preco, reparacao: escritos.reparacao } : escritos;
   const t = TEXTOS[`${perfil}-${operacao}`], em = perfil === "lojista" ? unidadeDe(v, operacao) : "euros";
   const falta = (campo: string) => `Preencha "${campo}" para ver as contas.`;
-  if (!mediana) return { falta: "Não há carros semelhantes suficientes. Indique em \"Usar outro preço de mercado\" o valor que quer usar." };
+  if (!mediana) return { falta: "Não há veículos semelhantes suficientes. Indique em \"Usar outro preço de mercado\" o valor que quer usar." };
   const { dados: d, erros } = validar(z.object({
     objetivo: perfil === "particular" && operacao === "comprar" ? regras.eurosOpcional : regraLucro(em, falta(t.objetivo)), preco: t.preco && t.precoObrigatorio ? regras.preco(falta(t.preco)) : regras.eurosOpcional,
     reparacao: regras.eurosOpcional, desconto: regras.desconto,

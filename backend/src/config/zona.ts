@@ -15,5 +15,7 @@ export const MINIMO_PARADOS = 10;
 export const AVISOS_POR_CONTA = 20;
 /** O que se vê ao abrir um aviso: os anúncios que apareceram nestes dias. */
 export const DIAS_DO_AVISO = 7, ANUNCIOS_DO_AVISO = 20;
+/** Dias que se mostram na evolução de um aviso. */
+export const DIAS_DO_HISTORICO = 90;
 /** Carros escritos em cada parte do resumo semanal. */
 export const LINHAS_DO_RESUMO = 3;

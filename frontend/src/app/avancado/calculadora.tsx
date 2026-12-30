@@ -14,9 +14,9 @@ import { GraficoBarras } from "@/components/graficos/GraficoBarras";
 import { GraficoLinha } from "@/components/graficos/GraficoLinha";
 import { Indicadores } from "@/components/resultado/Indicadores";
 import { GuardarNaGaragem } from "@/components/garagem/GuardarNaGaragem";
-import { PartilharStands } from "@/components/stands/PartilharStands";
 import { PainelProcesso } from "@/components/quadro/PainelProcesso";
 import { ListaPrecos } from "@/components/resultado/ListaPrecos";
+import { JanelaGuardada } from "@/components/formularios/JanelaGuardada";
 import { PesquisaRapida } from "@/components/formularios/PesquisaRapida";
 import { Resposta } from "@/components/resultado/Resposta";
 import { ReguaPreco } from "@/components/resultado/ReguaPreco";
@@ -34,18 +34,18 @@ import { mudarSimulador } from "@/stores/simulador.store";
 import { Partilhar } from "../partilhar";
 
 const CABECAS = {
-  carro: { titulo: "Para que carro quer fazer as contas?", texto: "Quanto mais pormenores indicar, melhor será a comparação." },
+  carro: { titulo: "Para que veículo quer fazer as contas?", texto: "Quanto mais pormenores indicar, melhor será a comparação." },
   contas: { titulo: NOMES_FERRAMENTA.calculadora.resultado, texto: "Altere os valores como quiser. O resultado atualiza-se sozinho." },
 };
-const RECEBE = ["O preço de mercado para este carro", "Até quanto pagar, ou por quanto anunciar", "O cálculo detalhado, com IVA"];
+const RECEBE = ["O preço de mercado para este veículo", "Até quanto pagar, ou por quanto anunciar", "O cálculo detalhado, com IVA"];
 
 export function Calculadora() {
-  const { passo, aAbrir, consulta, atual, numero, recusa, visto, partilha, vista: v, ir, recomecar, resumo, pesquisa, simulador: s, mercado: m, notaMercado, confirmacao, ...formulario } = useCalculadora();
+  const { passo, aAbrir, consulta, continua, atual, numero, recusa, visto, partilha, vista: v, ir, recomecar, resumo, pesquisa, simulador: s, mercado: m, notaMercado, confirmacao, guardada, ...formulario } = useCalculadora();
   const inicio = useInicio();
   if (recusa) return <ConsultaRecusada {...recusa} />;
   return (
     <EcraPasso etapas={etapasCalculadora(passo)} passo={passo} ferramenta={{ tipo: "calculadora", detalhe: NOMES_FERRAMENTA[s.operacao].nome }} numero={passo === "contas" ? numero : null} {...CABECAS[passo]} lado={passo === "contas" && partilha && <Partilhar pedido={partilha} consulta={atual} />}>
-      {passo === "contas" && !aAbrir && <><ConsultaAberta consulta={consulta} visto={visto} nota="Pode experimentar outros valores, mas aqui não ficam guardados." /><PainelProcesso key={consulta?.id ?? atual} consulta={consulta?.id ?? atual} /></>}
+      {passo === "contas" && !aAbrir && <><ConsultaAberta consulta={consulta} visto={visto} nota={continua ? undefined : "Pode experimentar outros valores, mas aqui não ficam guardados."} /><PainelProcesso key={consulta?.id ?? atual} consulta={consulta?.id ?? atual} /></>}
       {aAbrir ? <AbrirConsulta /> : passo === "contas" && v ? (
         <div className="flex flex-col gap-6">
           <div className="grid items-start gap-6 lg:grid-cols-2">
@@ -60,7 +60,7 @@ export function Calculadora() {
             <div className="lg:sticky lg:top-20">
               <Resposta carro={v.carro} resposta={s.resposta} mensagem={s.mensagem} acoes={
                 <>
-                  <Button className="h-11 bg-sol px-5 text-base text-marinho hover:bg-sol/85" onClick={recomecar}>Outro carro</Button>
+                  <Button className="h-11 bg-sol px-5 text-base text-marinho hover:bg-sol/85" onClick={recomecar}>Outro veículo</Button>
                   <Button className="h-11 border-white/40 bg-transparent px-5 text-base text-white hover:bg-white/10" onClick={() => ir("carro")}>Alterar dados</Button>
                 </>
               } />
@@ -82,7 +82,7 @@ export function Calculadora() {
                 {m.evolucao && <GraficoLinha titulo="Evolução do preço" linha={m.evolucao} />}
                 {m.tabela && m.tabela.linhas.length > 0 && (
                   <details className="min-w-0 border-t pt-3">
-                    <summary className="foco w-fit cursor-pointer rounded-sm py-2 font-medium text-primary hover:underline">Ver os carros à venda</summary>
+                    <summary className="foco w-fit cursor-pointer rounded-sm py-2 font-medium text-primary hover:underline">Ver os veículos à venda</summary>
                     <TabelaVeiculos tabela={m.tabela} paginacao={m.paginacao} aMudar={m.aMudar} />
                   </details>
                 )}
@@ -101,8 +101,8 @@ export function Calculadora() {
         </div>
       )}
       {passo === "contas" && !aAbrir && v && <GuardarNaGaragem key={`garagem-${consulta?.id ?? atual}`} consulta={consulta?.id ?? atual} carro={partilha?.tipo === "avaliacao" ? partilha.entrada : null} />}
-      {passo === "contas" && !aAbrir && v && <PartilharStands key={`stands-${consulta?.id ?? atual}`} consulta={consulta?.id ?? atual} entrada={partilha?.tipo === "avaliacao" ? partilha.entrada : null} />}
       <ConfirmarIntervalo {...confirmacao} />
+      <JanelaGuardada {...guardada} />
     </EcraPasso>
   );
 }

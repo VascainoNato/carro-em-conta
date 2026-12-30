@@ -3,7 +3,7 @@ import type { VistaAvaliacao } from "@/types/avaliacao.types";
 import type { Tom } from "@/types/ecra.types";
 import type { DetalheCarro } from "@/types/relatorio.types";
 import { Avisos, Barras, Cartao, COR, type CorTema, e, Factos, Luz, Pares, Quadro, Resposta, SINAL } from "./base";
-import { Cascata, Estrada, Regua } from "./graficos";
+import { Cascata, Estrada, Idades, Regua } from "./graficos";
 
 const Precos = ({ precos }: { precos: { rotulo: string; valor: string; detalhe: string; tom?: Tom; aqui?: string | null }[] }) => precos.map((p, i) => (
   <View key={p.rotulo} style={[{ paddingVertical: 6 }, p.aqui && p.tom ? { backgroundColor: SINAL[p.tom].fundo, borderRadius: 5, marginHorizontal: -7, paddingHorizontal: 7 } : i && !precos[i - 1].aqui ? { borderTopWidth: 1, borderTopColor: COR.linha } : {}]}>
@@ -26,6 +26,7 @@ export function CorpoAvaliacao({ v, d, cor }: { v: VistaAvaliacao; d: DetalheCar
     </Cartao>
   );
   const primeiros = [
+    v.anuncio && v.anuncio.linhas.length > 0 && <Cartao key="anuncio" titulo="Este anúncio" cor={cor}>{v.anuncio.linhas.map((c) => <View key={c.rotulo} style={e.par}><Text>{c.rotulo}</Text><Text>{c.valor}</Text></View>)}</Cartao>,
     !d.cascata && v.contas.length > 0 && <Cartao key="contas" titulo="As contas" cor={cor}>{v.contas.map((c) => <View key={c.rotulo} style={[e.par, c.resultado ? e.forte : {}]}><Text>{c.rotulo}</Text><Text>{c.valor}</Text></View>)}{v.lucro && <Text style={[e.nota, { marginTop: 6 }]}>{v.lucro}</Text>}</Cartao>,
     d.cenarios && <Quadro key="cenarios" q={d.cenarios} cor={cor} />,
     v.venda.length > 0 && <Cartao key="venda" titulo="Quanto pode receber" cor={cor}><Precos precos={v.venda} /></Cartao>,
@@ -55,6 +56,7 @@ export function CorpoAvaliacao({ v, d, cor }: { v: VistaAvaliacao; d: DetalheCar
       <Factos conclusao={conclusao} factos={factos} cor={cor} />
       <Avisos avisos={v.avisos} />
       {regua && <Cartao titulo="Posição do preço" cor={cor} largo><Regua r={regua} cor={cor} /></Cartao>}
+      {d.evolucao && <Cartao titulo={d.evolucao.titulo} legenda={d.evolucao.legenda} cor={cor} largo><Idades v={d.evolucao} alto={110} /></Cartao>}
       {d.cascata && <Cartao titulo={d.cascata.titulo} cor={cor} largo><Cascata v={d.cascata} cor={cor} /></Cartao>}
       <Pares cartoes={[...primeiros, sobra && juntos]} />
       <Pares cartoes={barras.slice(0, antes)} />

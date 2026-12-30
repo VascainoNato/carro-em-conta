@@ -21,7 +21,7 @@ const versao = z.number().int().min(0);
 
 export const contasSchema = z.object({ objetivo, objetivoEm, reparacao, iva }).refine(objetivoCerto, { path: ['objetivo'], error: FALHA_OBJETIVO });
 /** Um preço por experimentar, com as contas corrigidas se ainda não estiverem gravadas. */
-export const verPrecoSchema = z.object({ preco: precoSchema, contas: contasSchema.nullable().default(null) });
+export const verPrecoSchema = z.object({ preco: precoSchema, contas: contasSchema.nullable().default(null), /** É o preço para o cliente, que pode ser do outro lado das contas. */ proposta: z.boolean().default(false) });
 export const processoIdSchema = consultaIdSchema;
 export const quadroSchema = z.object({
   coluna: colunaSchema, pessoa: z.uuid('Esta pessoa não existe.').optional(),

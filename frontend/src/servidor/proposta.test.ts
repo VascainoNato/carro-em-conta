@@ -3,7 +3,7 @@ import type { PropostaPublica } from "@/types/proposta.types";
 
 const desenharProposta = jest.fn(async () => Buffer.from("%PDF"));
 jest.mock("./pdf", () => ({ desenharProposta }));
-const p: PropostaPublica = { operacao: "comprar", carro: { marca: "Citroën", modelo: "c3", ano: 2018, km: 80000, combustivel: null, caixa: null }, preco: 8000, cliente: "Sr. Alves", mensagem: null, criadaEm: "2026-12-28T10:00:00Z", validaAte: "2027-01-04", expirada: false, loja: "Auto Silva", vendedor: "Rita", contacto: "rita@exemplo.pt" };
+const p: PropostaPublica = { operacao: "comprar", carro: { marca: "Citroën", modelo: "c3", ano: 2018, km: 80000, combustivel: null, caixa: null }, precoDe: null, preco: 8000, cliente: "Sr. Alves", mensagem: null, criadaEm: "2026-12-28T10:00:00Z", validaAte: "2027-01-04", expirada: false, loja: "Auto Silva", vendedor: "Rita", contacto: "rita@exemplo.pt", pedido: false };
 let resposta: object;
 beforeEach(() => { desenharProposta.mockClear(); resposta = { sucesso: true, dados: p }; global.fetch = jest.fn(async () => Response.json(resposta)) as unknown as typeof fetch; });
 const pedir = async (proposta: string) => (await import("./resposta")).responderPdf(new Request("http://site/pdf", { method: "POST", headers: { "content-type": "application/json", cookie: "sessao=x" }, body: JSON.stringify({ proposta }) }));

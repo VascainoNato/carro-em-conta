@@ -39,6 +39,7 @@ export const TEMAS: Record<Tema, CorTema> = {
   vender: { claro: "#ffc933", letra: "#8a5a00", forte: "#c98500", barra: "#f4d995", fundo: "#fdf6e3" },
   comparar: { claro: "#6fd9cb", letra: "#00695c", forte: "#00897b", barra: "#a3dcd4", fundo: "#e8f6f4" },
   calculadora: { claro: "#c9b4ff", letra: "#5f3bb0", forte: "#7a4fd0", barra: "#d3c5f3", fundo: "#f3effc" },
+  anuncio: { claro: "#b9cedb", letra: "#3c5261", forte: "#557286", barra: "#c5d6e0", fundo: "#f0f5f8" },
 };
 export const M = 36;
 /** Em cima a margem é menor: os cartões trazem já o seu espaço. */

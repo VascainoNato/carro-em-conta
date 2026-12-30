@@ -25,6 +25,17 @@ test("o gerente vê o mercado da zona, cria um aviso e elimina-o", async ({ brow
   await page.goto("/painel/conta"); await page.getByText("Preferências", { exact: true }).click(); await expect(page.getByText("Resumo semanal da loja")).toBeVisible(); await page.getByText("Resumo semanal da loja").click(); await expect(page.getByText("Preferência guardada.")).toBeVisible(); await semScrollHorizontal(page);
 });
 
+test("o particular vê a sua zona, segue um modelo e muda para as solicitações", async ({ browser, contextOptions, viewport }) => {
+  const ana = await criarConta("particular", "Ana Zona"), page = await (await abrirComo(browser, ana, { ...contextOptions, viewport })).newPage();
+  await page.goto("/painel/mercado"); await expect(page.getByRole("heading", { level: 2, name: "Mais anunciados: Porto" })).toBeVisible(); await semScrollHorizontal(page);
+  await page.getByLabel("Zona", { exact: true }).selectOption("Lisboa"); await expect(page.getByRole("heading", { level: 2, name: "Mais anunciados: Lisboa" })).toBeVisible();
+  await page.getByRole("button", { name: /^Criar aviso para / }).first().click(); await page.getByRole("dialog", { name: "Criar um aviso" }).getByRole("button", { name: "Criar" }).click(); await expect(page.getByText(/^Aviso criado\. /)).toBeVisible();
+  const avisos = page.getByRole("region", { name: "Os seus avisos" }); await avisos.getByRole("button", { name: /^Ações para o aviso de / }).click(); await page.getByRole("menuitem", { name: "Ver evolução e anúncios" }).click();
+  const evolucao = avisos.getByRole("region", { name: /^Evolução e anúncios novos: / }); await evolucao.getByText("Anúncios", { exact: true }).first().click(); await semScrollHorizontal(page); await evolucao.getByRole("button", { name: "Fechar" }).click(); await expect(evolucao).toHaveCount(0);
+  await page.getByText("Solicitações", { exact: true }).first().click(); await expect(page).toHaveURL(/ver=solicitacoes/); await expect(page.getByRole("heading", { level: 1, name: "Solicitações" })).toBeVisible(); await semScrollHorizontal(page);
+  await page.goto("/painel/conta"); await page.getByText("Preferências", { exact: true }).click(); await expect(page.getByText("Resumo semanal da loja")).toHaveCount(0);
+});
+
 test("o vendedor não vê o mercado da zona", async ({ browser, contextOptions, viewport }) => {
   const rui = await criarVendedor(await criarConta("lojista", "Lia Fecha"), "Rui Fora"), page = await (await abrirComo(browser, rui, { ...contextOptions, viewport })).newPage();
   await page.goto("/painel/mercado"); await expect(page.getByText(/Só o responsável e os gerentes de uma loja/)).toBeVisible(); expect((await rui.api.get("/api/zona")).status()).toBe(403);

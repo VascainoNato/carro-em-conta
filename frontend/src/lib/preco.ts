@@ -12,7 +12,7 @@ export const SEM_PRECO: EscritoPreco = { precoEm: "", precoDe: "", precoAte: "" 
 export const escreverPreco = (p: Preco | null | undefined): EscritoPreco => (p ? { precoEm: p.de === null ? "certo" : "intervalo", precoDe: escreverEuros(p.de), precoAte: escreverEuros(p.ate) } : SEM_PRECO);
 
 const FALTA = "Indique o preço.", CERTO = z.object({ precoAte: regras.preco(FALTA) });
-const INTERVALO = z.object({ precoDe: regras.preco(FALTA), precoAte: regras.preco(FALTA) }).refine((p) => p.precoDe < p.precoAte, { path: ["precoAte"], error: "Indique um valor acima do primeiro." });
+export const INTERVALO = z.object({ precoDe: regras.preco(FALTA), precoAte: regras.preco(FALTA) }).refine((p) => p.precoDe < p.precoAte, { path: ["precoAte"], error: "Indique um valor acima do primeiro." });
 /** Null sem erros é "Ainda não sei". */
 export function lerPreco(v: EscritoPreco): { preco: Preco | null; erros: Erros<EscritoPreco> } {
   if (v.precoEm === "") return { preco: null, erros: {} };
@@ -21,7 +21,7 @@ export function lerPreco(v: EscritoPreco): { preco: Preco | null; erros: Erros<E
   return { preco: dados ? { de: dados.precoDe, ate: dados.precoAte } : null, erros };
 }
 
-const CAMINHOS: Opcao[] = [{ valor: "", rotulo: "Ainda não sei" }, { valor: "certo", rotulo: "Preço certo" }, { valor: "intervalo", rotulo: "Intervalo" }];
+export const CAMINHOS: Opcao[] = [{ valor: "", rotulo: "Ainda não sei" }, { valor: "certo", rotulo: "Preço certo" }, { valor: "intervalo", rotulo: "Intervalo" }];
 /** Os campos de um preço. "limite" é quando o escreve o gerente: aí tem sempre valor, e diz até onde se pode ir. */
 export function camposPreco(v: EscritoPreco, erros: Erros<EscritoPreco>, { comprar, limite }: { comprar: boolean; limite: boolean }): (CampoOpcoes | CampoFormulario | CampoIntervalo)[] {
   const euros = (id: "precoDe" | "precoAte", rotulo: string, ajuda?: string): CampoFormulario => ({ id, rotulo, valor: v[id], mascara: "euros", erro: erros[id], ajuda });
@@ -35,13 +35,16 @@ export function camposPreco(v: EscritoPreco, erros: Erros<EscritoPreco>, { compr
 
 export const textoPreco = (p: Preco | null) => (p === null ? "Por indicar" : p.de === null ? formatarValor(p.ate) : `${formatarValor(p.de)} a ${formatarValor(p.ate)}`);
 
+/** O preço de uma proposta, certo ou em intervalo. */
+export const precoDaProposta = (p: { precoDe: number | null; preco: number }) => textoPreco({ de: p.precoDe, ate: p.preco });
+
 /** Só o que se conseguiu calcular. */
 export const montarPrecos = ({ de, ate }: PrecosVistos): VistaPreco[] => [de, ate].flatMap((p) => (p ? [{
-  preco: formatarValor(p.preco), lucro: p.lucro === null ? null : formatarEuros(p.lucro), veredicto: p.veredicto && { tom: TONS[p.veredicto.codigo], mensagem: p.veredicto.mensagem },
+  preco: formatarValor(p.preco), lucro: p.lucro === null ? null : `${formatarEuros(p.lucro)}${p.margem === null ? "" : ` (${String(p.margem).replace("-", "−").replace(".", ",")}% deste preço)`}`, veredicto: p.veredicto && { tom: TONS[p.veredicto.codigo], mensagem: p.veredicto.mensagem },
   mercado: p.mercado === null ? null : p.mercado.diferenca === 0 ? "Igual ao preço de mercado" : `${formatarEuros(Math.abs(p.mercado.diferenca))} ${p.mercado.diferenca < 0 ? "abaixo" : "acima"} do preço de mercado`,
 }] : []));
 
-export const NOMES_PONTO: Record<Ponto, string> = { preco: "Preço a apresentar", lucro: "Lucro pretendido", reparacao: "Reparações e despesas", iva: "IVA sobre a margem", carro: "Dados do carro", outro: "Outro assunto" };
+export const NOMES_PONTO: Record<Ponto, string> = { preco: "Preço a apresentar", lucro: "Lucro pretendido", reparacao: "Reparações e despesas", iva: "IVA sobre a margem", carro: "Dados do veículo", outro: "Outro assunto" };
 export const PONTOS = Object.keys(NOMES_PONTO) as Ponto[];
 export const textoLucro = (c: Pick<ContasEmUso, "objetivo" | "objetivoEm">) => (!c.objetivoEm || c.objetivoEm === "euros" ? formatarValor(c.objetivo) : `${String(c.objetivo).replace(".", ",")}% ${c.objetivoEm === "percentagem" ? "da compra" : "da venda"}`);
 export const textoIva = (iva: boolean) => (iva ? "Incluído" : "Não incluído");

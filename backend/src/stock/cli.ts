@@ -12,7 +12,7 @@ import { marcarEnvio } from '../services/stock.service.ts';
 const USO = `Uso:
   npm run stock                                  mostra os ficheiros por tratar
   npm run stock -- tratar <id>                   a loja vê "Em tratamento"
-  npm run stock -- carregar <id> ficheiro.csv    põe os carros na garagem da loja
+  npm run stock -- carregar <id> ficheiro.csv    põe os veículos na garagem da loja
   npm run stock -- concluir <id>                 a loja vê "Concluído" e recebe um email
 Colunas do CSV: ${COLUNAS_STOCK}`;
 
@@ -31,6 +31,6 @@ try {
     // Tudo ou nada: metade de um ficheiro carregado é difícil de acertar depois.
     if (erros.length) throw new Error(`Nada foi carregado. Corrija o ficheiro:\n${erros.join('\n')}`);
     const { novos, atualizados } = await carregarNaGaragem(pool, envio.loja, carros);
-    console.log(`${novos} carros novos e ${atualizados} atualizados. Os que já estavam na garagem e não vêm no ficheiro ficaram como estavam.`);
+    console.log(`${novos} veículos novos e ${atualizados} atualizados. Os que já estavam na garagem e não vêm no ficheiro ficaram como estavam.`);
   } else console.log((await marcarEnvio(ctx, id, comando === 'tratar' ? 'tratamento' : 'concluido')).estado);
 } catch (e) { console.error((e as Error).message); process.exitCode = 1; } finally { await fila.fechar(); await pool.end(); }

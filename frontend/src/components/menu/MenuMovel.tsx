@@ -13,14 +13,14 @@ const LINHA = "foco-menu flex min-h-13 items-center gap-3 rounded-lg px-3 text-l
 
 /** O menu do telemóvel: um botão que abre um painel à direita. Fecha com Esc, no X, ao tocar fora ou ao escolher uma página. */
 export function MenuMovel() {
-  const { caminho, painel, lateral, porLer } = useNavegacao();
+  const { caminho, conta, porLer } = useNavegacao();
   const { aberto, mudar } = useMenu();
   // Com sessão, tem as páginas do menu lateral, que só cabe a partir do portátil.
-  const paginas = painel ? paginasDoPainel(painel, caminho, porLer).flatMap((g) => g.paginas) : [inicio(caminho), ...paginasDoSite(caminho)];
+  const paginas = conta ? paginasDoPainel(conta, caminho, porLer).flatMap((g) => g.paginas) : [inicio(caminho), ...paginasDoSite(caminho)];
   const fechar = () => mudar(false);
   return (
     <Dialog.Root open={aberto} onOpenChange={(abrir) => mudar(abrir)}>
-      <Dialog.Trigger aria-label="Abrir menu" className={`${BOTAO} ${lateral ? "lg:hidden" : "md:hidden"}`}><Menu aria-hidden /></Dialog.Trigger>
+      <Dialog.Trigger aria-label="Abrir menu" className={`${BOTAO} ${conta ? "lg:hidden" : "md:hidden"}`}><Menu aria-hidden /></Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Backdrop className="menu-movel fixed inset-0 z-40 bg-marinho/70 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none" />
         <Dialog.Popup className="menu-movel fixed inset-y-0 right-0 z-40 flex w-[calc(100%-3.5rem)] max-w-80 flex-col overflow-y-auto overscroll-contain bg-card pb-[env(safe-area-inset-bottom)] shadow-xl outline-none transition-transform duration-250 ease-out data-ending-style:translate-x-full data-starting-style:translate-x-full motion-reduce:transition-none">
@@ -40,7 +40,7 @@ export function MenuMovel() {
               ))}
             </ul>
           </nav>
-          {painel ? <div className="sticky bottom-0 mt-auto border-t bg-card p-2 sm:px-4"><OpcoesConta linha={LINHA} aoTocar={fechar} /></div>
+          {conta ? <div className="sticky bottom-0 mt-auto border-t bg-card p-2 sm:px-4"><OpcoesConta linha={LINHA} aoTocar={fechar} /></div>
             : <div className="mt-auto border-t p-4 sm:px-6"><PlacaDirecao {...entradaDe(caminho)} larga aoTocar={fechar} /></div>}
         </Dialog.Popup>
       </Dialog.Portal>

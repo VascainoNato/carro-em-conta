@@ -60,22 +60,22 @@ test("os textos do ano e dos quilómetros", () => {
 test("só pergunta a partir de 8 anos", () => {
   expect(anosLargos({ anoMin: 2015, anoMax: 2021 }, 2026)).toBeNull(); expect(anosLargos({ anoMin: 2014, anoMax: 2021 }, 2026)).toBe("de 2014 a 2021 (8 anos)");
   expect([anosLargos({ anoMin: 2020 }, 2026), anosLargos({ anoMin: 2019 }, 2026), anosLargos({ anoMax: 2015 }, 2026), anosLargos({}, 2026)]).toEqual([null, "desde 2019", "até 2015", null]);
-  expect(perguntaIntervalo([{ ...entrada, anoMin: 2008, anoMax: 2022 }], nomeModelo)).toMatch(/^Escolheu carros de 2008 a 2022 \(15 anos\)\. Os preços podem variar muito/);
+  expect(perguntaIntervalo([{ ...entrada, anoMin: 2008, anoMax: 2022 }], nomeModelo)).toMatch(/^Escolheu veículos de 2008 a 2022 \(15 anos\)\. Os preços podem variar muito/);
   expect(perguntaIntervalo([entrada, { marca: "Fiat", modelo: "500", anoMin: 2000, anoMax: 2010 }], nomeModelo)).toMatch(/^Escolheu Fiat 500 de 2000 a 2010 \(11 anos\)\. /);
   expect(perguntaIntervalo([entrada], nomeModelo)).toBeNull();
 });
-test("o resultado fala dos carros da pesquisa e dá o preço de cada modelo", () => {
+test("o resultado fala dos veículos da pesquisa e dá o preço de cada modelo", () => {
   const r = montarAvaliacao(entrada, a);
-  expect(limpo(r.carro)).toBe("BMW (todos os modelos) de 2018 a 2021, até 100.000 km"); expect(limpo(r.comparacao)).toBe("Comparámos 40 carros à venda: BMW (todos os modelos) de 2018 a 2021, até 100.000 km.");
+  expect(limpo(r.carro)).toBe("BMW (todos os modelos) de 2018 a 2021, até 100.000 km"); expect(limpo(r.comparacao)).toBe("Comparámos 40 veículos à venda: BMW (todos os modelos) de 2018 a 2021, até 100.000 km.");
   expect(r.graficos.modelos?.barras.map((b) => b.rotulo)).toEqual(["X1", "Série 3"]); expect(r.carros[0].detalhe).toBe("Série 3 · 320d · Diesel"); expect(r.graficos.anos?.barras).toHaveLength(2);
-  expect(montarAvaliacao({ ...entrada, operacao: "comprar" }, a).rotulo).toBe("Preço de mercado para estes carros");
+  expect(montarAvaliacao({ ...entrada, operacao: "comprar" }, a).rotulo).toBe("Preço de mercado para estes veículos");
   expect(montarAvaliacao(entrada, { ...a, porModelo: undefined }).graficos.modelos).toBeNull();
 });
 test("diz se o mercado está dentro do intervalo que a pessoa pretende", () => {
   const e = { ...entrada, precoMin: 12000 }, i = { codigo: "dificil" as const, mensagem: "O seu intervalo está acima do mercado", diferenca: -2000, dentro: 1 };
   const r = montarAvaliacao(e, { ...a, intervalo: i });
-  expect([r.veredicto?.tom, limpo(r.veredicto?.explicacao)]).toEqual(["mau", "O preço de mercado é 10.000 €, 2.000 € abaixo do mínimo que indicou (desde 12.000 €). 1 dos 40 carros comparados tem o preço dentro do intervalo."]);
-  expect(limpo(montarAvaliacao({ ...entrada, operacao: "comprar", precoMax: 10500 }, { ...a, intervalo: { codigo: "preco-normal", mensagem: "Dentro do seu orçamento", diferenca: 0, dentro: 20 } }).veredicto?.explicacao)).toBe("O preço de mercado é 10.000 € e cabe no orçamento que indicou (até 10.500 €). 20 dos 40 carros comparados têm o preço dentro do orçamento.");
+  expect([r.veredicto?.tom, limpo(r.veredicto?.explicacao)]).toEqual(["mau", "O preço de mercado é 10.000 €, 2.000 € abaixo do mínimo que indicou (desde 12.000 €). 1 dos 40 veículos comparados tem o preço dentro do intervalo."]);
+  expect(limpo(montarAvaliacao({ ...entrada, operacao: "comprar", precoMax: 10500 }, { ...a, intervalo: { codigo: "preco-normal", mensagem: "Dentro do seu orçamento", diferenca: 0, dentro: 20 } }).veredicto?.explicacao)).toBe("O preço de mercado é 10.000 € e cabe no orçamento que indicou (até 10.500 €). 20 dos 40 veículos comparados têm o preço dentro do orçamento.");
   const contas = { operacao: "vender" as const, objetivo: 1, reparacao: 0, preco: 1, iva: true };
   const l = montarLojista(e, { ...a, intervalo: i }, contas, { valor: 9000, rotulo: "Preço a anunciar", ganho: null, veredicto: { codigo: "cabe-no-mercado", mensagem: "Adequado ao mercado" }, contas: [], vendaAStand: null, avisos: [] });
   expect([l.veredicto?.mensagem, l.pretendido?.startsWith("O seu intervalo está acima do mercado. ")]).toEqual(["Adequado ao mercado", true]);
@@ -84,7 +84,7 @@ test("diz se o mercado está dentro do intervalo que a pessoa pretende", () => {
 test("a comparação avisa do intervalo largo e de juntar modelos", () => {
   const m = (filtro: ModeloComparado["filtro"]): ModeloComparado => ({ filtro, resumo: { anuncios: 50, mediana: 9000, de: 1, ate: 2, baixaram: 0, percentagemBaixaram: 0, saidasDoMercado: 0, diasAteSair: null, faixas: [] }, meta: { qualidade: "suficiente", ultimaRecolha: null, todosOsAnos: false }, porAno: [], diferencaPorAno: null });
   const v = montarComparacao([m({ marca: "BMW", modelo: null, anoMin: 2000, anoMax: 2020 }), m({ marca: "BMW", modelo: "x1", ano: 2020 })]);
-  expect(v.avisos).toHaveLength(2); expect(v.avisos[0]).toMatch(/^BMW \(todos os modelos\): pesquisou carros de 2000 a 2020 \(21 anos\)\..*discrepâncias/);
+  expect(v.avisos).toHaveLength(2); expect(v.avisos[0]).toMatch(/^BMW \(todos os modelos\): pesquisou veículos de 2000 a 2020 \(21 anos\)\..*discrepâncias/);
 });
 test("na comparação, um intervalo em aberto mostra os anos mais recentes que entram na conta", () => {
   const porAno = Array.from({ length: 21 }, (_, i) => ({ ano: 2005 + i, mediana: 1000, anuncios: 9 }));

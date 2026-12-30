@@ -6,20 +6,19 @@ import { ConsultasCanceladas } from "@/components/consultas/ConsultasCanceladas"
 import { EscolhaModelo } from "@/components/campos/EscolhaModelo";
 import { FiltrosConsultas } from "@/components/consultas/FiltrosConsultas";
 import { GerirConsulta } from "@/components/consultas/GerirConsulta";
+import { EstadoVazio } from "@/components/base/EstadoVazio";
 import { IconeConsultas } from "@/components/base/IconesFerramenta";
 import { LinhasConsulta } from "@/components/consultas/LinhaConsulta";
+import { NovaConsulta } from "@/components/consultas/NovaConsulta";
 import { Seletor } from "@/components/campos/Seletor";
+import { TopoEcra } from "@/components/base/TopoEcra";
 import { Paginacao } from "@/components/base/Paginacao";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { montarConsulta, useConsultas, useRecentes } from "@/hooks/useConsultas";
 import { useCanceladas, useGerirConsulta } from "@/hooks/useGerirConsulta";
-import { useSugestoes } from "@/hooks/usePanorama";
-import { OPERACOES } from "@/hooks/useSimulador";
 import { formatarNumero } from "@/lib/formatar";
-import { escolherOperacao, usePainelStore, verSeparador } from "@/stores/painel.store";
+import { usePainelStore, verSeparador } from "@/stores/painel.store";
 import type { Consulta, VistaConsulta } from "@/types/consulta.types";
-
-const CONVITES = { comprar: "Veja se é bom preço, por exemplo, num destes:", vender: "Veja por quanto pode anunciar, por exemplo, um destes:" };
 
 /** As linhas, ou o que se diz enquanto não as há. "vazio" é para quando há consultas, mas nenhuma com os filtros escolhidos. */
 function Lista({ consultas, linhas, aCarregar, erro, repetir, vazio, aMudar, qual }: {
@@ -47,27 +46,24 @@ function Lista({ consultas, linhas, aCarregar, erro, repetir, vazio, aMudar, qua
   );
 }
 
-/** Para quem ainda não consultou nada: por onde começar. */
-function SemConsultas() {
-  const { sugestoes, operacao } = useSugestoes(), { total: canceladas } = useCanceladas(false);
+const SEM = { nada: "Ainda não consultou nenhum veículo", ativas: "Não tem consultas ativas" };
+const semTitulo = (canceladas: number | null) => (canceladas ? SEM.ativas : SEM.nada);
+
+/** No painel, os botões de comprar e de vender já estão no topo: aqui só se diz para que serve a lista. */
+function SemRecentes() {
+  const { total } = useCanceladas(false);
   return (
-    <div className="flex items-start gap-4 rounded-xl border bg-card p-5 md:p-6">
+    <div className="flex items-center gap-4 rounded-xl border bg-card p-5 md:p-6">
       <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary max-sm:hidden"><IconeConsultas className="size-7" /></span>
-      <div className="min-w-0">
-        <h3 className="text-lg font-semibold tracking-tight">{canceladas ? "Não tem consultas ativas" : "Ainda não consultou nenhum carro"}</h3>
-        <p className="text-muted-foreground">Os preços, as comparações e as contas que fizer ficam guardados aqui.</p>
-        {sugestoes.length > 0 && (
-          <>
-            <div className="mt-4 max-w-xs"><Seletor nome="sugestoes" legenda="O que vai fazer" opcoes={OPERACOES} valor={operacao} mudar={escolherOperacao} /></div>
-            <p aria-live="polite" className="mt-3 mb-2 font-medium">{CONVITES[operacao]}</p>
-            <ul className="flex flex-wrap gap-2">
-              {sugestoes.map((s) => <li key={s.id}><Link href={s.href} className={cn(buttonVariants({ variant: "outline" }), "h-11 gap-2 px-4 text-base")}>{s.nome}<ArrowRight aria-hidden className="size-4 text-primary" /></Link></li>)}
-            </ul>
-          </>
-        )}
-      </div>
+      <div className="min-w-0"><h3 className="text-lg font-semibold tracking-tight">{semTitulo(total)}</h3><p className="text-muted-foreground">Os preços, as comparações e as contas que fizer ficam guardados aqui.</p></div>
     </div>
   );
+}
+
+/** Na página das consultas, para quem ainda não tem nenhuma. */
+function SemConsultas() {
+  const { total } = useCanceladas(false);
+  return <EstadoVazio icone={<IconeConsultas />} titulo={semTitulo(total)} texto="Os preços, as comparações e as contas que fizer ficam guardados aqui, os mais recentes primeiro."><NovaConsulta /></EstadoVazio>;
 }
 
 function Aviso() {
@@ -88,7 +84,7 @@ export function ConsultasRecentes() {
         {total > 0 && <Link href="/painel/consultas" className={cn(buttonVariants({ variant: "ghost" }), "h-11 gap-2 px-3 text-base text-primary")}>Ver todas ({formatarNumero(total)})<ArrowRight aria-hidden className="size-4" /></Link>}
       </div>
       <Aviso />
-      <Lista {...lista} />
+      <Lista {...lista} vazio={<SemRecentes />} />
     </section>
   );
 }
@@ -99,14 +95,16 @@ export function HistoricoConsultas() {
   const separador = usePainelStore((s) => s.separador), verCanceladas = separador === "canceladas", canceladas = useCanceladas(verCanceladas);
   return (
     <section aria-labelledby="consultas" className="min-w-0">
-      <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-3 max-sm:gap-x-2">
-        <div className="sobre-estrada mr-auto max-sm:flex-1">
-          <h1 id="consultas" className="scroll-mt-20 text-3xl font-bold tracking-tight max-sm:text-2xl">Consultas</h1>
-          <p className="mt-1 text-muted-foreground">{verCanceladas ? "Reative uma para voltar a ver o resultado." : "Abra uma para voltar a ver o resultado."}</p>
-        </div>
-        {(!!canceladas.total || verCanceladas) && <div className="w-full sm:max-w-sm"><Seletor nome="separador" legenda="Ativas ou canceladas" opcoes={[{ valor: "ativas", rotulo: `Ativas (${formatarNumero(total)})` }, { valor: "canceladas", rotulo: `Canceladas (${formatarNumero(canceladas.total ?? 0)})` }]} valor={separador} mudar={verSeparador} /></div>}
-        {!verCanceladas && estados.length > 0 && <div className="w-full"><EscolhaModelo legenda="Resposta e partilha" legendaOculta opcoes={estados} valor={estado} mudar={verEstado} /></div>}
-        {!verCanceladas && total > 0 && <FiltrosConsultas emUso={avancados} filtrar={filtrarPor} encontradas={paginacao.total} aProcurar={lista.aMudar || lista.aCarregar} />}
+      <div className="mb-6">
+        <TopoEcra id="consultas" titulo="Consultas" texto={verCanceladas ? "Reative uma para voltar a ver o resultado." : "Abra uma para voltar a ver o resultado."} acoes={(!!canceladas.total || verCanceladas || total > 0) && (
+          <>
+            {(!!canceladas.total || verCanceladas) && <div className="w-full sm:w-80"><Seletor nome="separador" legenda="Ativas ou canceladas" opcoes={[{ valor: "ativas", rotulo: `Ativas (${formatarNumero(total)})` }, { valor: "canceladas", rotulo: `Canceladas (${formatarNumero(canceladas.total ?? 0)})` }]} valor={separador} mudar={verSeparador} /></div>}
+            {(total > 0 || verCanceladas) && <NovaConsulta />}
+          </>
+        )}>
+          {!verCanceladas && estados.length > 0 && <EscolhaModelo legenda="Resposta e partilha" legendaOculta opcoes={estados} valor={estado} mudar={verEstado} />}
+          {!verCanceladas && total > 0 && <FiltrosConsultas emUso={avancados} filtrar={filtrarPor} encontradas={paginacao.total} aProcurar={lista.aMudar || lista.aCarregar} />}
+        </TopoEcra>
       </div>
       <Aviso />
       {verCanceladas ? <ConsultasCanceladas {...canceladas} /> : (

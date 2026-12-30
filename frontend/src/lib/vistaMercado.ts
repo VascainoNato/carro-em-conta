@@ -15,11 +15,11 @@ export function montarFaixas(faixas: FaixaPreco[], destaque: { nome: string; val
   const maximo = Math.max(...faixas.map((f) => f.quantos));
   const barras = faixas.map((f) => ({
     id: String(f.de), rotulo: f.ate === null ? `${formatarNumero(f.de)} € ou mais` : `${formatarNumero(f.de)} a ${formatarEuros(f.ate)}`,
-    valor: plural(f.quantos, "carro", "carros"), detalhe: plural(f.quantos, "carro", "carros"), largura: posicao(f.quantos, 0, maximo),
+    valor: plural(f.quantos, "veículo", "veículos"), detalhe: plural(f.quantos, "veículo", "veículos"), largura: posicao(f.quantos, 0, maximo),
     destaque: destaque !== null && destaque.valor >= f.de && (f.ate === null || destaque.valor < f.ate),
   }));
-  const legenda = destaque && barras.some((b) => b.destaque) ? `Em destaque, onde fica ${destaque.nome}: ${formatarEuros(destaque.valor)}.` : "Cada barra mostra quantos carros estão à venda nesse preço.";
-  return { titulo: "Quantos carros há em cada preço", legenda, barras };
+  const legenda = destaque && barras.some((b) => b.destaque) ? `Em destaque, onde fica ${destaque.nome}: ${formatarEuros(destaque.valor)}.` : "Cada barra mostra quantos veículos estão à venda nesse preço.";
+  return { titulo: "Quantos veículos há em cada preço", legenda, barras };
 }
 
 export const pontosAno = (l: PontoAno[]) => l.map((p) => ({ id: String(p.ano), rotulo: String(p.ano), valor: p.mediana, detalhe: anuncios(p.anuncios) }));

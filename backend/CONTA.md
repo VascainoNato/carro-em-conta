@@ -131,6 +131,8 @@ Na `calculadora`, a resposta traz `entrada.preco` a null e `entrada.reparacao` a
 
 `Lagoa` existe duas vezes (Faro e Ilha de São Miguel): mostrar sempre o distrito ao lado do concelho.
 
+> Os resultados exigem sessão, e quem não a tem deixa a consulta à espera. Ver [PARTICULARES.md](PARTICULARES.md).
+
 ## Erros
 
 | Código | HTTP | O que fazer |
@@ -229,6 +231,7 @@ O lojista tem uma loja, criada quando passa a profissional, e convida vendedores
 | `conta:editar` | Sim | Sim | Sim | Sim |
 | `garagem:usar` | Sim | Sim | Sim | Sim |
 | `conta:tipo` | Sim | Não | Não | Sim |
+| `chat:conversar` | Sim | Sim | Sim | Sim |
 | `chat:usar` | Não | Sim | Sim | Sim |
 | `processos:usar` | Não | Sim | Sim | Sim |
 | `chat:grupos` | Não | Não | Sim | Sim |
@@ -264,22 +267,18 @@ A tabela está em `src/config/permissoes.ts`. Para reservar uma rota, juntar `ex
 
 O chat da loja está em [CHAT.md](CHAT.md). O quadro, as colunas à medida e o desempenho estão em [PROCESSOS.md](PROCESSOS.md).
 
-## Preferências e stands da zona
+## Preferências
 
-Um particular pode dar os seus contactos a stands perto de si, consulta a consulta. **Fechado ao público por omissão:** fora deste computador só funciona com `PARTILHA_STANDS=sim`, e antes disso os textos de `/privacidade` e `/termos` têm de ser validados por um jurista.
+Os pedidos de propostas a stands estão em [PARTICULARES.md](PARTICULARES.md). Cada opção vem a `null` quando não se aplica à conta.
 
-| Pedido | Corpo | `dados` |
+| Pedido | Corpo | Resposta |
 |---|---|---|
-| `GET /api/conta/preferencias` | | `{ stands: "perguntar" \| "sempre" \| "nunca" \| null, resumo: boolean \| null }`. `null`: não se aplica a esta conta. `resumo` é o de [MERCADO.md](MERCADO.md) |
-| `PATCH /api/conta/preferencias` | `{ stands?, resumo? }` | O mesmo |
-| `GET /api/conta/consultas/:id/stands` | | `{ preferencia, stands: [{ id, nome, concelho, distanciaKm, enviadoEm }] }`. Lista vazia: o site não mostra nada |
-| `POST /api/conta/consultas/:id/stands` | `{ stands: id[] }`, os escolhidos | O mesmo, já com `enviadoEm` |
+| `GET /api/conta/preferencias` | | `{ stands: "perguntar" \| "nunca" \| null, resumo: boolean \| null, pedidos: boolean \| null }` |
+| `PATCH /api/conta/preferencias` | `{ stands?, resumo?, pedidos? }` | O mesmo |
 
-- **Quais:** até 3, a 100 km ou menos. Primeiro os do mesmo distrito com um carro semelhante na garagem (modelo, ano ±2, `margemKm`), depois os mais próximos. As regras estão em `src/config/stands.ts`.
-- **O que segue:** nome, email, concelho, carro e se quer comprar ou vender. Nunca os preços, as contas nem a morada.
-- **"Sempre"** envia ao guardar uma compra ou venda. Comparações e calculadora nunca seguem sozinhas. A data da escolha fica em `conta.partilha_stands_em`.
-- A mesma pessoa e o mesmo modelo não repetem para a mesma loja durante 7 dias. No máximo, 15 envios por pessoa e por dia. Os registos (`pedido_stand`) são apagados ao fim de 90 dias.
-- O NIF de uma loja só é validado na forma: ninguém confirma que o stand existe.
+- `stands`: se o particular vê a opção de pedir propostas. A data da escolha fica em `conta.partilha_stands_em`. No banco pode haver `sempre`, de antes; vale `perguntar`.
+- `resumo`: o resumo semanal da loja, em [MERCADO.md](MERCADO.md).
+- `pedidos`: se quem gere a loja recebe por email os pedidos dos particulares. No site aparecem sempre.
 
 ## Notificações
 
@@ -301,11 +300,20 @@ O sino do site do site, para todas as contas. Cada uma só vê as suas.
 | `processo-mudou` | Quem fez a consulta ou, se foi essa pessoa a mudá-la, o lojista e os gerentes | Não |
 | `mensagem` | Os outros da conversa. Um por conversa, com o total por ler e sem o texto. Sai ao ler | Não |
 | `garagem-valor` | O dono do carro ou, numa loja, quem gere o stock | Sim |
+| `garagem-tendencia` | O particular dono do carro | Sim |
+| `garagem-lembrete` | O dono do carro ou, numa loja, quem gere o stock | Sim |
 | `garagem-parado` | Quem gere o stock da loja | Sim |
 | `stock-estado` | Quem gere o stock da loja | Só quando fica concluído |
 | `mercado-aviso` | Quem criou o aviso | Não |
 | `resumo-semanal` | O lojista e os gerentes que o querem | Sim |
-| `pedido-cliente` | O lojista | Sim. Responder ao email escreve ao cliente |
+| `pedido-cliente` | O lojista | Já não se cria. Ficam só os antigos |
+| `solicitacao-nova` | Quem tem `solicitacoes:gerir` na loja | Sim, se não os desligou. Sem o contacto do cliente (ver `PARTICULARES.md`) |
+| `solicitacao-enviada` | O particular que fez o pedido: quantos stands foram avisados | Não |
+| `solicitacao-pergunta` | O particular que fez o pedido | Sim, uma vez ao fim de 60 dias |
+| `solicitacao-fase` | O particular que fez o pedido | Só quando um stand aceita e quando chega a proposta |
+| `pedido-atribuido` | Quem fica a tratar do pedido na loja | Sim. Sem o contacto do cliente |
+| `pedido-resposta` | Quem trata do pedido na loja | Só quando o cliente quer falar. Sem o contacto dele |
+| `pedido-encerrado` | Quem tratava do pedido, quando o cliente o encerra | Não |
 
 - **Criar um aviso novo:** juntar o assunto em `types/notificacao.types.ts` e em `notificacao_tipo` (`schema.sql`), e gravá-lo dentro de `comAvisos`, na mesma transação do que aconteceu.
 - O email segue pela fila `aviso`, tratada por `npm run fila`. Na fila só fica o `id` do aviso.

@@ -12,7 +12,7 @@ export const desenharPdf = (p: VistaPartilha, autor: string | null, data: string
   return renderToBuffer(
     <Document title={`${p.titulo}: ${p.carro}`} author="TabelAuto" creator="TabelAuto" producer="TabelAuto" language="pt-PT">
       <Page size="A4" style={e.pagina}>
-        <Topo titulo={p.titulo} carro={p.carro} autor={autor} data={data} numero={numero} tema={p.tema} cor={cor} carros={p.tipo === "comparacao" ? p.vista.colunas.length : 1} />
+        <Topo selo={p.selo} placa={p.selo?.toUpperCase()} titulo={p.titulo} carro={p.carro} autor={autor} data={data} numero={numero} tema={p.tema} cor={cor} carros={p.tipo === "comparacao" ? p.vista.colunas.length : 1} />
         {p.tipo === "comparacao" ? <CorpoComparacao v={p.vista} d={p.detalhe} cor={cor} /> : <CorpoAvaliacao v={p.vista} d={p.detalhe} cor={cor} />}
         <Rodape />
       </Page>

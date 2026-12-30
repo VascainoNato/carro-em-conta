@@ -23,5 +23,5 @@ export const simulacaoSchema = z.object({
   desconto: z.number().min(0).max(0.5).default(DESCONTO_PADRAO),
   iva: z.boolean().default(true),
 }).refine(e => !(e.perfil === 'lojista' && e.operacao === 'vender' && e.preco === null),
-  { path: ['preco'], message: 'Indique quanto pagou pelo carro' })
+  { path: ['preco'], message: 'Indique quanto pagou pelo veículo' })
   .refine(objetivoCerto, { path: ['objetivo'], message: FALHA_OBJETIVO });

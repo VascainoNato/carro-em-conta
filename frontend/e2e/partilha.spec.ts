@@ -66,7 +66,7 @@ test("link para fora: começa sem o lucro, abre sem conta, desliza e pode ser re
 
   const visitante = await (await browser.newContext(opcoes)).newPage();
   await visitante.goto(semLucro);
-  await expect(visitante.getByText("O preço deste carro", { exact: true })).toBeVisible();
+  await expect(visitante.getByText("O preço deste veículo", { exact: true })).toBeVisible();
   await expect(visitante.getByRole("main")).not.toContainText("Lucro");
   await confirmarScroll(visitante);
   await visitante.goto(comLucro);

@@ -55,5 +55,5 @@ export function perguntaIntervalo(pedidos: (Pick<Filtro, "marca" | "modelo"> & L
   const largos = pedidos.flatMap((p) => { const anos = anosLargos(p); return anos ? [{ anos, nome: nome(p) }] : []; });
   if (!largos.length) return null;
   const quais = pedidos.length === 1 ? largos[0].anos : new Intl.ListFormat("pt-PT").format(largos.map((l) => `${l.nome} ${l.anos}`));
-  return `Escolheu ${pedidos.length === 1 ? "carros " : ""}${quais}. Os preços podem variar muito entre os mais antigos e os mais recentes, e o preço de mercado pode ser menos exato.`;
+  return `Escolheu ${pedidos.length === 1 ? "veículos " : ""}${quais}. Os preços podem variar muito entre os mais antigos e os mais recentes, e o preço de mercado pode ser menos exato.`;
 }

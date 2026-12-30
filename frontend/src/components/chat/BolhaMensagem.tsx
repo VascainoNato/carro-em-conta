@@ -1,11 +1,11 @@
-import { Ban, Check, CheckCheck, FileDown, FileText, Trash2 } from "lucide-react";
+import { Ban, Check, CheckCheck, FileDown, FileText, Handshake, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { LETRAS, Retrato } from "@/components/chat/Retrato";
 import { Veredicto } from "@/components/resultado/Veredicto";
 import type { VistaMensagem } from "@/types/chat.types";
 import type { VistaConsulta } from "@/types/consulta.types";
 
-export type Bolha = Omit<VistaMensagem, "consulta"> & { consulta: (VistaConsulta & { abre: boolean }) | null };
+export type Bolha = Omit<VistaMensagem, "consulta"> & { consulta: (VistaConsulta & { abre: VistaMensagem["consultaAbre"] }) | null };
 
 function Anexo({ anexo: a }: { anexo: NonNullable<Bolha["anexo"]> }) {
   // A fotografia precisa da sessão de quem a vê: o otimizador de imagens do Next não a leva.
@@ -31,8 +31,19 @@ function Consulta({ consulta: c }: { consulta: NonNullable<Bolha["consulta"]> })
       <p className="mt-2 text-sm text-muted-foreground">{c.rotulo}</p>
       <p className="font-heading text-xl font-bold tabular-nums">{c.valor}</p>
       {c.veredicto && <div className="mt-1"><Veredicto {...c.veredicto} compacto /></div>}
-      {c.abre ? <Link href={c.href} className="foco mt-3 flex min-h-11 items-center justify-center rounded-lg bg-secondary px-3 font-semibold text-primary hover:underline">Ver análise</Link>
-        : <p className="mt-3 text-sm text-muted-foreground">A conta de quem a fez já não existe. O PDF continua aqui.</p>}
+      {c.abre === "sim" ? <Link href={c.href} className="foco mt-3 flex min-h-11 items-center justify-center rounded-lg bg-secondary px-3 font-semibold text-primary hover:underline">Ver análise</Link>
+        : <p className="mt-3 text-sm text-muted-foreground">{c.abre === "nao" ? "A conta de quem a fez já não existe. O PDF continua aqui." : "A análise completa está no PDF."}</p>}
+    </div>
+  );
+}
+
+function Proposta({ proposta: p }: { proposta: NonNullable<Bolha["proposta"]> }) {
+  return (
+    <div className="w-60 max-w-full rounded-lg border bg-card p-3 text-foreground">
+      <p className="flex items-center gap-2 text-sm font-medium"><Handshake aria-hidden className="size-5 shrink-0 text-primary" />Proposta do stand</p>
+      <p className="mt-1 font-heading text-2xl font-bold tabular-nums">{p.preco}</p>
+      <p className="text-sm text-muted-foreground">{p.href ? p.validade : "Esta proposta já não está disponível."}</p>
+      {p.href && <Link href={p.href} className="foco mt-3 flex min-h-11 items-center justify-center rounded-lg bg-secondary px-3 font-semibold text-primary hover:underline">Ver a proposta</Link>}
     </div>
   );
 }
@@ -48,6 +59,7 @@ export function BolhaMensagem({ mensagem: m, apagar }: { mensagem: Bolha; apagar
         {m.autor && (m.seguida ? <span aria-hidden className="w-8 shrink-0" /> : <Retrato tom={m.autor.tom} pequeno>{m.autor.iniciais}</Retrato>)}
         <div className={`relative flex min-w-0 flex-col gap-1.5 rounded-xl px-2.5 py-1.5 shadow-[0_1px_1.5px_rgb(15_39_71/0.2)] ${cor} ${m.seguida ? "" : "bolha-ponta"}`}>
           {m.autor && !m.seguida && <p className={`-mb-1 text-sm font-semibold wrap-anywhere ${LETRAS[m.autor.tom]}`}>{m.autor.nome}</p>}
+          {m.proposta && <Proposta proposta={m.proposta} />}
           {m.consulta && <Consulta consulta={m.consulta} />}
           {m.consultaCancelada && <p className="flex items-center gap-2 rounded-lg border border-dashed border-muted-foreground/50 bg-card p-3 text-muted-foreground"><Ban aria-hidden className="size-5 shrink-0" />Consulta cancelada por quem a fez.</p>}
           {m.anexo && <Anexo anexo={m.anexo} />}

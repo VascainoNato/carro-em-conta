@@ -9,7 +9,7 @@ export const obterProcesso = (id: string, signal?: AbortSignal) => pedir<Detalhe
 /** As contas com outros valores, sem gravar nada. */
 export const experimentarContas = (id: string, contas: CorrecaoContas, signal?: AbortSignal) => enviar<ContasRefeitas>(`${caminho(id)}/contas`, contas, signal);
 /** O que um preço dá à loja, com as contas de agora ou com outras. Também não grava nada. */
-export const experimentarPreco = (id: string, pedido: { preco: Preco; contas: CorrecaoContas | null }, signal?: AbortSignal) => enviar<PrecosVistos>(`${caminho(id)}/preco`, pedido, signal);
+export const experimentarPreco = (id: string, pedido: { preco: Preco; contas: CorrecaoContas | null; proposta?: boolean }, signal?: AbortSignal) => enviar<PrecosVistos>(`${caminho(id)}/preco`, pedido, signal);
 export const agirNoProcesso = (id: string, pedido: PedidoAcao) => enviar<DetalheProcesso>(`${caminho(id)}/acoes`, pedido);
 /** As propostas ao cliente que saíram desta consulta, da mais recente para a mais antiga. Todas respondem com a lista inteira. */
 export const obterPropostas = (id: string, signal?: AbortSignal) => pedir<Proposta[]>(`${caminho(id)}/propostas`, { signal });

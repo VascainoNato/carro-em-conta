@@ -24,6 +24,8 @@ const nextConfig: NextConfig = {
   experimental: { proxyClientMaxBodySize: "51mb" },
   cacheComponents: true,
   partialPrefetching: true,
+  // Os pedidos passaram para um separador das consultas. O número do pedido segue no endereço.
+  redirects: async () => [{ source: "/painel/pedidos", destination: "/painel/consultas?aba=pedidos", permanent: false }],
   // O navegador fala só com o Next, que encaminha para a API. Assim não é preciso CORS.
   // Na Vercel é o vercel.json que o faz: isto fica decidido no build, quando o API_URL ainda não existe.
   rewrites: async () => process.env.VERCEL ? [] : [{ source: "/api/:caminho*", destination: `${API_URL}/api/:caminho*` }],

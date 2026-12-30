@@ -17,7 +17,7 @@ function Perfis({ operacao, titulo, carro = {} }: Props & { carro?: CarroEscolhi
       <Etapas etapas={montarEtapas("perfil", operacao)} />
       <div className="contentor pt-8 md:pt-12">
         <h1 className="sobre-estrada w-fit text-3xl font-bold tracking-tight text-balance md:text-4xl">{titulo}</h1>
-        <p className="mt-2 text-lg text-muted-foreground">As contas são diferentes para quem usa o carro e para quem o revende.</p>
+        <p className="mt-2 text-lg text-muted-foreground">As contas são diferentes para quem usa o veículo e para quem o revende.</p>
         <div className="mt-8 grid gap-4 md:grid-cols-2 md:gap-6">
           <CartaoCaminho href={comCarro(caminhoDe(operacao, "particular"), carro)} icone={<User />} titulo="Sou particular" texto={PERCURSOS[`particular-${operacao}`].escolha} pontos={PERCURSOS[`particular-${operacao}`].recebe} />
           <CartaoCaminho href={comCarro(caminhoDe(operacao, "lojista"), carro)} icone={<Store />} titulo="Sou profissional" texto={PERCURSOS[`lojista-${operacao}`].escolha} pontos={PERCURSOS[`lojista-${operacao}`].recebe} />

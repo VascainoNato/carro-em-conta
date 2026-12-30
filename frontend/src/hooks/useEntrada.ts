@@ -12,6 +12,7 @@ import type { EstadoGaragem } from "@/types/entrada.types";
 import { mensagemDe, useCodigo } from "./useCodigo";
 import { useConta } from "./useConta";
 import { usePasso } from "./usePasso";
+import { trazerPendente } from "./usePendente";
 
 const ESQUEMA = z.object({ email: regras.email });
 const PASSOS = ["email", "codigo"] as const;
@@ -38,7 +39,7 @@ export function useEntrada() {
       if ((await verificarConta({ email: e }))?.emailLivre) throw new ErroHttp("NAO_ENCONTRADO", SEM_CONTA);
       return pedirCodigo(e);
     },
-    confirmar: (entradaId, c) => abrirSessao(entradaId, c), aoEnviar: () => ir("codigo"), aoConfirmar: setAberta,
+    confirmar: async (entradaId, c) => { const nova = await abrirSessao(entradaId, c); await trazerPendente(); return nova; }, aoEnviar: () => ir("codigo"), aoConfirmar: setAberta,
   });
   const { dados, erros } = validar(ESQUEMA, { email });
   const passo = pedido === "codigo" && codigo.enviado ? "codigo" : "email";

@@ -1,4 +1,5 @@
 import type { EstadoStock, EnvioStock, Frequencia, ResumoGaragem, VistaViatura, VistaViaturaAberta, Viatura, ViaturaAberta, DiasParado } from "@/types/garagem.types";
+import type { TipoLembrete } from "@/types/lembrete.types";
 import type { Indicador, Opcao, Tom } from "@/types/ecra.types";
 import type { Sinal } from "@/types/notificacao.types";
 import { montarLinha } from "./escalas";
@@ -7,6 +8,7 @@ import { capitalizar, formatarData, formatarDiaMes, formatarEuros, formatarNumer
 /** Verde até aos 30 dias, amarelo até aos 90 e depois vermelho. O número de dias está sempre escrito. */
 const TOM_DA_FASE: Tom[] = ["bom", "atencao", "atencao", "mau"];
 export const AVISOS: Opcao<Frequencia | "">[] = [{ valor: "", rotulo: "Sem aviso" }, { valor: "semanal", rotulo: "Todas as semanas" }, { valor: "mensal", rotulo: "Todos os meses" }, { valor: "trimestral", rotulo: "De três em três meses" }];
+const PRAZOS: Record<TipoLembrete, string> = { iuc: "Pagar o IUC até", inspecao: "Inspeção até", seguro: "Renovação do seguro" };
 const dias = (n: number) => plural(n, "dia", "dias");
 
 export function montarViatura(v: Viatura): VistaViatura {
@@ -38,20 +40,21 @@ export function montarAberta(v: ViaturaAberta): VistaViaturaAberta {
   const l = v.loja, falta = l && [l.precoCompra === null && "o preço de compra", l.objetivo === null && "o lucro pretendido"].filter(Boolean).join(" e ");
   return {
     ...montarViatura(v), linha: montarLinha(pontos),
-    nota: !pontos.length ? "Ainda não há carros semelhantes suficientes para dar um preço. Voltamos a ver todas as semanas." : pontos.length < 2 ? "A evolução aparece a partir do segundo valor. Medimos o preço todas as semanas." : "Medimos o preço todas as semanas, com os carros semelhantes à venda.",
+    nota: !pontos.length ? "Ainda não há veículos semelhantes suficientes para dar um preço. Voltamos a ver todas as semanas." : pontos.length < 2 ? "A evolução aparece a partir do segundo valor. Medimos o preço todas as semanas." : "Medimos o preço todas as semanas, com os veículos semelhantes à venda.",
     aviso: v.aviso ? `Aviso do preço: ${AVISOS.find((a) => a.valor === v.aviso)!.rotulo.toLowerCase()}.` : "Sem aviso do preço.",
     contas: contasDe(v), faltam: falta ? `Indique ${falta} para ver as contas do lucro.` : l && l.despesas === null ? "Sem contar as despesas." : null,
+    prazos: v.lembretes.tipos.length ? v.lembretes.proximos.map((p) => ({ rotulo: PRAZOS[p.tipo], valor: formatarData(p.dia) })) : null,
   };
 }
 
 export function montarResumoGaragem(r: ResumoGaragem): Indicador[] {
   const l = r.loja;
   return [
-    { id: "carros", rotulo: "Carros", valor: formatarNumero(r.total), detalhe: `A garagem leva ${formatarNumero(r.maximo)}` },
-    { id: "valor", rotulo: "Preço de mercado, no total", valor: r.comValor ? formatarEuros(r.valor) : "Sem preço", detalhe: r.comValor < r.total ? `Com ${plural(r.comValor, "carro", "carros")} em ${formatarNumero(r.total)}` : undefined },
+    { id: "carros", rotulo: "Veículos", valor: formatarNumero(r.total), detalhe: `A garagem leva ${formatarNumero(r.maximo)}` },
+    { id: "valor", rotulo: "Preço de mercado, no total", valor: r.comValor ? formatarEuros(r.valor) : "Sem preço", detalhe: r.comValor < r.total ? `Com ${plural(r.comValor, "veículo", "veículos")} em ${formatarNumero(r.total)}` : undefined },
     ...(l ? [
       { id: "parado", rotulo: "Custo de estarem parados", valor: formatarValor(l.custoParado), detalhe: "Com o custo por dia que indicou" },
-      { id: "lucro", rotulo: l.lucroPerdido !== null && l.lucroPerdido < 0 ? "Lucro ganho desde a entrada" : "Lucro perdido desde a entrada", valor: l.lucroPerdido === null ? "Sem dados" : formatarValor(Math.abs(l.lucroPerdido)), detalhe: l.lucroPerdido === null ? "Faltam os preços de compra" : `Em ${plural(l.comLucro, "carro", "carros")}` },
+      { id: "lucro", rotulo: l.lucroPerdido !== null && l.lucroPerdido < 0 ? "Lucro ganho desde a entrada" : "Lucro perdido desde a entrada", valor: l.lucroPerdido === null ? "Sem dados" : formatarValor(Math.abs(l.lucroPerdido)), detalhe: l.lucroPerdido === null ? "Faltam os preços de compra" : `Em ${plural(l.comLucro, "veículo", "veículos")}` },
     ] : []),
   ];
 }

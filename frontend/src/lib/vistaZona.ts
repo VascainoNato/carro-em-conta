@@ -1,7 +1,7 @@
 import type { Opcao } from "@/types/ecra.types";
-import type { AvisoMercado, EtiquetaAviso, GrupoZonas, Janela, LinhaZona, ListaZona, MercadoZona, VistaAvisoMercado, VistaLinhaZona } from "@/types/zona.types";
-import { posicao } from "./escalas";
-import { comAno, formatarData, formatarEuros, formatarKm, formatarNumero, capitalizar, nomeModelo, plural } from "./formatar";
+import type { AvisoAberto, AvisoMercado, EtiquetaAviso, GraficoAviso, GrupoZonas, Janela, LinhaZona, ListaZona, MercadoZona, VistaAvisoMercado, VistaLinhaZona } from "@/types/zona.types";
+import { montarLinha, posicao } from "./escalas";
+import { comAno, formatarData, formatarDiaMes, formatarEuros, formatarKm, formatarNumero, capitalizar, nomeModelo, plural } from "./formatar";
 import { anuncios } from "./vistaMercado";
 
 const dias = (n: number) => plural(n, "dia", "dias"), mudanca = (l: LinhaZona) => (l.antes && l.mediana ? ((l.mediana - l.antes) / l.antes) * 100 : 0);
@@ -18,9 +18,9 @@ const LISTAS: Record<ListaZona, { nome: string; explica: (dias: number) => strin
 };
 const ASSUNTOS: Record<ListaZona, string> = { mais: "Anúncios", menos: "Anúncios", depressa: "Tempo à venda", "pouca-oferta": "Tempo à venda", parados: "Tempo à venda", subidas: "Preço", descidas: "Preço" };
 export const OPCOES_LISTA: Opcao<ListaZona>[] = (Object.keys(LISTAS) as ListaZona[]).map((valor) => ({ valor, rotulo: LISTAS[valor].nome, grupo: ASSUNTOS[valor] }));
-const GRUPOS: Record<GrupoZonas["grupo"], string> = { sua: "A zona do stand", conjuntos: "Conjuntos", ilhas: "Ilhas", distritos: "Outros distritos" };
-/** A lista de zonas, com a do stand em primeiro. */
-export const montarZonas = (grupos: GrupoZonas[]): Opcao[] => grupos.flatMap(({ grupo, zonas }) => zonas.map((z) => ({ valor: grupo === "sua" ? "distrito" : z, rotulo: z, grupo: GRUPOS[grupo] })));
+const GRUPOS: Record<GrupoZonas["grupo"], string> = { sua: "A sua zona", conjuntos: "Conjuntos", ilhas: "Ilhas", distritos: "Outros distritos" };
+/** A lista de zonas, com a da pessoa ou a do stand em primeiro. */
+export const montarZonas = (grupos: GrupoZonas[], daLoja: boolean): Opcao[] => grupos.flatMap(({ grupo, zonas }) => zonas.map((z) => ({ valor: grupo === "sua" ? "distrito" : z, rotulo: z, grupo: grupo === "sua" && daLoja ? "A zona do stand" : GRUPOS[grupo] })));
 export const JANELAS: Opcao<Janela>[] = [{ valor: "30", rotulo: "30 dias" }, { valor: "90", rotulo: "90 dias" }];
 
 /** O número em destaque não se repete ao lado. */
@@ -46,6 +46,18 @@ export function montarLista(m: MercadoZona, lista: ListaZona, filtrado = false) 
 export function montarCartao(m: MercadoZona) {
   const lista = m.listas.find((l) => l.lista === "depressa")?.linhas.length ? "depressa" : "mais", { nome, linhas } = montarLista(m, lista);
   return { zona: m.zona, nome, linhas: linhas.slice(0, 3) };
+}
+
+export const GRAFICOS: Opcao<GraficoAviso>[] = [{ valor: "preco", rotulo: "Preço" }, { valor: "anuncios", rotulo: "Anúncios" }];
+/** O preço mediano ou o número de anúncios, dia a dia. O gráfico do preço salta os dias com poucos anúncios. */
+export function montarEvolucao({ evolucao, precoMax }: Pick<AvisoAberto, "evolucao" | "precoMax">, qual: GraficoAviso) {
+  const preco = qual === "preco";
+  const pontos = evolucao.flatMap((d) => (preco && d.mediana === null ? [] : [{ id: d.dia, rotulo: formatarDiaMes(d.dia), valor: preco ? d.mediana! : d.anuncios, detalhe: preco ? anuncios(d.anuncios) : d.mediana === null ? "Sem dados" : formatarEuros(d.mediana) }]));
+  return {
+    titulo: preco ? "Evolução do preço mediano" : "Evolução do número de anúncios", colunas: (preco ? ["Dia", "Preço mediano", "Anúncios"] : ["Dia", "Anúncios", "Preço mediano"]) as [string, string, string],
+    linha: montarLinha(pontos, preco ? {} : { formatar: formatarNumero, inteiros: true }),
+    nota: pontos.length < 2 ? (preco ? "A evolução aparece quando houver dois dias com três anúncios ou mais." : "A evolução aparece a partir do segundo dia de recolha.") : precoMax === null ? null : "A evolução conta todos os preços, também os que passam o máximo do aviso.",
+  };
 }
 
 const limite = (a: Pick<AvisoMercado, "anoMin" | "anoMax">) => comAno("", { ano: null, anoMin: a.anoMin, anoMax: a.anoMax });

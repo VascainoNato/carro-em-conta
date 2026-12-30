@@ -12,7 +12,8 @@ export interface Fila {
 }
 /** "db" é a transação que grava a consulta: se uma falhar, a outra também não fica. */
 export type PedirPdf = (db: Db, c: Pick<Consulta, 'id' | 'tipo'>) => Promise<void>;
-export type PedirAviso = (db: Db, notificacao: number) => Promise<void>;
+/** "semPressa" é para o que segue a muita gente de uma vez: os outros emails passam à frente. */
+export type PedirAviso = (db: Db, notificacao: number, semPressa?: boolean) => Promise<void>;
 /** Só o id: os dados da pessoa e a sessão dela nunca ficam escritos na fila. */
 export interface PedidoPdf { consulta: string }
 export interface PedidoAviso { notificacao: number }

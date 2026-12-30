@@ -1,12 +1,22 @@
 import { ExternalLink } from "lucide-react";
+import { Seletor } from "@/components/campos/Seletor";
+import { GraficoLinha } from "@/components/graficos/GraficoLinha";
 import { Button } from "@/components/ui/button";
 import { useAnunciosDoAviso } from "@/hooks/useZona";
 
-/** Os anúncios novos de um aviso, abertos por baixo dele. */
+/** A evolução de um aviso e os anúncios novos, abertos por baixo dele. */
 export function AnunciosAviso({ id, nome }: { id: string; nome: string }) {
-  const { carros, restantes, erro, repetir, fechar } = useAnunciosDoAviso(id);
+  const { evolucao: e, grafico, graficos, verGrafico, carros, restantes, erro, repetir, fechar } = useAnunciosDoAviso(id);
   return (
-    <section aria-label={`Anúncios novos: ${nome}`} className="border-t p-4 sm:col-span-full md:px-5">
+    <section aria-label={`Evolução e anúncios novos: ${nome}`} className="border-t p-4 sm:col-span-full md:px-5">
+      {e && (
+        <div className="mb-5 flex flex-col gap-4 border-b pb-5">
+          <div className="sm:max-w-xs"><Seletor nome="grafico-aviso" legenda="O que quer ver na evolução" opcoes={graficos} valor={grafico} mudar={verGrafico} /></div>
+          {e.linha && <GraficoLinha titulo={e.titulo} linha={e.linha} colunas={e.colunas} />}
+          {e.nota && <p className="text-sm text-muted-foreground">{e.nota}</p>}
+        </div>
+      )}
+      {carros && carros.length > 0 && <h4 className="mb-2 font-heading text-lg font-semibold">Anúncios novos</h4>}
       {erro ? <div role="alert" className="flex flex-col items-start gap-3"><p>{erro}</p><Button variant="outline" className="h-11 px-4 text-base" onClick={repetir}>Tentar novamente</Button></div>
         : !carros ? <p role="status" className="text-muted-foreground">A carregar…</p>
         : !carros.length ? <p className="text-muted-foreground">Não apareceram anúncios novos nos últimos 7 dias.</p> : (

@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { expect, request, type APIRequestContext, type Browser, type BrowserContext } from "@playwright/test";
+import { expect, request, type APIRequestContext, type Browser, type BrowserContext, type Page, type PlaywrightTestArgs, type PlaywrightTestOptions, type PlaywrightWorkerArgs } from "@playwright/test";
 import { CORREIO, SITE } from "./ambiente";
 
 type Funcao = "vendedor" | "gerente";
@@ -37,9 +37,9 @@ export async function dados<T>(resposta: Promise<import("@playwright/test").APIR
 const novaApi = () => request.newContext({ baseURL: SITE, extraHTTPHeaders: { origin: SITE } });
 
 /** Uma conta nova, já com sessão. Pela API, para cada teste começar no que quer confirmar. */
-export async function criarConta(tipo: Exclude<Tipo, Funcao>, nome: string): Promise<Pessoa> {
+export async function criarConta(tipo: Exclude<Tipo, Funcao>, nome: string, concelho = MORADA.concelho): Promise<Pessoa> {
   const api = await novaApi(), email = novoEmail();
-  const { entradaId } = await dados<{ entradaId: string }>(api.post("/api/contas", { data: { email, nome, morada: MORADA, aceitaTermos: true } }));
+  const { entradaId } = await dados<{ entradaId: string }>(api.post("/api/contas", { data: { email, nome, morada: { ...MORADA, concelho }, aceitaTermos: true } }));
   const { id } = await dados<{ id: string }>(api.post("/api/sessoes", { data: { entradaId, codigo: await lerCodigo(email) } }));
   if (tipo === "lojista") await dados(api.put("/api/conta/tipo", { data: { tipo, nomeStand: `Stand ${nome}`, nif: novoNif() } }));
   return { id, email, nome, api };
@@ -71,6 +71,11 @@ export async function lerPdf(bytes: Buffer) {
 /** Um browser com a sessão desta pessoa, no tamanho do projeto que está a correr. */
 export async function abrirComo(browser: Browser, p: Pessoa, opcoes: Parameters<Browser["newContext"]>[0] = {}): Promise<BrowserContext> {
   return browser.newContext({ ...opcoes, storageState: await p.api.storageState() });
+}
+
+/** Uma página já com a sessão de uma conta nova. Os resultados são só para quem tem sessão. */
+export async function comConta({ browser, contextOptions, viewport }: Pick<PlaywrightTestArgs & PlaywrightWorkerArgs & PlaywrightTestOptions, "browser" | "contextOptions" | "viewport">, tipo: Exclude<Tipo, Funcao>, nome = "Zita Zero"): Promise<Page> {
+  return (await abrirComo(browser, await criarConta(tipo, nome), { ...contextOptions, viewport })).newPage();
 }
 
 export const CLIO = { operacao: "comprar", marca: "Renault", modelo: "clio", ano: 2018, km: 90_000, combustivel: null, caixa: null, preco: null, reparacao: 0 } as const;

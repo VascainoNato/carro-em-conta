@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, ChevronsUpDown, CircleCheck, Gauge, Mail, MailX, RotateCw, Search, Send, UserCheck, UserCog, UserPlus, UserX } from "lucide-react";
 import { IconeChat, IconeConsultas } from "@/components/base/IconesFerramenta";
 import { Acoes, type Acao } from "@/components/base/Acoes";
+import { ACOES, CABECA, CABECALHO, CORPO, LINHA, PRIMEIRA, TABELA } from "@/components/base/estilosTabela";
 import { Campo } from "@/components/campos/Campo";
 import { Carro } from "@/components/cenas/Carro";
 import { Seletor } from "@/components/campos/Seletor";
@@ -22,7 +23,6 @@ const PODE: Record<FuncaoEquipa, string> = {
   vendedor: "Faz consultas e usa o chat. Só vê as consultas que fez ou que lhe enviaram.",
   gerente: "Faz o mesmo que um vendedor, vê as consultas de toda a loja, e convida e suspende vendedores.",
 };
-const CABECA = "h-11 px-3 text-left font-medium first:pl-5 last:pr-3";
 
 const Estado = ({ linha: l }: { linha: LinhaEquipa }) => (
   <span className="inline-flex items-center gap-2 whitespace-nowrap"><span aria-hidden className={`size-2.5 shrink-0 rounded-full ${l.expirado ? "bg-mau" : ESTADOS[l.estado]}`} />{l.rotuloEstado}</span>
@@ -85,15 +85,15 @@ export function ListaColaboradores() {
             )}
             <div className="overflow-hidden rounded-xl border bg-card">
               {!lista.linhas.length ? <div className="flex flex-col items-start gap-4 p-5 md:p-6"><p>Nenhuma pessoa corresponde aos filtros.</p><Button variant="outline" className="h-11 px-4 text-base" onClick={lista.tirarFiltros}>Ver todos</Button></div> : (
-                <table className="w-full max-md:block">
+                <table className={TABELA}>
                   <caption className="sr-only">Pessoas da loja e convites por aceitar</caption>
-                  <thead className="border-b bg-muted/60 text-sm text-muted-foreground max-md:sr-only">
+                  <thead className={CABECALHO}>
                     <tr>{coluna("nome", "Pessoa")}<th scope="col" className={`${CABECA} max-lg:hidden`}>Função</th><th scope="col" className={CABECA}>Estado</th>{coluna("consultas", "Consultas", true)}{coluna("desde", "Na loja desde")}<th scope="col" className="w-14"><span className="sr-only">Ações</span></th></tr>
                   </thead>
-                  <tbody className="divide-y max-md:block">
+                  <tbody className={CORPO}>
                     {lista.linhas.map((l) => (
-                      <tr key={l.id} className="transition-colors hover:bg-secondary/50 max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-2 max-md:py-4 max-md:pr-2 max-md:pl-4">
-                        <th scope="row" className="text-left font-normal md:py-3 md:pr-3 md:pl-5">
+                      <tr key={l.id} className={LINHA}>
+                        <th scope="row" className={PRIMEIRA}>
                           <span className="flex items-center gap-4 max-md:gap-3">
                             {l.convite ? <span aria-hidden className="flex h-9 w-15 shrink-0 items-center justify-center rounded-md border-2 border-dashed border-muted-foreground/50 text-muted-foreground"><Mail className="size-4" /></span> : <PlacaPessoa texto={l.iniciais} apagada={l.estado === "suspenso"} />}
                             <span className="min-w-0"><span className={`block leading-snug font-semibold wrap-anywhere ${l.convite ? "" : "text-lg"}`}>{l.nome}</span><span className="block text-sm text-muted-foreground wrap-anywhere">{l.email && <>{l.email}<span className="max-md:hidden lg:hidden"> · </span></>}<span className="max-md:hidden lg:hidden">{l.funcao}</span></span>{l.limite !== null && <span className="block text-sm text-muted-foreground">Limite de compra: {formatarEuros(l.limite)}</span>}</span>
@@ -103,7 +103,7 @@ export function ListaColaboradores() {
                         <td className="md:px-3 max-md:col-start-1 max-md:row-start-2 max-md:mt-2 max-md:text-sm"><Estado linha={l} /><span className="text-muted-foreground md:hidden"> · {l.funcao}</span></td>
                         <td className="tabular-nums md:px-3 md:text-right max-md:hidden">{l.consultas}</td>
                         <td className="text-muted-foreground tabular-nums md:px-3 max-md:col-start-1 max-md:row-start-3 max-md:text-sm"><span className="md:hidden">{l.convite ? "" : `${l.numero === 1 ? "1 consulta" : `${l.consultas} consultas`} · na loja desde `}</span>{l.desde}</td>
-                        <td className="md:w-14 md:pr-3 max-md:col-start-2 max-md:row-start-1">{acoesDe(l).length > 0 && <Acoes nome={l.nome} acoes={acoesDe(l)} ocupado={ocupado || aAbrir} />}</td>
+                        <td className={ACOES}>{acoesDe(l).length > 0 && <Acoes nome={l.nome} acoes={acoesDe(l)} ocupado={ocupado || aAbrir} />}</td>
                       </tr>
                     ))}
                   </tbody>

@@ -14,7 +14,7 @@ export type ValoresFiltro = Record<CampoFiltro, string>;
 
 export const SEM_FILTROS: ValoresFiltro = { nome: "", veiculo: "", resultado: "", dataMin: "", dataMax: "", anoMin: "", anoMax: "", kmMin: "", kmMax: "", precoMin: "", precoMax: "", valorMin: "", valorMax: "" };
 const CAMPOS = Object.keys(SEM_FILTROS) as CampoFiltro[];
-export const LEGENDAS: Record<Intervalo, string> = { data: "Data da consulta", ano: "Ano do carro", km: "Quilómetros", preco: "Preço que indicou", valor: "Preço do resultado" };
+export const LEGENDAS: Record<Intervalo, string> = { data: "Data da consulta", ano: "Ano do veículo", km: "Quilómetros", preco: "Preço que indicou", valor: "Preço do resultado" };
 /** Os códigos da API (RESULTADOS, em consulta.types.ts do backend), com as palavras que a lista mostra. */
 export const RESULTADOS: Opcao[] = [
   { valor: "", rotulo: "Todos" }, { valor: "bom-preco", rotulo: "Bom preço" }, { valor: "preco-normal", rotulo: "Preço normal" }, { valor: "caro", rotulo: "Caro" },
@@ -23,12 +23,21 @@ export const RESULTADOS: Opcao[] = [
 ];
 
 const { textoOpcional, dataOpcional: data, anoOpcional: ano, kmOpcional: km, eurosOpcional: euros } = regras;
+/** O "até" não pode ficar antes do "de". */
+export function conferirIntervalo(de: string | number | null, ate: string | number | null, campo: string, ctx: z.core.$RefinementCtx) {
+  if (de !== null && ate !== null && de > ate) ctx.addIssue({ code: "custom", path: [campo], message: "Tem de ser igual ou maior do que o primeiro." });
+}
+/** "2015 a 2018", "a partir de 2015", "até 2018". Null se não filtra. */
+export function textoIntervalo<T extends string | number>(de: T | undefined, ate: T | undefined, ler: (v: T) => string): string | null {
+  if (de === undefined) return ate === undefined ? null : `até ${ler(ate)}`;
+  return ate === undefined ? `a partir de ${ler(de)}` : de === ate ? ler(de) : `${ler(de)} a ${ler(ate)}`;
+}
 /** As mesmas regras da API, que volta sempre a conferir. */
 export const filtrosSchema = z.object({
   nome: textoOpcional(60), veiculo: textoOpcional(60), resultado: z.string().refine((r) => RESULTADOS.some((o) => o.valor === r), "Escolha um resultado da lista."),
   dataMin: data, dataMax: data, anoMin: ano, anoMax: ano, kmMin: km, kmMax: km, precoMin: euros, precoMax: euros, valorMin: euros, valorMax: euros,
 }).superRefine((f, ctx) => {
-  for (const i of INTERVALOS) { const de = f[`${i}Min`], ate = f[`${i}Max`]; if (de !== null && ate !== null && de > ate) ctx.addIssue({ code: "custom", path: [`${i}Max`], message: "Tem de ser igual ou maior do que o primeiro." }); }
+  for (const i of INTERVALOS) conferirIntervalo(f[`${i}Min`], f[`${i}Max`], `${i}Max`, ctx);
 // Os campos vazios não são filtros.
 }).transform((f) => Object.fromEntries(Object.entries(f).filter(([, v]) => v !== null && v !== "")) as FiltrosAvancados);
 
@@ -56,13 +65,11 @@ const FORMATOS: Record<Intervalo, (v: string | number) => string> = { data: (v) 
 export function etiquetasDe(f: FiltrosAvancados): Etiqueta[] {
   const simples: Etiqueta[] = [];
   if (f.nome) simples.push({ id: "nome", texto: `Nome ou número: ${f.nome}`, campos: ["nome"] });
-  if (f.veiculo) simples.push({ id: "veiculo", texto: `Carro: ${f.veiculo}`, campos: ["veiculo"] });
+  if (f.veiculo) simples.push({ id: "veiculo", texto: `Veículo: ${f.veiculo}`, campos: ["veiculo"] });
   if (f.resultado) simples.push({ id: "resultado", texto: `Resultado: ${RESULTADOS.find((r) => r.valor === f.resultado)?.rotulo}`, campos: ["resultado"] });
   return [...simples, ...INTERVALOS.flatMap((i): Etiqueta[] => {
-    const de = f[`${i}Min`], ate = f[`${i}Max`], ler = FORMATOS[i];
-    if (de === undefined && ate === undefined) return [];
-    const texto = de === undefined ? `até ${ler(ate!)}` : ate === undefined ? `a partir de ${ler(de)}` : de === ate ? ler(de) : `${ler(de)} a ${ler(ate)}`;
-    return [{ id: i, texto: `${LEGENDAS[i]}: ${texto}`, campos: [`${i}Min`, `${i}Max`] }];
+    const texto = textoIntervalo(f[`${i}Min`], f[`${i}Max`], FORMATOS[i]);
+    return texto === null ? [] : [{ id: i, texto: `${LEGENDAS[i]}: ${texto}`, campos: [`${i}Min`, `${i}Max`] }];
   })];
 }
 export const tirar = (f: FiltrosAvancados, campos: CampoFiltro[]): FiltrosAvancados => Object.fromEntries(Object.entries(f).filter(([c]) => !campos.includes(c as CampoFiltro)));

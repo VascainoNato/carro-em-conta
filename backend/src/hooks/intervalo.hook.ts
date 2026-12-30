@@ -14,7 +14,7 @@ export function avisoLargo(min: Limite, max: Limite, esteAno: number): string | 
   const largura = larguraAnos(min, max, esteAno);
   if (!temIntervalo(min, max) || largura < ANOS_INTERVALO_LARGO) return null;
   const quais = typeof min !== 'number' ? `até ${max}` : typeof max !== 'number' ? `desde ${min}` : `de ${min} a ${max} (${largura} anos)`;
-  return `Pesquisou carros ${quais}. Com um intervalo tão largo, os preços podem apresentar discrepâncias. Para um valor mais exato, escolha menos anos.`;
+  return `Pesquisou veículos ${quais}. Com um intervalo tão largo, os preços podem apresentar discrepâncias. Para um valor mais exato, escolha menos anos.`;
 }
 
 /** Os códigos são os mesmos das outras respostas, para as listas e as contagens as juntarem. */

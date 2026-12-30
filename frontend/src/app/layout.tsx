@@ -15,8 +15,8 @@ export const metadata: Metadata = {
   // O título e a descrição são os de cada página.
   openGraph: { siteName: "TabelAuto", type: "website", locale: "pt_PT" },
   twitter: { card: "summary_large_image" },
-  title: "TabelAuto | Compare antes de comprar ou vender carro",
-  description: "A ferramenta que o ajuda a comprar e a vender carros usados em Portugal: compare com o mercado e veja se o preço é bom, normal ou caro.",
+  title: "TabelAuto | Compare antes de comprar ou vender veículo",
+  description: "A ferramenta que o ajuda a comprar e a vender veículos usados em Portugal: compare com o mercado e veja se o preço é bom, normal ou caro.",
 };
 
 /** Corre antes de se ver a página: a entrada só aparece uma vez por visita. */

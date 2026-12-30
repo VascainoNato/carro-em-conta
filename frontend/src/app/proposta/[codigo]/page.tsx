@@ -9,11 +9,11 @@ import { Inexistente } from "./inexistente";
 interface Props { params: Promise<{ codigo: string }> }
 
 /** Fora dos motores de busca, e sem dados do negócio na pré-visualização do link. */
-export const metadata: Metadata = { title: "Proposta | TabelAuto", description: "Uma proposta de uma loja, com o carro, o preço e a validade.", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Proposta | TabelAuto", description: "Uma proposta de uma loja, com o veículo, o preço e a validade.", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 async function Folha({ params }: Props) {
   const { codigo } = await params, p = await lerProposta(codigo);
-  return p ? <FolhaProposta p={montarProposta(p)} pdf={<PdfProposta codigo={codigo} />} /> : <Inexistente />;
+  return p ? <FolhaProposta p={montarProposta(p)} codigo={codigo} pdf={<PdfProposta codigo={codigo} />} /> : <Inexistente />;
 }
 
 export default function PaginaProposta({ params }: Props) {

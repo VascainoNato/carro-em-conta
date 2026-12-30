@@ -1,4 +1,3 @@
-import { emTransacao } from '../config/bd.ts';
 import { hoje } from '../config/datas.ts';
 import { funcoesCom } from '../config/permissoes.ts';
 import { DESCONTO_PADRAO } from '../config/regras.ts';
@@ -7,17 +6,21 @@ import { metaDaPagina } from '../hooks/pagina.hook.ts';
 import { palavrasDe } from '../hooks/pesquisa.hook.ts';
 import { ErroApi } from '../middlewares/erroApi.ts';
 import { conversasCom, participantesDe, retirarConsulta } from '../models/chat.model.ts';
-import { cancelarConsulta, estadoDaPropria, guardarConsulta, idDoNumero, contarConsultas, listarCanceladas, listarConsultas, listarPartilhadas, lojaQueVe, marcarPartilhada, numeroRepetido, obterCancelada, obterConsulta, procurarConsultas, ultimosCarros, reativarConsulta, renomearConsulta } from '../models/consulta.model.ts';
+import { cancelarConsulta, estadoDaPropria, guardarConsulta, idDoNumero, contarConsultas, listarCanceladas, listarConsultas, listarPartilhadas, lojaQueVe, marcarPartilhada, mudarInteresse, numeroRepetido, obterCancelada, obterConsulta, procurarConsultas, ultimosCarros, reativarConsulta, renomearConsulta } from '../models/consulta.model.ts';
 import { listarPartilhasDe } from '../models/partilha.model.ts';
 import type { Conta } from '../types/conta.types.ts';
-import type { AcessosConsulta, Consulta, ConsultaCancelada, ConsultaVista, FiltroAvancado, FiltroLista, PedidoConsulta, ResultadoConsulta, ResumoConsultas, VistoConsulta } from '../types/consulta.types.ts';
+import type { AcessosConsulta, Consulta, ConsultaCancelada, ConsultaVista, FiltroAvancado, FiltroLista, Interesse, NovaConsulta, PedidoConsulta, ResultadoConsulta, ResumoConsultas, VistoConsulta } from '../types/consulta.types.ts';
 import type { Db } from '../types/db.types.ts';
 import type { FiltroMercado } from '../types/mercado.types.ts';
 import type { Fatia, MetaPagina } from '../types/pagina.types.ts';
 import type { ContextoContas } from '../types/sessao.types.ts';
+import { exigirSemCliente, guardarSimulacao } from './atendimento.service.ts';
+import { avaliarAnuncio } from './anuncioColado.service.ts';
 import { avaliar } from './avaliacao.service.ts';
 import { comparar, evolucao, mercado, veiculos } from './mercado.service.ts';
+import { comAvisos } from './notificacao.service.ts';
 import { simular } from './simulacao.service.ts';
+import { exigirSemPedido } from './solicitacao.service.ts';
 
 /** O mesmo que GET /mercado/veiculos dá sem se pedir outro número. */
 const CARROS_POR_PAGINA = 10;
@@ -36,7 +39,7 @@ async function calcular(db: Db, p: PedidoConsulta): Promise<{ resultado: Resulta
     return { resultado: { resultados: modelos.map(({ resumo: { anuncios, mediana } }) => ({ anuncios, mediana })) }, visto: { modelos } };
   }
   const { entrada, contas } = p;
-  const [avaliacao, doMercado] = await Promise.all([avaliar(db, entrada), p.tipo === 'calculadora' ? verMercado(db, entrada) : null]);
+  const [avaliacao, doMercado] = await Promise.all([p.tipo === 'anuncio' ? avaliarAnuncio(db, entrada, p.link) : avaliar(db, entrada), p.tipo === 'calculadora' ? verMercado(db, entrada) : null]);
   const { precos } = avaliacao, resposta = avaliacao.analise ?? avaliacao.intervalo, preco = precos?.mercado ?? null;
   // Na calculadora, a pessoa pode pôr outro valor no lugar do preço do mercado.
   const mediana = (p.tipo === 'calculadora' && p.contas?.mediana) || preco;
@@ -51,12 +54,14 @@ async function calcular(db: Db, p: PedidoConsulta): Promise<{ resultado: Resulta
 
 const TENTATIVAS = 3;
 /** A consulta e o pedido do PDF gravam-se juntos: ou ficam os dois, ou nenhum. */
-export async function guardar({ db, fila }: Pick<ContextoContas, 'db' | 'fila'>, { id, loja }: Conta, p: PedidoConsulta): Promise<Consulta> {
+export async function guardar(ctx: Pick<ContextoContas, 'db' | 'fila' | 'avisos'>, conta: Conta, { interesse = null, solicitacao = null, ...p }: NovaConsulta): Promise<Consulta> {
+  const { db, fila } = ctx, { id, loja, tipo } = conta;
   const [{ resultado, visto }, pedirPdf] = await Promise.all([calcular(db, p), fila.abrir()]);
   for (let vez = 1; ; vez++) {
     try {
-      return await emTransacao(db, async t => {
-        const c = await guardarConsulta(t, { contaId: id, lojaId: loja?.id ?? null }, p, resultado, visto, hoje());
+      return await comAvisos(ctx, { email: false }, async t => {
+        const c = await guardarConsulta(t, { contaId: id, lojaId: loja?.id ?? null }, p, resultado, visto, hoje(), { interesse: tipo === 'particular' ? interesse : null, solicitacao });
+        if (solicitacao) await guardarSimulacao(t, conta, solicitacao, c);
         await pedirPdf(t, c);
         return c;
       });
@@ -114,6 +119,7 @@ async function avisarConversas({ db, avisos }: ContextoContas, consulta: string)
 }
 /** Sai da lista e deixa de abrir para toda a gente, mas fica guardada. */
 export async function cancelar(ctx: ContextoContas, contaId: string, id: string): Promise<null> {
+  await exigirSemPedido(ctx.db, contaId, id); await exigirSemCliente(ctx.db, id);
   if (await cancelarConsulta(ctx.db, contaId, id)) await avisarConversas(ctx, id);
   else if (!(await estadoDaPropria(ctx.db, contaId, id))) throw falta();
   return null;
@@ -127,6 +133,13 @@ export async function renomear(ctx: ContextoContas, contaId: string, id: string,
   const c = ouFalta(await renomearConsulta(ctx.db, contaId, id, nome));
   await avisarConversas(ctx, id);
   return c;
+}
+
+/** Os profissionais não o indicam. */
+export async function dizerInteresse(db: Db, conta: Conta, id: string, i: Interesse): Promise<Consulta> {
+  if (conta.tipo !== 'particular') throw falta();
+  if (i.intencao === 'valor') await exigirSemPedido(db, conta.id, id);
+  return ouFalta(await mudarInteresse(db, conta.id, id, i));
 }
 
 async function exigirAtiva(db: Db, contaId: string, id: string) {

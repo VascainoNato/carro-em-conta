@@ -3,26 +3,28 @@ import type { Veredicto } from '../types/simulacao.types.ts';
 import type { ContasLojista } from '../types/consulta.types.ts';
 import type { Acao, EstadoNoQuadro, EventoProcesso, MotivoPerda, Pontos, Preco, Processo } from '../types/processo.types.ts';
 import type { Consulta } from '../types/consulta.types.ts';
+import { A_TRATAR } from '../config/solicitacoes.ts';
 import { passoDe } from '../config/processos.ts';
 import { tratar } from './consulta.model.ts';
 import { COM_COLUNA } from './quadro.model.ts';
 
 /** O que está gravado. O que cada pessoa pode fazer decide-se depois. */
-export interface LinhaProcesso { consulta: Consulta; valorInicial: number | null; autor: { id: string; nome: string }; processo: Omit<Processo, 'acoes' | 'destinos'>; corrigidas: ContasLojista | null; /** Alguém já corrigiu ou aprovou o valor. */ fixado: boolean }
+export interface LinhaProcesso { consulta: Consulta; valorInicial: number | null; autor: { id: string; nome: string }; processo: Omit<Processo, 'acoes' | 'destinos'>; /** O pedido de cliente a que responde. */ pedido: string | null; corrigidas: ContasLojista | null; /** Alguém já corrigiu ou aprovou o valor. */ fixado: boolean }
 
 const numero = (v: any) => (v === null || v === undefined ? null : Number(v));
-/** Ao comprar, conta o preço pedido e, sem ele, o que a lista mostra. */
+/** As simulações ficam fora do quadro até a loja responder com elas. Ao comprar, conta o preço pedido e, sem ele, o que a lista mostra. */
 const LINHA = `select q.id, q.numero, q.nome, q.pedido, q.resultado, q.feita_em, q.partilhada_em, c.id autor_id, c.nome autor, coalesce(p.estado, 'consulta') no_quadro, coalesce(p.versao, 0) versao,
     coalesce(p.mudou_em, q.feita_em) desde, p.contas corrigidas, p.valor corrigido, p.veredicto novo_veredicto, p.aprovada_em, p.preco_final, p.motivo, p.coluna_id, p.posicao, p.minimo, p.pedido pontos, qc.nome coluna_nome,
+    (select a.solicitacao_id from atendimento a join solicitacao s on s.id = a.solicitacao_id where a.consulta_id = q.id and a.estado = any('{${A_TRATAR.join(',')}}'::text[]) and s.estado <> 'encerrada') pedido_de,
     case when coalesce(q.pedido->'contas'->>'operacao', q.pedido->'entrada'->>'operacao') = 'comprar' and coalesce(q.preco_ate, p.valor, q.valor) > c.limite_compra then c.limite_compra end acima
   from consulta q join conta c on c.id = q.conta_id left join processo p on p.consulta_id = q.id ${COM_COLUNA}
-  where q.loja_id = $1 and q.cancelada_em is null and q.tipo_lista <> 'comparar'`;
+  where q.loja_id = $1 and q.cancelada_em is null and q.tipo_lista <> 'comparar' and q.atendimento_id is null`;
 
 function montar(l: any): LinhaProcesso {
   const base = tratar(l) as Exclude<Consulta, { tipo: 'comparacao' }>, valor = numero(l.corrigido);
   const consulta = { ...base, ...(l.corrigidas && { contas: l.corrigidas }), ...(valor !== null && { valor, veredicto: l.novo_veredicto }) } as Consulta;
   return {
-    consulta, valorInicial: base.valor, autor: { id: l.autor_id, nome: l.autor }, corrigidas: l.corrigidas, fixado: valor !== null,
+    consulta, valorInicial: base.valor, autor: { id: l.autor_id, nome: l.autor }, corrigidas: l.corrigidas, fixado: valor !== null, pedido: l.pedido_de,
     processo: { estado: l.no_quadro, versao: l.versao, desde: new Date(l.desde).toISOString(), aprovada: l.aprovada_em !== null, precoFinal: numero(l.preco_final), motivo: l.motivo, acimaDoLimite: numero(l.acima), posicao: l.posicao, minimo: numero(l.minimo), pedido: l.no_quadro === 'alteracoes' ? l.pontos : null, coluna: l.coluna_id, passo: passoDe(l.no_quadro, l.coluna_nome) },
   };
 }

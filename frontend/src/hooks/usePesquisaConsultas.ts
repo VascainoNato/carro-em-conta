@@ -36,7 +36,7 @@ export function usePesquisaConsultas() {
     : aProcurar ? "A procurar…"
     : numero && outra.error instanceof ErroHttp && outra.error.codigo === "CONSULTA_CANCELADA" ? `A consulta ${numero} está cancelada. Pode reativá-la em Consultas, no separador Canceladas.`
     : numero && outra.error instanceof ErroHttp && outra.error.codigo === "CONSULTA_INDISPONIVEL" ? `A consulta ${numero} está cancelada. Só quem a fez a pode reativar.`
-    : !procurado ? "Ainda não consultou nenhum carro. Os preços que vir aparecem aqui."
+    : !procurado ? "Ainda não consultou nenhum veículo. Os preços que vir aparecem aqui."
     : `Nenhuma consulta com “${procurado}”.`;
   const total = data?.total ?? 0;
   return {

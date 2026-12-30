@@ -70,7 +70,7 @@ function Acessos({ consulta }: Pick<Props, "consulta">) {
       {a.erroTirar && <p role="alert" className="text-destructive">{a.erroTirar}</p>}
       {a.conversas.length > 0 && (
         <section aria-labelledby="acessos-pessoas">
-          <h3 id="acessos-pessoas" className="mb-2 text-lg font-semibold">Pessoas da loja</h3>
+          <h3 id="acessos-pessoas" className="mb-2 text-lg font-semibold">Pessoas com acesso</h3>
           <ul className="divide-y rounded-xl border">
             {a.conversas.map((v) => <Acesso key={v.id} {...comum(v.id)} icone={<Users />} nome={v.nome} selo={v.ve} detalhe={v.detalhe} acao={<><UserX aria-hidden className="size-5" /><span className="max-sm:sr-only">Remover</span></>} aviso={`${v.grupo ? "Este grupo" : "Esta pessoa"} deixa de ver a consulta. A mensagem e o PDF são eliminados da conversa.`} tirar={() => a.retirar(v.id)} />)}
           </ul>

@@ -45,6 +45,16 @@ export interface AnaliseIntervalo {
   /** Quantos dos parecidos têm o preço dentro do intervalo. */
   dentro: number;
 }
+/** O que vimos de um anúncio, recolha a recolha. */
+export interface HistoriaAnuncio {
+  fonte: string;
+  /** Falso quando saiu do mercado, o que não quer dizer vendido. */
+  aVenda: boolean; vistoEm: string;
+  dias: number; /** O anúncio já existia na primeira recolha: o número de dias é um mínimo. */ diasMinimo: boolean;
+  precoInicial: number; preco: number;
+  /** Um por cada dia em que o preço mudou, do mais antigo para o mais recente. */
+  precos: { data: string; preco: number }[];
+}
 export interface PontoModelo { modelo: string; mediana: number; anuncios: number }
 /** Outro modelo com um preço de mercado próximo. Não diz nada sobre o tamanho nem a categoria. */
 export interface ModeloProximo { marca: string; modelo: string; ano: number; mediana: number; km: number | null; anuncios: number }
@@ -89,6 +99,8 @@ export interface Avaliacao {
   /** null sem preço de mercado. */
   detalhe: DetalheAvaliacao | null;
   avisos: string[];
+  /** Só ao avaliar um anúncio pelo link: o que sabemos dele, ou null se não o temos. */
+  anuncio?: HistoriaAnuncio | null;
 }
 /** "grupo" e "versao" só existem quando o modelo se escolhe em dois passos. "parte": estes anúncios já estão contados na linha do modelo todo. */
 export interface ModeloCatalogo { modelo: string; anuncios: number; grupo: string | null; versao: string | null; parte: boolean }

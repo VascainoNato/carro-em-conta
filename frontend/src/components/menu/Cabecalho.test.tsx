@@ -17,7 +17,7 @@ jest.mock("next/navigation", () => ({ usePathname: () => caminho, useRouter: () 
 jest.mock("@/services/conta.service"); jest.mock("@/services/notificacao.service");
 const api = jest.mocked(contas);
 
-const ANA = { id: "ana", nome: "Ana Silva", email: "ana@exemplo.pt", tipo: "lojista", stand: { nome: "Auto Silva", nif: "501964843", verificado: false }, loja: { id: "l1", nome: "Auto Silva" }, permissoes: ["consultas:proprias", "conta:editar", "conta:tipo", "loja:editar", "colaboradores:gerir", "consultas:loja", "chat:usar", "chat:grupos"], criadaEm: "", morada: { rua: "Rua A, 1", codigoPostal: "1000-001", localidade: "Lisboa", concelho: { codigo: "1106", nome: "Lisboa", distrito: "Lisboa" } } } satisfies Conta;
+const ANA = { id: "ana", nome: "Ana Silva", email: "ana@exemplo.pt", tipo: "lojista", stand: { nome: "Auto Silva", nif: "501964843", verificado: false }, loja: { id: "l1", nome: "Auto Silva" }, permissoes: ["consultas:proprias", "conta:editar", "conta:tipo", "loja:editar", "colaboradores:gerir", "consultas:loja", "chat:usar", "chat:conversar", "chat:grupos"], criadaEm: "", morada: { rua: "Rua A, 1", codigoPostal: "1000-001", localidade: "Lisboa", concelho: { codigo: "1106", nome: "Lisboa", distrito: "Lisboa" } } } satisfies Conta;
 const CLIO: Consulta = { tipo: "avaliacao", id: "um", numero: "TA-7K4M-92QX", nome: null, feitaEm: "2026-12-26T09:05:00.000Z", partilhadaEm: null, mercado: 13200, valor: null, veredicto: { codigo: "caro", mensagem: "Caro" }, contas: null, entrada: { operacao: "comprar", marca: "Renault", modelo: "clio", ano: 2018, km: 85000, combustivel: null, caixa: null, preco: null, reparacao: 0 } };
 
 /** O cabeçalho lê tudo das stores e do React Query: basta dizer onde se está e quem tem sessão. */
@@ -56,10 +56,12 @@ test("o menu mostra todas as páginas, assinala a atual e fecha ao escolher", ()
   expect(useCabecalhoStore.getState().menuAberto).toBe(false);
 });
 
-test("com sessão, a pesquisa toma o lugar das páginas; sem menu lateral, também não há menu do telemóvel", () => {
+test("com sessão, a pesquisa toma o lugar das páginas, e o cabeçalho é o do painel mesmo onde não há menu lateral", () => {
   montar("/painel/conta", ANA);
   for (const nome of ["Iniciar sessão", "Comprar", "Vender", "Comparar", "Calculadora"]) expect(screen.queryByRole("link", { name: nome })).toBeNull();
-  expect(screen.queryByRole("button", { name: "Abrir menu" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
+  expect(within(screen.getByRole("dialog", { name: "Menu" })).getByRole("link", { name: "Consultas" })).toHaveAttribute("href", "/painel/consultas");
+  act(() => mudarMenu(false));
   expect(screen.getByRole("combobox", { name: "Procurar nas suas consultas" })).toBeInTheDocument();
 });
 
@@ -89,7 +91,7 @@ test("sem consultas, a pesquisa diz que não há", () => {
   montar("/painel", ANA);
   act(() => mudarPesquisa(true));
   expect(screen.queryByRole("option")).toBeNull();
-  expect(screen.getByText(/Ainda não consultou nenhum carro/)).toBeInTheDocument();
+  expect(screen.getByText(/Ainda não consultou nenhum veículo/)).toBeInTheDocument();
 });
 
 test("no painel, o menu do telemóvel tem as páginas do menu lateral e não pede para entrar", () => {

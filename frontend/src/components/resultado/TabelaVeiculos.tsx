@@ -29,7 +29,7 @@ export function TabelaVeiculos({ tabela, paginacao, aMudar }: Props) {
           ))}
         </TableBody>
       </Table>
-      {paginacao && <Paginacao {...paginacao} nome="carros à venda" inicio={inicio} />}
+      {paginacao && <Paginacao {...paginacao} nome="veículos à venda" inicio={inicio} />}
     </div>
   );
 }

@@ -14,9 +14,9 @@ const PEDIDO: PedidoPartilha = {
   tipo: "avaliacao", contas: { perfil: "lojista", operacao: "comprar", objetivo: 1500, reparacao: 0, preco: 9900, iva: true, mediana: null },
   entrada: { operacao: "comprar", marca: "Renault", modelo: "clio", ano: 2020, km: 88000, combustivel: null, caixa: null, preco: null, reparacao: 0 },
 };
-const montar = (consulta: string | null = null, comEquipa = false) => {
+const montar = (consulta: string | null = null, comQuem: "loja" | "stands" | null = null) => {
   const cliente = new QueryClient();
-  return renderHook(() => usePartilha(PEDIDO, consulta, comEquipa), { wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={cliente}>{children}</QueryClientProvider> });
+  return renderHook(() => usePartilha(PEDIDO, consulta, comQuem), { wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={cliente}>{children}</QueryClientProvider> });
 };
 beforeEach(() => { jest.resetAllMocks(); jest.mocked(consultas).marcarPartilhada.mockResolvedValue({ id: "c1" } as Awaited<ReturnType<typeof consultas.marcarPartilhada>>); });
 
@@ -44,7 +44,7 @@ test("para fora, o lucro só segue se a pessoa o escolher", async () => {
 });
 test("numa loja, começa nos colegas e só cria o link se a pessoa o pedir", async () => {
   api.criarPartilha.mockResolvedValue({ codigo: "abc", expiraEm: "2027-03-26T10:00:00.000Z" });
-  const { result } = montar("c1", true);
+  const { result } = montar("c1", "loja");
   act(() => result.current.abrir());
   expect([result.current.destino, result.current.modo]).toEqual(["pessoas", "tudo"]);
   await act(async () => {});
@@ -52,6 +52,13 @@ test("numa loja, começa nos colegas e só cria o link se a pessoa o pedir", asy
   act(() => result.current.mudarDestino!("link"));
   expect(result.current.modo).toBe("mercado");
   await waitFor(() => expect(result.current.estado).toBe("pronto"));
+});
+test("um particular a falar com um stand pode enviar-lhe o resultado, e as contas só seguem se quiser", async () => {
+  api.criarPartilha.mockResolvedValue({ codigo: "abc", expiraEm: "2027-03-26T10:00:00.000Z" });
+  const { result } = montar("c1", "stands");
+  expect([result.current.destino, result.current.modo]).toEqual(["link", "mercado"]);
+  act(() => result.current.mudarDestino!("pessoas"));
+  expect([result.current.destino, result.current.modo]).toEqual(["pessoas", "mercado"]);
 });
 test("se falhar, diz porquê e deixa tentar outra vez", async () => {
   api.criarPartilha.mockRejectedValueOnce(new ErroHttp("API_INDISPONIVEL", "Sem servidor.")).mockResolvedValue({ codigo: "abc", expiraEm: "2027-03-26T10:00:00.000Z" });

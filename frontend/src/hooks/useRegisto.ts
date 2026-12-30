@@ -18,6 +18,7 @@ import { mensagemDe, useCodigo } from "./useCodigo";
 import { useCodigoPostal } from "./useCodigoPostal";
 import { useConta } from "./useConta";
 import { usePasso } from "./usePasso";
+import { trazerPendente } from "./usePendente";
 
 export interface ValoresRegisto { nome: string; email: string; nomeStand: string; nif: string; rua: string; codigoPostal: string; localidade: string; concelho: string; termos: string }
 const VAZIO: Omit<ValoresRegisto, "email"> = { nome: "", nomeStand: "", nif: "", rua: "", codigoPostal: "", localidade: "", concelho: "", termos: "" };
@@ -82,7 +83,10 @@ export function useRegisto(perfil: Perfil, convite?: ConviteRegisto) {
     enviar: ({ conta: nova }) => criarConta(nova),
     confirmar: async (entradaId, c, { stand }) => {
       aberta.current ??= await abrirSessao(entradaId, c);
-      return stand && aberta.current.tipo === "particular" ? passarALojista(stand) : aberta.current;
+      if (stand && aberta.current.tipo === "particular") aberta.current = await passarALojista(stand);
+      // Só depois do stand: a consulta de um profissional é da loja dele.
+      await trazerPendente();
+      return aberta.current;
     },
     aoEnviar: () => ir("codigo"),
     aoConfirmar: (nova, p) => setFeita({ conta: nova, jaExistia: jaExistia(nova, p) }),
@@ -90,7 +94,7 @@ export function useRegisto(perfil: Perfil, convite?: ConviteRegisto) {
 
   // O link do convite só foi para o email convidado, por isso não é preciso um código: a conta abre logo.
   const adesao = useMutation({
-    mutationFn: ({ conta: { nome, morada } }: Pedido) => aceitarConvite({ token: convite!.token, nome, morada, aceitaTermos: true }),
+    mutationFn: async ({ conta: { nome, morada } }: Pedido) => { const nova = await aceitarConvite({ token: convite!.token, nome, morada, aceitaTermos: true }); await trazerPendente(); return nova; },
     onSuccess: (nova) => setFeita({ conta: nova, jaExistia: false }), meta: { discreto: true },
   });
 

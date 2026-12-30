@@ -11,8 +11,8 @@ import { Seletor } from "@/components/campos/Seletor";
 
 test("a pesquisa envia o texto e deixa escolher uma sugestão", () => {
   const enviar = jest.fn(), escolher = jest.fn(), escrever = jest.fn();
-  render(<CampoPesquisa rotulo="Carro" botao="Pesquisar" texto="clio" aPesquisar={false} mensagem={null} sugestoes={[{ id: "a", nome: "Renault Clio", detalhe: "2020" }]} {...{ enviar, escolher, escrever }} />);
-  fireEvent.change(screen.getByLabelText("Carro"), { target: { value: "golf" } });
+  render(<CampoPesquisa rotulo="Veículo" botao="Pesquisar" texto="clio" aPesquisar={false} mensagem={null} sugestoes={[{ id: "a", nome: "Renault Clio", detalhe: "2020" }]} {...{ enviar, escolher, escrever }} />);
+  fireEvent.change(screen.getByLabelText("Veículo"), { target: { value: "golf" } });
   expect(escrever).toHaveBeenCalledWith("golf");
   fireEvent.click(screen.getByRole("button", { name: /Renault Clio/ }));
   expect(escolher).toHaveBeenCalledWith("a");
@@ -32,7 +32,7 @@ test("a resposta mostra o valor, o veredicto e as contas", () => {
 test("os passos feitos deixam voltar atrás e os seguintes não têm ligação", () => {
   render(<Etapas etapas={montarEtapas("carro", "vender", "lojista")} />);
   expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/", "/vender"]);
-  expect(screen.getByText("Passo 3 de 5: O carro")).toBeInTheDocument();
+  expect(screen.getByText("Passo 3 de 5: O veículo")).toBeInTheDocument();
 });
 test("a barra dos passos só aparece enquanto se faz a consulta", () => {
   const ecra = (passo: "valores" | "resultado") => <EcraPasso etapas={montarEtapas(passo, "vender", "particular")} passo={passo} titulo="Título" texto="">{null}</EcraPasso>;
